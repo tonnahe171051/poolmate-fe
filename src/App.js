@@ -1,12 +1,14 @@
+import { ConfigProvider } from "antd";
 import "./App.css";
+import PoolmateHeader from "./components/Header";
 import { antdTheme } from "./theme/antdTheme";
-import { Button, ConfigProvider } from "antd";
+import { BrowserRouter as Router } from "react-router-dom";
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
-      <div>
-        <Button type="primary">Primary Button</Button>
-      </div>
+      <Router>
+        <PoolmateHeader />
+      </Router>
     </ConfigProvider>
   );
 }
