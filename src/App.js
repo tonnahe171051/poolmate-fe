@@ -2,6 +2,7 @@ import { ConfigProvider } from "antd";
 import "./App.css";
 import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
+import HomePage from "./pages/Home";
 import { antdTheme } from "./theme/antdTheme";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 function App() {
@@ -9,7 +10,9 @@ function App() {
     <ConfigProvider theme={antdTheme}>
       <Router>
         <PoolmateHeader />
-        <Routes></Routes>
+        <Routes>
+          <Route path="/" element={<HomePage />} />
+        </Routes>
         <PoolmateFooter />
       </Router>
     </ConfigProvider>
