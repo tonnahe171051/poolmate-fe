@@ -31,12 +31,15 @@ const PoolmateHeader = () => {
       </Link>
       <Menu mode="horizontal" items={items} className="pm-header__menu" />
       <div className="pm-header__auth">
-        <Button
-          type="text"
-          style={{ fontWeight: "bold", color: "#35374B", padding: "0 32px" }}
-        >
-          LOGIN
-        </Button>
+        <Link to="/login">
+          <Button
+            type="text"
+            style={{ fontWeight: "bold", color: "#35374B", padding: "0 32px" }}
+          >
+            LOGIN
+          </Button>
+        </Link>
+
         <Button
           type="primary"
           style={{

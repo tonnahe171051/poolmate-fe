@@ -4,12 +4,18 @@ import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
 import { antdTheme } from "./theme/antdTheme";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import LoginPage from "./pages/Auth/Login/LoginPage";
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
       <Router>
         <PoolmateHeader />
-        <Routes></Routes>
+        <Routes>
+          <Route path="/" element={<div>Home Page</div>} />
+          <Route path="/about" element={<div>About Page</div>} />
+          <Route path="/contact" element={<div>Contact Page</div>} />
+          <Route path="/login" element={<LoginPage />} />
+        </Routes>
         <PoolmateFooter />
       </Router>
     </ConfigProvider>
