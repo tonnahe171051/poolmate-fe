@@ -17,6 +17,10 @@
     background: transparent;
     border-bottom: none;
 }
+.pm-header__menu .ant-menu-item {
+  font-size: 1.3rem;
+  padding: 0 32px !important; /* tăng khoảng cách giữa các mục */
+}
 .pm-header__auth {
   display: flex;
   align-items: center;

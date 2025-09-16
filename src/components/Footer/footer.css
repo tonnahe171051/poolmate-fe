@@ -1,0 +1,29 @@
+.pm-footer {
+   background: #35374B;
+   color: #fff;
+   padding: 8px 0 24px 0;
+   font-family: inherit;
+   text-align: center;
+}
+.pm-footer__divider {
+    border-color: #fff;
+    margin-bottom: 32px;
+}
+.pm-footer__icon {
+    font-size: 40px;
+    color: #fff;
+    margin: 0 24px;
+    margin-bottom: 16px;
+}
+.pm-footer__links .ant-col {
+    font-size: 1rem;
+    margin-bottom: 16px;
+}
+.pm-footer__links a {
+    color: #fff;
+    text-decoration: none;
+    font-weight: 500;
+}
+.pm-footer__links a:hover {
+    text-decoration: underline;
+}
