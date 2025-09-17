@@ -39,17 +39,18 @@ const PoolmateHeader = () => {
             LOGIN
           </Button>
         </Link>
-
-        <Button
-          type="primary"
-          style={{
-            border: "none",
-            fontWeight: "bold",
-            padding: "0 32px",
-          }}
-        >
-          SIGN UP
-        </Button>
+        <Link to="/register">
+          <Button
+            type="primary"
+            style={{
+              border: "none",
+              fontWeight: "bold",
+              padding: "0 32px",
+            }}
+          >
+            SIGN UP
+          </Button>
+        </Link>
       </div>
     </Header>
   );
