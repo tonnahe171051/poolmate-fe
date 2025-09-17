@@ -14,8 +14,6 @@ const LoginPage = () => {
             level={2}
             style={{
               textAlign: "center",
-              marginBottom: 32,
-              color: "#000",
               fontSize: "48px",
               fontWeight: "400",
             }}
@@ -25,13 +23,7 @@ const LoginPage = () => {
           <Form layout="vertical">
             <Form.Item
               name="username"
-              label={
-                <span
-                  style={{ color: "#000", fontSize: "16px", fontWeight: "400" }}
-                >
-                  Username
-                </span>
-              }
+              label={<span style={{ fontSize: "16px" }}>Username</span>}
             >
               <Input
                 placeholder="Enter your user name"
@@ -44,13 +36,7 @@ const LoginPage = () => {
             </Form.Item>
             <Form.Item
               name="password"
-              label={
-                <span
-                  style={{ color: "#000", fontSize: "16px", fontWeight: "400" }}
-                >
-                  Password
-                </span>
-              }
+              label={<span style={{ fontSize: "16px" }}>Password</span>}
             >
               <Input.Password
                 placeholder="Enter your Password"
