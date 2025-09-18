@@ -1,5 +1,5 @@
-import React, { createContext, useContext, useEffect } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { createContext, useContext } from "react";
 import authService from "../services/authService";
 
 const AuthContext = createContext();
@@ -65,7 +65,17 @@ export const AuthProvider = ({ children }) => {
       throw error;
     },
   });
-
+  //mutation register
+  const registerMutation = useMutation({
+    mutationFn: authService.register,
+    onSuccess: (response) => {
+      console.log("Register successful:", response);
+    },
+    onError: (error) => {
+      console.error("Register failed:", error);
+      throw error;
+    },
+  });
   // Function logout
   const logout = () => {
     localStorage.removeItem("token");
@@ -81,6 +91,8 @@ export const AuthProvider = ({ children }) => {
     isAuthenticated,
     login: loginMutation.mutateAsync,
     loginLoading: loginMutation.isPending,
+    register: registerMutation.mutateAsync,
+    registerLoading: registerMutation.isPending,
     logout,
   };
 
