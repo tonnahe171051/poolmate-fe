@@ -24,7 +24,7 @@ const PoolmateHeader = () => {
         <div>
           <Title>
             <span level={3} style={{ color: "#35374B" }}>
-              Poolmate
+              PoolMate
             </span>
           </Title>
         </div>

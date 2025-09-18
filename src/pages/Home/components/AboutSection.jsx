@@ -1,6 +1,7 @@
 import React from 'react';
 import { Row, Col, Typography, Button, Statistic } from 'antd';
 import { ArrowRightOutlined } from '@ant-design/icons';
+import { antdTheme } from '../../../theme/antdTheme';
 
 const { Title, Paragraph } = Typography;
 
@@ -43,7 +44,7 @@ const AboutSection = () => {
                       title="Tournaments Created" 
                       value={2500} 
                       suffix="+" 
-                      valueStyle={{ color: '#E5B300', fontSize: '2.5rem', fontWeight: 'bold' }}
+                      valueStyle={{ color: antdTheme.token.colorPrimary, fontSize: '2.5rem', fontWeight: 'bold' }}
                     />
                   </div>
                 </Col>
@@ -53,7 +54,7 @@ const AboutSection = () => {
                       title="Active Players" 
                       value={15000} 
                       suffix="+" 
-                      valueStyle={{ color: '#E5B300', fontSize: '2.5rem', fontWeight: 'bold' }}
+                      valueStyle={{ color: antdTheme.token.colorPrimary, fontSize: '2.5rem', fontWeight: 'bold' }}
                     />
                   </div>
                 </Col>
@@ -63,7 +64,7 @@ const AboutSection = () => {
                       title="Countries" 
                       value={45} 
                       suffix="+" 
-                      valueStyle={{ color: '#E5B300', fontSize: '2.5rem', fontWeight: 'bold' }}
+                      valueStyle={{ color: antdTheme.token.colorPrimary, fontSize: '2.5rem', fontWeight: 'bold' }}
                     />
                   </div>
                 </Col>
@@ -73,7 +74,7 @@ const AboutSection = () => {
                       title="Matches Played" 
                       value={50000} 
                       suffix="+" 
-                      valueStyle={{ color: '#E5B300', fontSize: '2.5rem', fontWeight: 'bold' }}
+                      valueStyle={{ color: antdTheme.token.colorPrimary, fontSize: '2.5rem', fontWeight: 'bold' }}
                     />
                   </div>
                 </Col>
