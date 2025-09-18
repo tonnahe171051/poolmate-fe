@@ -1,6 +1,6 @@
 import React from 'react';
 import { Row, Col, Button, Typography } from 'antd';
-import { TrophyOutlined, PlayCircleOutlined } from '@ant-design/icons';
+import { TrophyOutlined } from '@ant-design/icons';
 
 const { Title, Paragraph } = Typography;
 
@@ -26,15 +26,7 @@ const HeroSection = () => {
                   icon={<TrophyOutlined />}
                   className="cta-button"
                 >
-                  Create Tournament
-                </Button>
-                <Button 
-                  type="default" 
-                  size="large" 
-                  icon={<PlayCircleOutlined />}
-                  className="demo-button"
-                >
-                  Watch Demo
+                  Create Free Account
                 </Button>
               </div>
             </div>

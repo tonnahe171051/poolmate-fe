@@ -15,8 +15,7 @@ const featuresData = [
   {
     icon: <TrophyOutlined />,
     title: 'Tournament Builder',
-    description: 'Create professional tournaments with customizable brackets, scoring systems, and player management tools.',
-    highlight: true
+    description: 'Create professional tournaments with customizable brackets, scoring systems, and player management tools.'
   },
   {
     icon: <UsergroupAddOutlined />,
@@ -62,7 +61,7 @@ const FeaturesSection = () => {
           {featuresData.map((feature, index) => (
             <Col xs={24} md={12} lg={8} key={index}>
               <Card 
-                className={`feature-card ${feature.highlight ? 'featured' : ''}`}
+                className="feature-card"
                 hoverable
                 bordered={false}
               >
