@@ -1,5 +1,4 @@
-import React from "react";
-import { Form, Input, Button, Checkbox, Typography, Card } from "antd";
+import { Button, Card, Form, Input, Typography } from "antd";
 import { Link } from "react-router-dom";
 import "./register.css";
 
@@ -9,7 +8,7 @@ const RegisterPage = () => {
   return (
     <div className="register-bg">
       <div className="register-container">
-        <Card className="register-card" bordered={false}>
+        <Card className="register-card" variant={false}>
           <Title
             level={2}
             style={{
