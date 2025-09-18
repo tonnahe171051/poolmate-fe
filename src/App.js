@@ -2,6 +2,7 @@ import { ConfigProvider } from "antd";
 import "./App.css";
 import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
+import HomePage from "./pages/Home";
 import { antdTheme } from "./theme/antdTheme";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -28,9 +29,10 @@ function App() {
           <Router>
             <PoolmateHeader />
             <Routes>
+              <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/" element={<div>Home Page</div>} />
+
               <Route path="/about" element={<div>About Page</div>} />
               <Route path="/contact" element={<div>Contact Page</div>} />
             </Routes>
