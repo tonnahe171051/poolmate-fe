@@ -29,11 +29,19 @@ const authService = {
 
   confirmEmail: async (userId, token) => {
     try {
-      const response = await axios.get(
-        `${API_BASE_URL}/Auth/confirm-email`,
-        {
-          params: { userId, token }
-        }
+      const response = await axios.get(`${API_BASE_URL}/Auth/confirm-email`, {
+        params: { userId, token },
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+  forgotPassword: async (email) => {
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/Auth/forgot-password`,
+        { email }
       );
       return response.data;
     } catch (error) {
@@ -41,6 +49,30 @@ const authService = {
     }
   },
 
+  resetPassword: async ({ userId, token, newPassword, confirmPassword }) => {
+    try {
+      const response = await axios.post(`${API_BASE_URL}/Auth/reset-password`, {
+        userId,
+        token,
+        newPassword,
+        confirmPassword,
+      });
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
+  changePassword: async ({ currentPassword, newPassword }) => {
+    try {
+      const response = await axios.post(
+        `${API_BASE_URL}/Auth/change-password`,
+        { currentPassword, newPassword }
+      );
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || error.message;
+    }
+  },
   logout: () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");

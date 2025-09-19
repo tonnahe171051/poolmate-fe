@@ -1,0 +1,76 @@
+.auth-bg {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+}
+
+.auth-container {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    max-width: 500px;
+}
+
+.auth-card {
+    width: 100%;
+    max-width: 450px;
+    border-radius: 16px;
+    border: 2px solid #e0e0e0;
+    padding: 48px 40px;
+    box-shadow: none;
+}
+
+/* Styles cho các elements bên trong */
+.auth-card .ant-form-item-label > label {
+    font-size: 16px;
+}
+
+.auth-card .ant-input,
+.auth-card .ant-input-password {
+    height: 50px;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.auth-card .auth-btn {
+    font-weight: bold;
+    height: 50px;
+    border-radius: 8px;
+    font-size: 18px;
+    border: none;
+}
+
+.auth-card .auth-link-text {
+    text-align: center;
+    margin-top: 0;
+}
+
+.auth-card .auth-link-text span {
+    color: #999;
+    font-size: 16px;
+}
+
+.auth-card .auth-link-text a {
+    color: #000;
+    font-size: 16px;
+    font-weight: bold;
+}
+
+.auth-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.auth-options .ant-checkbox-wrapper {
+    font-size: 14px;
+}
+
+.auth-options a {
+    color: #999;
+    font-size: 14px;
+}
