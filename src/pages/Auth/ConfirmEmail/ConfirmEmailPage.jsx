@@ -1,72 +1,51 @@
-import React, { useEffect, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
-import { Card, Typography, Spin, Result, Button } from "antd";
 import { CheckCircleOutlined, CloseCircleOutlined } from "@ant-design/icons";
-import axios from "axios";
+import { useQuery } from "@tanstack/react-query";
+import { Button, Card, Result, Spin, Typography } from "antd";
+import { Link, useSearchParams } from "react-router-dom";
+import authService from "../../../services/authService";
+import "./confirmEmail.css";
 
 const { Title } = Typography;
 
 const ConfirmEmailPage = () => {
   const [searchParams] = useSearchParams();
-  const [loading, setLoading] = useState(true);
-  const [success, setSuccess] = useState(false);
-  const [message, setMessage] = useState("");
+  const userId = searchParams.get("userId");
+  const token = searchParams.get("token");
 
-  useEffect(() => {
-    const confirmEmail = async () => {
-      const userId = searchParams.get("userId");
-      const token = searchParams.get("token");
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["confirm-email", userId, token],
+    queryFn: () => authService.confirmEmail({ userId, token }),
+    enabled: !!(userId && token),
+    retry: false,
+    staleTime: Infinity, // Không cần refetch
+  });
 
-      if (!userId || !token) {
-        setMessage("Invalid confirmation link. Missing parameters.");
-        setLoading(false);
-        setSuccess(false);
-        return;
-      }
-
-      try {
-        const response = await axios.get(
-          `${process.env.REACT_APP_BACKEND_URL}/Auth/confirm-email`,
-          {
-            params: { userId, token },
-          }
-        );
-
-        if (response.data.status === "Success") {
-          setMessage(
-            "Email confirmed successfully! You can now login to your account."
-          );
-          setSuccess(true);
-        } else {
-          setMessage(response.data.message || "Email confirmation failed.");
-          setSuccess(false);
-        }
-      } catch (error) {
-        console.error("Email confirmation error:", error);
-        setMessage(
-          error.response?.data?.message ||
-            "Email confirmation failed. The link may be expired or invalid."
-        );
-        setSuccess(false);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    confirmEmail();
-  }, [searchParams]);
-
-  if (loading) {
+  // Early return for missing params
+  if (!userId || !token) {
     return (
-      <div
-        style={{
-          minHeight: "100vh",
-          display: "flex",
-          justifyContent: "center",
-          alignItems: "center",
-          background: "#f5f5f5",
-        }}
-      >
+      <div className="confirm-email-container">
+        <Card style={{ maxWidth: 500, width: "100%" }}>
+          <Result
+            status="error"
+            title="Invalid Link"
+            subTitle="Invalid confirmation link. Missing parameters."
+            extra={[
+              <Link to="/login" key="login">
+                <Button type="primary" size="large">
+                  Go to Login
+                </Button>
+              </Link>,
+            ]}
+          />
+        </Card>
+      </div>
+    );
+  }
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div className="confirm-email-container">
         <Card style={{ textAlign: "center", padding: "40px" }}>
           <Spin size="large" />
           <Title level={3} style={{ marginTop: 16 }}>
@@ -77,17 +56,14 @@ const ConfirmEmailPage = () => {
     );
   }
 
+  // Success/Error result
+  const success = data?.status === "Success";
+  const message = success
+    ? "Email confirmed successfully! You can now login to your account."
+    : error?.message || data?.message || "Email confirmation failed.";
+
   return (
-    <div
-      style={{
-        minHeight: "100vh",
-        display: "flex",
-        justifyContent: "center",
-        alignItems: "center",
-        background: "#f5f5f5",
-        padding: "20px",
-      }}
-    >
+    <div className="confirm-email-container">
       <Card style={{ maxWidth: 500, width: "100%" }}>
         <Result
           icon={success ? <CheckCircleOutlined /> : <CloseCircleOutlined />}
