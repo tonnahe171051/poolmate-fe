@@ -35,7 +35,7 @@ export const AuthProvider = ({ children }) => {
   const { data: user, isLoading: loading } = useQuery({
     queryKey: ["user"],
     queryFn: getUserFromStorage,
-    staleTime: Infinity, // Không tự động refetch
+    staleTime: Infinity,
   });
 
   const isAuthenticated = !!user;
@@ -51,11 +51,8 @@ export const AuthProvider = ({ children }) => {
         roles: response.roles,
       };
 
-      // Lưu vào localStorage
       localStorage.setItem("token", response.token);
       localStorage.setItem("user", JSON.stringify(userInfo));
-
-      // Cập nhật cache
       queryClient.setQueryData(["user"], userInfo);
 
       console.log("Login successful:", userInfo);
@@ -65,7 +62,8 @@ export const AuthProvider = ({ children }) => {
       throw error;
     },
   });
-  //mutation register
+
+  // Mutation cho register
   const registerMutation = useMutation({
     mutationFn: authService.register,
     onSuccess: (response) => {
@@ -76,12 +74,25 @@ export const AuthProvider = ({ children }) => {
       throw error;
     },
   });
+
+  // Mutation cho change password
+  const changePasswordMutation = useMutation({
+    mutationFn: authService.changePassword,
+    onSuccess: (response) => {
+      console.log("Password changed successfully:", response);
+    },
+    onError: (error) => {
+      console.error("Change password failed:", error);
+      throw error;
+    },
+  });
+
   // Function logout
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
     queryClient.setQueryData(["user"], null);
-    queryClient.clear(); // Clear all cached data
+    queryClient.clear();
     console.log("Logged out successfully");
   };
 
@@ -93,6 +104,8 @@ export const AuthProvider = ({ children }) => {
     loginLoading: loginMutation.isPending,
     register: registerMutation.mutateAsync,
     registerLoading: registerMutation.isPending,
+    changePassword: changePasswordMutation.mutateAsync,
+    changePasswordLoading: changePasswordMutation.isPending,
     logout,
   };
 

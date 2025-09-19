@@ -11,6 +11,8 @@ import { AuthProvider } from "./contexts/AuthContext";
 import LoginPage from "./pages/Auth/Login/LoginPage";
 import RegisterPage from "./pages/Auth/Register/RegisterPage";
 import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
+import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
+import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 
 // Tạo QueryClient
 const queryClient = new QueryClient({
@@ -33,7 +35,16 @@ function App() {
               <Route path="/" element={<HomePage />} />
               <Route path="/login" element={<LoginPage />} />
               <Route path="/register" element={<RegisterPage />} />
-              <Route path="/api/auth/confirm-email" element={<ConfirmEmailPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route
+                path="/api/auth/confirm-email"
+                element={<ConfirmEmailPage />}
+              />
+              <Route
+                path="/api/auth/reset-password"
+                element={<ResetPasswordPage />}
+              />
               <Route path="/about" element={<div>About Page</div>} />
               <Route path="/contact" element={<div>Contact Page</div>} />
             </Routes>
