@@ -1,15 +1,38 @@
-import React from "react";
-import { Form, Input, Button, Checkbox, Typography, Card } from "antd";
-import { Link } from "react-router-dom";
+import { Button, Card, Form, Input, message, Typography } from "antd";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../contexts/AuthContext";
 import "./register.css";
 
 const { Title } = Typography;
 
 const RegisterPage = () => {
+  const { register, registerLoading } = useAuth();
+  const navigate = useNavigate();
+
+  const onFinish = async (values) => {
+    try {
+      const response = await register({
+        username: values.username,
+        email: values.email,
+        password: values.password,
+        confirmPassword: values.confirmPassword,
+      });
+
+      message.success(
+        response.message ||
+          "Registration successful! Please check your email to verify your account."
+      );
+      navigate("/login");
+    } catch (error) {
+      console.error("Registration failed:", error);
+      message.error(error.message || "Registration failed. Please try again.");
+    }
+  };
+
   return (
     <div className="register-bg">
       <div className="register-container">
-        <Card className="register-card" bordered={false}>
+        <Card className="register-card" variant={false}>
           <Title
             level={2}
             style={{
@@ -20,7 +43,7 @@ const RegisterPage = () => {
           >
             Register
           </Title>
-          <Form layout="vertical">
+          <Form layout="vertical" onFinish={onFinish}>
             <Form.Item
               name="email"
               label={<span style={{ fontSize: "16px" }}>Email</span>}
@@ -124,6 +147,7 @@ const RegisterPage = () => {
                 type="primary"
                 htmlType="submit"
                 className="register-btn"
+                loading={registerLoading}
                 block
                 style={{
                   fontWeight: "bold",
