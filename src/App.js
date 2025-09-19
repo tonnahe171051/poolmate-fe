@@ -5,22 +5,43 @@ import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
 import { antdTheme } from "./theme/antdTheme";
 import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
+import { AuthProvider } from "./contexts/AuthContext";
 import LoginPage from "./pages/Auth/Login/LoginPage";
 import RegisterPage from "./pages/Auth/Register/RegisterPage";
+import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
+
+// Tạo QueryClient
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 1,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+    },
+  },
+});
+
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
-      <Router>
-        <PoolmateHeader />
-        <Routes>
-          <Route path="/" element={<HomePage />} />
-          <Route path="/about" element={<div>About Page</div>} />
-          <Route path="/contact" element={<div>Contact Page</div>} />
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-        </Routes>
-        <PoolmateFooter />
-      </Router>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <Router>
+            <PoolmateHeader />
+            <Routes>
+              <Route path="/" element={<HomePage />} />
+              <Route path="/login" element={<LoginPage />} />
+              <Route path="/register" element={<RegisterPage />} />
+              <Route path="/api/auth/confirm-email" element={<ConfirmEmailPage />} />
+              <Route path="/about" element={<div>About Page</div>} />
+              <Route path="/contact" element={<div>Contact Page</div>} />
+            </Routes>
+            <PoolmateFooter />
+          </Router>
+        </AuthProvider>
+        <ReactQueryDevtools initialIsOpen={false} />
+      </QueryClientProvider>
     </ConfigProvider>
   );
 }

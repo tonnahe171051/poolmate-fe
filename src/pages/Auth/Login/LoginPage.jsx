@@ -1,15 +1,29 @@
-import React from "react";
-import { Form, Input, Button, Checkbox, Typography, Card } from "antd";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Button, Card, Checkbox, Form, Input, message, Typography } from "antd";
+import { Link, useNavigate } from "react-router-dom";
+import { useAuth } from "../../../contexts/AuthContext";
 import "./login.css";
 
 const { Title } = Typography;
 
 const LoginPage = () => {
+  const { login, loginLoading } = useAuth();
+  const navigate = useNavigate();
+
+  const onFinish = async (values) => {
+    try {
+      await login(values);
+      message.success("Login successful!");
+      navigate("/");
+    } catch (error) {
+      message.error(error.message || "Login failed. Please try again.");
+    }
+  };
+
   return (
     <div className="login-bg">
       <div className="login-container">
-        <Card className="login-card" bordered={false}>
+        <Card className="login-card" variant={false}>
           <Title
             level={2}
             style={{
@@ -20,10 +34,13 @@ const LoginPage = () => {
           >
             Login
           </Title>
-          <Form layout="vertical">
+          <Form layout="vertical" onFinish={onFinish}>
             <Form.Item
               name="username"
-              label={<span style={{ fontSize: "16px" }}>Username</span>}
+              label={<span style={{ fontSize: "16px" }}>User name</span>}
+              rules={[
+                { required: true, message: "Please enter your username!" },
+              ]}
             >
               <Input
                 placeholder="Enter your user name"
@@ -37,6 +54,9 @@ const LoginPage = () => {
             <Form.Item
               name="password"
               label={<span style={{ fontSize: "16px" }}>Password</span>}
+              rules={[
+                { required: true, message: "Please enter your password!" },
+              ]}
             >
               <Input.Password
                 placeholder="Enter your Password"
@@ -61,6 +81,7 @@ const LoginPage = () => {
                 type="primary"
                 htmlType="submit"
                 className="login-btn"
+                loading={loginLoading}
                 block
                 style={{
                   fontWeight: "bold",
