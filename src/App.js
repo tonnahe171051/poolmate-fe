@@ -3,8 +3,9 @@ import "./App.css";
 import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
+import { Profile } from "./pages";
 import { antdTheme } from "./theme/antdTheme";
-import { BrowserRouter as Router, Routes, Route } from "react-router-dom";
+import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -24,31 +25,43 @@ const queryClient = new QueryClient({
   },
 });
 
+const AppContent = () => {
+  const location = useLocation();
+  const isProfilePage = location.pathname === '/profile';
+
+  return (
+    <>
+      <PoolmateHeader showUserInfo={isProfilePage} />
+      <Routes>
+        <Route path="/" element={<HomePage />} />
+        <Route path="/profile" element={<Profile />} />
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+        <Route path="/reset-password" element={<ResetPasswordPage />} />
+        <Route
+          path="/api/auth/confirm-email"
+          element={<ConfirmEmailPage />}
+        />
+        <Route
+          path="/api/auth/reset-password"
+          element={<ResetPasswordPage />}
+        />
+        <Route path="/about" element={<div>About Page</div>} />
+        <Route path="/contact" element={<div>Contact Page</div>} />
+      </Routes>
+      {!isProfilePage && <PoolmateFooter />}
+    </>
+  );
+};
+
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
           <Router>
-            <PoolmateHeader />
-            <Routes>
-              <Route path="/" element={<HomePage />} />
-              <Route path="/login" element={<LoginPage />} />
-              <Route path="/register" element={<RegisterPage />} />
-              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-              <Route path="/reset-password" element={<ResetPasswordPage />} />
-              <Route
-                path="/api/auth/confirm-email"
-                element={<ConfirmEmailPage />}
-              />
-              <Route
-                path="/api/auth/reset-password"
-                element={<ResetPasswordPage />}
-              />
-              <Route path="/about" element={<div>About Page</div>} />
-              <Route path="/contact" element={<div>Contact Page</div>} />
-            </Routes>
-            <PoolmateFooter />
+            <AppContent />
           </Router>
         </AuthProvider>
         <ReactQueryDevtools initialIsOpen={false} />
