@@ -12,7 +12,7 @@ const items = [
   { key: "news", label: "News" },
   { key: "about", label: "About" },
 ];
-const PoolmateHeader = () => {
+const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
   return (
     <Header className="pm-header">
       <Link to="/" className="pm-header__logo">
@@ -23,7 +23,7 @@ const PoolmateHeader = () => {
         />
         <div>
           <Title>
-            <span level={3} style={{ color: "#35374B" }}>
+            <span level={3} style={{ color: "#35374B", fontWeight: "600" }}>
               PoolMate
             </span>
           </Title>
@@ -31,26 +31,43 @@ const PoolmateHeader = () => {
       </Link>
       <Menu mode="horizontal" items={items} className="pm-header__menu" />
       <div className="pm-header__auth">
-        <Link to="/login">
-          <Button
-            type="text"
-            style={{ fontWeight: "bold", color: "#35374B", padding: "0 32px" }}
-          >
-            LOGIN
-          </Button>
-        </Link>
-        <Link to="/register">
+        {showUserInfo ? (
           <Button
             type="primary"
             style={{
               border: "none",
               fontWeight: "bold",
               padding: "0 32px",
+              backgroundColor: "#E5B300",
+              color: "#F5F5F5"
             }}
           >
-            SIGN UP
+            {userName}
           </Button>
-        </Link>
+        ) : (
+          <>
+            <Link to="/login">
+              <Button
+                type="text"
+                style={{ fontWeight: "bold", color: "#35374B", padding: "0 32px" }}
+              >
+                LOGIN
+              </Button>
+            </Link>
+            <Link to="/register">
+              <Button
+                type="primary"
+                style={{
+                  border: "none",
+                  fontWeight: "bold",
+                  padding: "0 32px",
+                }}
+              >
+                SIGN UP
+              </Button>
+            </Link>
+          </>
+        )}
       </div>
     </Header>
   );
