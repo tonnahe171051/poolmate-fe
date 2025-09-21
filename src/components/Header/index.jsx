@@ -31,6 +31,12 @@ const PoolmateHeader = () => {
   const userMenuItems = [
     { key: "profile", label: "Profile", icon: <UserOutlined /> },
     {
+      key: "changePassword",
+      label: "Change Password",
+      icon: <UserOutlined />,
+      onClick: () => navigate("/change-password"),
+    },
+    {
       key: "logout",
       label: "Logout",
       icon: <LogoutOutlined />,

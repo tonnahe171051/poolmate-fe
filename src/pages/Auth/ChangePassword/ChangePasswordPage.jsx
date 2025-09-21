@@ -13,9 +13,10 @@ const ChangePasswordPage = () => {
       await changePassword({
         currentPassword: values.currentPassword,
         newPassword: values.newPassword,
+        confirmPassword: values.confirmPassword,
       });
       message.success("Password changed successfully!");
-      navigate("/profile");
+      navigate("/");
     } catch (error) {
       message.error(error.message || "Failed to change password.");
     }
@@ -46,9 +47,8 @@ const ChangePasswordPage = () => {
         </Form.Item>
 
         <Form.Item
-          name="confirmNewPassword"
+          name="confirmPassword"
           label="Confirm New Password"
-          dependencies={["newPassword"]}
           rules={[
             { required: true, message: "Please confirm your new password!" },
             ({ getFieldValue }) => ({

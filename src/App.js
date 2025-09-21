@@ -13,6 +13,7 @@ import RegisterPage from "./pages/Auth/Register/RegisterPage";
 import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
 import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
+import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 
 // Tạo QueryClient
 const queryClient = new QueryClient({
@@ -41,6 +42,7 @@ function App() {
                 path="/api/auth/confirm-email"
                 element={<ConfirmEmailPage />}
               />
+              <Route path="/change-password" element={<ChangePasswordPage />} />
               <Route
                 path="/api/auth/reset-password"
                 element={<ResetPasswordPage />}
