@@ -5,7 +5,12 @@ import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
 import { Profile } from "./pages";
 import { antdTheme } from "./theme/antdTheme";
-import { BrowserRouter as Router, Routes, Route, useLocation } from "react-router-dom";
+import {
+  BrowserRouter as Router,
+  Routes,
+  Route,
+  useLocation,
+} from "react-router-dom";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "./contexts/AuthContext";
@@ -14,7 +19,9 @@ import RegisterPage from "./pages/Auth/Register/RegisterPage";
 import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
 import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
-
+import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -27,7 +34,7 @@ const queryClient = new QueryClient({
 
 const AppContent = () => {
   const location = useLocation();
-  const isProfilePage = location.pathname === '/profile';
+  const isProfilePage = location.pathname === "/profile";
 
   return (
     <>
@@ -39,10 +46,8 @@ const AppContent = () => {
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route
-          path="/api/auth/confirm-email"
-          element={<ConfirmEmailPage />}
-        />
+        <Route path="/api/auth/confirm-email" element={<ConfirmEmailPage />} />
+        <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route
           path="/api/auth/reset-password"
           element={<ResetPasswordPage />}
@@ -65,6 +70,18 @@ function App() {
           </Router>
         </AuthProvider>
         <ReactQueryDevtools initialIsOpen={false} />
+        <ToastContainer
+          position="top-right"
+          autoClose={5000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="light"
+        />
       </QueryClientProvider>
     </ConfigProvider>
   );

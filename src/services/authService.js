@@ -1,14 +1,9 @@
-import axios from "axios";
-
-const API_BASE_URL = process.env.REACT_APP_BACKEND_URL;
+import axiosInstance from "./axiosConfig";
 
 const authService = {
   login: async (credentials) => {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL}/Auth/login`,
-        credentials
-      );
+      const response = await axiosInstance.post(`/Auth/login`, credentials);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -17,10 +12,7 @@ const authService = {
 
   register: async (userData) => {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL}/Auth/register`,
-        userData
-      );
+      const response = await axiosInstance.post(`/Auth/register`, userData);
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -29,7 +21,7 @@ const authService = {
 
   confirmEmail: async (userId, token) => {
     try {
-      const response = await axios.get(`${API_BASE_URL}/Auth/confirm-email`, {
+      const response = await axiosInstance.get(`/Auth/confirm-email`, {
         params: { userId, token },
       });
       return response.data;
@@ -39,10 +31,9 @@ const authService = {
   },
   forgotPassword: async (email) => {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL}/Auth/forgot-password`,
-        { email }
-      );
+      const response = await axiosInstance.post(`/Auth/forgot-password`, {
+        email,
+      });
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;
@@ -51,7 +42,7 @@ const authService = {
 
   resetPassword: async ({ userId, token, newPassword, confirmPassword }) => {
     try {
-      const response = await axios.post(`${API_BASE_URL}/Auth/reset-password`, {
+      const response = await axiosInstance.post(`/Auth/reset-password`, {
         userId,
         token,
         newPassword,
@@ -62,12 +53,13 @@ const authService = {
       throw error.response?.data || error.message;
     }
   },
-  changePassword: async ({ currentPassword, newPassword }) => {
+  changePassword: async ({ currentPassword, newPassword, confirmPassword }) => {
     try {
-      const response = await axios.post(
-        `${API_BASE_URL}/Auth/change-password`,
-        { currentPassword, newPassword }
-      );
+      const response = await axiosInstance.post(`/Auth/change-password`, {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+      });
       return response.data;
     } catch (error) {
       throw error.response?.data || error.message;

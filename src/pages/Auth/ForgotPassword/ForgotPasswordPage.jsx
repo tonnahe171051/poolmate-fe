@@ -1,28 +1,18 @@
-import React from "react";
-import { Button, Form, Input, message } from "antd";
-import { Link } from "react-router-dom";
-import { useMutation } from "@tanstack/react-query";
-import authService from "../../../services/authService";
+import { Button, Form, Input } from "antd";
+import { Link, useNavigate } from "react-router-dom";
 import AuthCard from "../../../components/Auth/AuthCard";
+import { useAuth } from "../../../contexts/AuthContext";
 
 const ForgotPasswordPage = () => {
-  const forgotPasswordMutation = useMutation({
-    mutationFn: authService.forgotPassword,
-    onSuccess: (response) => {
-      message.success(
-        response.message ||
-          "Password reset email sent! Please check your email for instructions."
-      );
-    },
-    onError: (error) => {
-      message.error(
-        error.message || "Failed to send reset email. Please try again."
-      );
-    },
-  });
-
+  const { forgotPassword, forgotPasswordLoading } = useAuth();
+  const navigate = useNavigate();
   const onFinish = async (values) => {
-    await forgotPasswordMutation.mutateAsync(values.email);
+    try {
+      await forgotPassword(values.email);
+      navigate("/login");
+    } catch (error) {
+      console.error("Forgot password failed:", error);
+    }
   };
 
   return (
@@ -43,7 +33,7 @@ const ForgotPasswordPage = () => {
           <Button
             type="primary"
             htmlType="submit"
-            loading={forgotPasswordMutation.isPending}
+            loading={forgotPasswordLoading}
             block
             className="auth-btn"
           >
