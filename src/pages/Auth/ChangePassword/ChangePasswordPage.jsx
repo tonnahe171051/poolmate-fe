@@ -1,8 +1,14 @@
 import React from "react";
-import { Button, Form, Input, message } from "antd";
+import { Button, Form, Input } from "antd";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../../../contexts/AuthContext";
 import AuthCard from "../../../components/Auth/AuthCard";
+import PasswordRequirements from "../../../components/Auth/PasswordRequirements/PasswordRequirements";
+import {
+  currentPasswordRules,
+  passwordRules,
+  confirmPasswordRules,
+} from "../../../utils/validation/rules";
 
 const ChangePasswordPage = () => {
   const navigate = useNavigate();
@@ -15,10 +21,9 @@ const ChangePasswordPage = () => {
         newPassword: values.newPassword,
         confirmPassword: values.confirmPassword,
       });
-      message.success("Password changed successfully!");
       navigate("/");
     } catch (error) {
-      message.error(error.message || "Failed to change password.");
+      console.error("Change password failed:", error);
     }
   };
 
@@ -28,9 +33,7 @@ const ChangePasswordPage = () => {
         <Form.Item
           name="currentPassword"
           label="Current Password"
-          rules={[
-            { required: true, message: "Please enter your current password!" },
-          ]}
+          rules={currentPasswordRules}
         >
           <Input.Password placeholder="Enter your current password" />
         </Form.Item>
@@ -38,10 +41,7 @@ const ChangePasswordPage = () => {
         <Form.Item
           name="newPassword"
           label="New Password"
-          rules={[
-            { required: true, message: "Please enter your new password!" },
-            { min: 6, message: "Password must be at least 6 characters long!" },
-          ]}
+          rules={passwordRules}
         >
           <Input.Password placeholder="Enter your new password" />
         </Form.Item>
@@ -49,22 +49,12 @@ const ChangePasswordPage = () => {
         <Form.Item
           name="confirmPassword"
           label="Confirm New Password"
-          rules={[
-            { required: true, message: "Please confirm your new password!" },
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue("newPassword") === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  new Error("The two passwords that you entered do not match!")
-                );
-              },
-            }),
-          ]}
+          rules={confirmPasswordRules("newPassword")}
         >
           <Input.Password placeholder="Confirm your new password" />
         </Form.Item>
+
+        <PasswordRequirements title="New password requirements:" />
 
         <Form.Item style={{ marginBottom: "24px" }}>
           <Button

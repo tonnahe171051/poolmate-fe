@@ -1,6 +1,4 @@
-import axios from "axios";
 import axiosInstance from "./axiosConfig";
-const API_BASE_URL = process.env.REACT_APP_BACKEND_URL;
 
 const authService = {
   login: async (credentials) => {

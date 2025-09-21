@@ -1,41 +1,35 @@
 import React from "react";
-import { useSearchParams, Link, useNavigate } from "react-router-dom";
-import { Card, Typography, Result, Button, Form, Input, message } from "antd";
 import { CloseCircleOutlined } from "@ant-design/icons";
-import { useMutation } from "@tanstack/react-query";
-import authService from "../../../services/authService";
+import { Button, Card, Form, Input, Result } from "antd";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { useAuth } from "../../../contexts/AuthContext";
 import AuthCard from "../../../components/Auth/AuthCard";
+import PasswordRequirements from "../../../components/Auth/PasswordRequirements/PasswordRequirements";
+import {
+  passwordRules,
+  confirmPasswordRules,
+} from "../../../utils/validation/rules";
 import "../ConfirmEmail/confirmEmail.css";
 
 const ResetPasswordPage = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  const { resetPassword, resetPasswordLoading } = useAuth();
   const userId = searchParams.get("userId");
   const token = searchParams.get("token");
 
-  const resetPasswordMutation = useMutation({
-    mutationFn: authService.resetPassword,
-    onSuccess: (response) => {
-      message.success(
-        "Password reset successfully! You can now login with your new password."
-      );
-      navigate("/login");
-    },
-    onError: (error) => {
-      console.error("Reset password error:", error);
-      message.error(
-        error.message || "Failed to reset password. Please try again."
-      );
-    },
-  });
-
   const onFinish = async (values) => {
-    await resetPasswordMutation.mutateAsync({
-      userId,
-      token,
-      newPassword: values.newPassword,
-      confirmPassword: values.confirmNewPassword, // Thêm field này
-    });
+    try {
+      await resetPassword({
+        userId,
+        token,
+        newPassword: values.newPassword,
+        confirmPassword: values.confirmNewPassword,
+      });
+      navigate("/login?reset=true");
+    } catch (error) {
+      console.error("Reset password failed:", error);
+    }
   };
 
   // Missing parameters
@@ -70,10 +64,7 @@ const ResetPasswordPage = () => {
         <Form.Item
           name="newPassword"
           label="New Password"
-          rules={[
-            { required: true, message: "Please enter your new password!" },
-            { min: 6, message: "Password must be at least 6 characters long!" },
-          ]}
+          rules={passwordRules}
         >
           <Input.Password placeholder="Enter your new password" />
         </Form.Item>
@@ -82,28 +73,18 @@ const ResetPasswordPage = () => {
           name="confirmNewPassword"
           label="Confirm New Password"
           dependencies={["newPassword"]}
-          rules={[
-            { required: true, message: "Please confirm your new password!" },
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue("newPassword") === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  new Error("The two passwords that you entered do not match!")
-                );
-              },
-            }),
-          ]}
+          rules={confirmPasswordRules("newPassword")}
         >
           <Input.Password placeholder="Confirm your new password" />
         </Form.Item>
+
+        <PasswordRequirements />
 
         <Form.Item style={{ marginBottom: "24px" }}>
           <Button
             type="primary"
             htmlType="submit"
-            loading={resetPasswordMutation.isPending}
+            loading={resetPasswordLoading}
             block
             className="auth-btn"
           >

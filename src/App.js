@@ -14,7 +14,8 @@ import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
 import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
 import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
-
+import { ToastContainer } from "react-toastify";
+import "react-toastify/dist/ReactToastify.css";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +55,18 @@ function App() {
           </Router>
         </AuthProvider>
         <ReactQueryDevtools initialIsOpen={false} />
+        <ToastContainer
+          position="top-right"
+          autoClose={5000}
+          hideProgressBar={false}
+          newestOnTop={false}
+          closeOnClick
+          rtl={false}
+          pauseOnFocusLoss
+          draggable
+          pauseOnHover
+          theme="light"
+        />
       </QueryClientProvider>
     </ConfigProvider>
   );
