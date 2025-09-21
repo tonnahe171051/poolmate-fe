@@ -208,11 +208,20 @@
   font-weight: 500;
   padding: 5px 16px;
   height: auto;
+  cursor: pointer !important;
 }
 
 .upload-btn:hover {
   background: #e6e5f5 !important;
   color: rgba(31, 31, 31, 0.80) !important;
+  cursor: pointer !important;
+}
+
+.upload-btn:disabled {
+  background: #f5f5f5 !important;
+  color: rgba(0, 0, 0, 0.25) !important;
+  border-color: #d9d9d9 !important;
+  cursor: not-allowed !important;
 }
 
 .profile-form {
@@ -245,6 +254,46 @@
 
 .form-value.empty {
   color: rgba(31, 31, 31, 0.40);
+  font-style: italic;
+}
+
+/* Input styles for editing mode */
+.profile-form .ant-input {
+  border-radius: 5px;
+  border: 1px solid #CECECE;
+  padding: 8px 12px;
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  color: rgba(34, 34, 34, 0.90);
+  background: white;
+  transition: all 0.3s ease;
+}
+
+.profile-form .ant-input:hover {
+  border-color: #E5B300;
+}
+
+.profile-form .ant-input:focus {
+  border-color: #E5B300;
+  box-shadow: 0 0 0 2px rgba(229, 179, 0, 0.2);
+}
+
+/* Validation error styles */
+.profile-form .ant-input.error {
+  border-color: #ff4d4f;
+}
+
+.profile-form .ant-input.error:focus {
+  border-color: #ff4d4f;
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2);
+}
+
+.validation-error {
+  color: #ff4d4f;
+  font-size: 12px;
+  font-family: 'Outfit', sans-serif;
+  margin-top: 4px;
   font-style: italic;
 }
 

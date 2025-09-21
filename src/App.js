@@ -9,6 +9,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from "react-route
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
 import { AuthProvider } from "./contexts/AuthContext";
+import { ProfileProvider } from "./contexts/ProfileContext";
 import LoginPage from "./pages/Auth/Login/LoginPage";
 import RegisterPage from "./pages/Auth/Register/RegisterPage";
 import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
@@ -60,9 +61,11 @@ function App() {
     <ConfigProvider theme={antdTheme}>
       <QueryClientProvider client={queryClient}>
         <AuthProvider>
-          <Router>
-            <AppContent />
-          </Router>
+          <ProfileProvider>
+            <Router>
+              <AppContent />
+            </Router>
+          </ProfileProvider>
         </AuthProvider>
         <ReactQueryDevtools initialIsOpen={false} />
       </QueryClientProvider>

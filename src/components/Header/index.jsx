@@ -61,7 +61,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
           // Authenticated user với dropdown
           <>
             <span style={{ marginRight: "16px", color: "#35374B" }}>
-              Welcome, {user.userName}!
+              Welcome, {user?.username}!
             </span>
             <Dropdown
               menu={{ items: dropdownItems }}
@@ -78,7 +78,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                   color: "#F5F5F5"
                 }}
               >
-                <UserOutlined /> {user.userName}
+                <UserOutlined /> {user?.username}
               </Button>
             </Dropdown>
           </>
