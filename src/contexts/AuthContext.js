@@ -1,6 +1,7 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext } from "react";
+import React, { createContext, useContext } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import authService from "../services/authService";
+import { toast } from "react-toastify";
 
 const AuthContext = createContext();
 
@@ -22,6 +23,7 @@ const getUserFromStorage = () => {
       return JSON.parse(userData);
     }
   } catch (error) {
+    console.error("Error getting user from storage:", error);
     localStorage.removeItem("token");
     localStorage.removeItem("user");
   }
@@ -44,22 +46,33 @@ export const AuthProvider = ({ children }) => {
   const loginMutation = useMutation({
     mutationFn: authService.login,
     onSuccess: (response) => {
-      const userInfo = {
-        userId: response.userId,
-        username: response.userName,
-        email: response.userEmail,
-        roles: response.roles,
-      };
-
       localStorage.setItem("token", response.token);
-      localStorage.setItem("user", JSON.stringify(userInfo));
-      queryClient.setQueryData(["user"], userInfo);
-
-      console.log("Login successful:", userInfo);
+      localStorage.setItem(
+        "user",
+        JSON.stringify({
+          userId: response.userId,
+          username: response.userName,
+          email: response.userEmail,
+          roles: response.roles,
+        })
+      );
+      queryClient.invalidateQueries(["user"]);
+      toast.success("Login successful! Welcome back!");
     },
     onError: (error) => {
-      console.error("Login failed:", error);
-      throw error;
+      console.error("Login error:", error);
+      if (error.response?.status === 401) {
+        toast.error("Invalid username or password. Please try again.");
+      } else if (error.response?.status === 403) {
+        toast.warning("Please confirm your email before logging in.", {
+          position: "top-right",
+          autoClose: 7000,
+        });
+      } else if (error.response?.status >= 500) {
+        toast.error("Server error. Please try again later.");
+      } else {
+        toast.error(error.message || "Login failed. Please try again.");
+      }
     },
   });
 
@@ -68,10 +81,57 @@ export const AuthProvider = ({ children }) => {
     mutationFn: authService.register,
     onSuccess: (response) => {
       console.log("Register successful:", response);
+      toast.success(
+        "Registration successful! Please check your email to confirm your account."
+      );
     },
     onError: (error) => {
-      console.error("Register failed:", error);
-      throw error;
+      console.error("Register error:", error);
+      toast.error(error.message || "Registration failed. Please try again.");
+    },
+  });
+
+  // ✅ Mutation cho forgot password
+  const forgotPasswordMutation = useMutation({
+    mutationFn: authService.forgotPassword,
+    onSuccess: (response) => {
+      console.log("Forgot password successful:", response);
+      toast.success(
+        "Password reset link has been sent to your email. Please check your inbox."
+      );
+    },
+    onError: (error) => {
+      console.error("Forgot password error:", error);
+      if (error.response?.status === 404) {
+        toast.error("Email address not found. Please check and try again.");
+      } else {
+        toast.error(
+          error.message || "Failed to send reset email. Please try again."
+        );
+      }
+    },
+  });
+
+  // ✅ Mutation cho reset password
+  const resetPasswordMutation = useMutation({
+    mutationFn: authService.resetPassword,
+    onSuccess: (response) => {
+      console.log("Reset password successful:", response);
+      toast.success(
+        "Password reset successfully! You can now login with your new password."
+      );
+    },
+    onError: (error) => {
+      console.error("Reset password error:", error);
+      if (error.response?.status === 400) {
+        toast.error(
+          "Invalid or expired reset token. Please request a new password reset."
+        );
+      } else {
+        toast.error(
+          error.message || "Failed to reset password. Please try again."
+        );
+      }
     },
   });
 
@@ -79,11 +139,16 @@ export const AuthProvider = ({ children }) => {
   const changePasswordMutation = useMutation({
     mutationFn: authService.changePassword,
     onSuccess: (response) => {
-      console.log("Password changed successfully:", response);
+      console.log("Change password successful:", response);
+      toast.success("Password changed successfully!");
     },
     onError: (error) => {
-      console.error("Change password failed:", error);
-      throw error;
+      console.error("Change password error:", error);
+      if (error.response?.status === 401) {
+        toast.error("Current password is incorrect.");
+      } else {
+        toast.error(error.message || "Failed to change password.");
+      }
     },
   });
 
@@ -91,9 +156,8 @@ export const AuthProvider = ({ children }) => {
   const logout = () => {
     localStorage.removeItem("token");
     localStorage.removeItem("user");
-    queryClient.setQueryData(["user"], null);
-    queryClient.clear();
-    console.log("Logged out successfully");
+    queryClient.invalidateQueries(["user"]);
+    toast.info("You have been logged out.");
   };
 
   const value = {
@@ -104,6 +168,11 @@ export const AuthProvider = ({ children }) => {
     loginLoading: loginMutation.isPending,
     register: registerMutation.mutateAsync,
     registerLoading: registerMutation.isPending,
+
+    forgotPassword: forgotPasswordMutation.mutateAsync,
+    forgotPasswordLoading: forgotPasswordMutation.isPending,
+    resetPassword: resetPasswordMutation.mutateAsync,
+    resetPasswordLoading: resetPasswordMutation.isPending,
     changePassword: changePasswordMutation.mutateAsync,
     changePasswordLoading: changePasswordMutation.isPending,
     logout,

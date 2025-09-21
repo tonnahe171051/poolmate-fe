@@ -1,8 +1,14 @@
-import React from "react";
-import { Button, Form, Input, message } from "antd";
+import { Button, Form, Input } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../../../contexts/AuthContext";
 import AuthCard from "../../../components/Auth/AuthCard";
+import PasswordRequirements from "../../../components/Auth/PasswordRequirements/PasswordRequirements";
+import { useAuth } from "../../../contexts/AuthContext";
+import {
+  emailRules,
+  usernameRules,
+  passwordRules,
+  confirmPasswordRules,
+} from "../../../utils/validation/rules";
 
 const RegisterPage = () => {
   const { register, registerLoading } = useAuth();
@@ -10,54 +16,30 @@ const RegisterPage = () => {
 
   const onFinish = async (values) => {
     try {
-      const response = await register({
+      await register({
         username: values.username,
         email: values.email,
         password: values.password,
         confirmPassword: values.confirmPassword,
       });
-
-      message.success(
-        response.message ||
-          "Registration successful! Please check your email to verify your account."
-      );
       navigate("/login");
     } catch (error) {
       console.error("Registration failed:", error);
-      message.error(error.message || "Registration failed. Please try again.");
     }
   };
 
   return (
     <AuthCard title="Register">
       <Form layout="vertical" onFinish={onFinish}>
-        <Form.Item
-          name="email"
-          label="Email"
-          rules={[
-            { required: true, message: "Please input your email!" },
-            { type: "email", message: "Please enter a valid email!" },
-          ]}
-        >
+        <Form.Item name="email" label="Email" rules={emailRules}>
           <Input placeholder="Enter your email" />
         </Form.Item>
 
-        <Form.Item
-          name="username"
-          label="Username"
-          rules={[
-            { required: true, message: "Please input your username!" },
-            { min: 3, message: "Username must be at least 3 characters long!" },
-          ]}
-        >
+        <Form.Item name="username" label="Username" rules={usernameRules}>
           <Input placeholder="Enter your user name" />
         </Form.Item>
 
-        <Form.Item
-          name="password"
-          label="Password"
-          rules={[{ required: true, message: "Please input your password!" }]}
-        >
+        <Form.Item name="password" label="Password" rules={passwordRules}>
           <Input.Password placeholder="Enter your Password" />
         </Form.Item>
 
@@ -65,22 +47,12 @@ const RegisterPage = () => {
           name="confirmPassword"
           label="Confirm Password"
           dependencies={["password"]}
-          rules={[
-            { required: true, message: "Please confirm your password!" },
-            ({ getFieldValue }) => ({
-              validator(_, value) {
-                if (!value || getFieldValue("password") === value) {
-                  return Promise.resolve();
-                }
-                return Promise.reject(
-                  new Error("The two passwords that you entered do not match!")
-                );
-              },
-            }),
-          ]}
+          rules={confirmPasswordRules("password")}
         >
           <Input.Password placeholder="Confirm your Password" />
         </Form.Item>
+
+        <PasswordRequirements />
 
         <Form.Item style={{ marginBottom: "24px" }}>
           <Button
