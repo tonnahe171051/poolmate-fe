@@ -33,6 +33,12 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
       type: "divider",
     },
     {
+      key: "changePassword",
+      label: "Change Password",
+      icon: <UserOutlined />,
+      onClick: () => navigate("/change-password"),
+    },
+    {
       key: "logout",
       icon: <LogoutOutlined />,
       label: "Logout",

@@ -1,9 +1,9 @@
-import React, { useEffect } from "react";
-import { Button, Checkbox, Form, Input, message } from "antd";
+import { Button, Checkbox, Form, Input } from "antd";
+import { useEffect } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { useAuth } from "../../../contexts/AuthContext";
+import { toast } from "react-toastify";
 import AuthCard from "../../../components/Auth/AuthCard";
-
+import { useAuth } from "../../../contexts/AuthContext";
 const LoginPage = () => {
   const { login, loginLoading } = useAuth();
   const navigate = useNavigate();
@@ -14,25 +14,23 @@ const LoginPage = () => {
     const reset = searchParams.get("reset");
 
     if (confirmed === "true") {
-      message.success("Email confirmed successfully! You can now login.");
+      toast.success("Email confirmed successfully! You can now login.");
     } else if (confirmed === "false") {
-      message.error("Email confirmation failed. Please try again.");
+      toast.error("Email confirmation failed. Please try again.");
     }
 
     if (reset === "true") {
-      message.success(
+      toast.success(
         "Password reset successfully! Please login with your new password."
       );
     }
   }, [searchParams]);
-
   const onFinish = async (values) => {
     try {
       await login(values);
-      message.success("Login successful!");
       navigate("/");
     } catch (error) {
-      message.error(error.message || "Login failed. Please try again.");
+      console.error("Login failed:", error);
     }
   };
 
