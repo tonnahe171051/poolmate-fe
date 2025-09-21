@@ -4,6 +4,8 @@
     background-color: #ffffff !important;
     padding: 0 40px;
     height: 80px;
+    position: relative;
+    z-index: 100; /* Ensure header is above sidebar */
 }
 .pm-header__logo {
     display: flex;

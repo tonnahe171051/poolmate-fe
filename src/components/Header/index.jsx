@@ -4,7 +4,6 @@ import { UserOutlined, LogoutOutlined } from "@ant-design/icons";
 import { Link, useNavigate } from "react-router-dom";
 import "./header.css";
 import { useAuth } from "../../contexts/AuthContext";
-
 const { Header } = Layout;
 const { Title } = Typography;
 
@@ -14,22 +13,25 @@ const items = [
   { key: "news", label: "News" },
   { key: "about", label: "About" },
 ];
-
-const PoolmateHeader = () => {
+const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
   const { isAuthenticated, user, logout } = useAuth();
   const navigate = useNavigate();
-
-  // Debug log để kiểm tra state
-  console.log("Header - isAuthenticated:", isAuthenticated);
-  console.log("Header - user:", user);
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
 
-  const userMenuItems = [
-    { key: "profile", label: "Profile", icon: <UserOutlined /> },
+  const dropdownItems = [
+    {
+      key: "profile",
+      icon: <UserOutlined />,
+      label: "Profile",
+      onClick: () => navigate("/profile"),
+    },
+    {
+      type: "divider",
+    },
     {
       key: "changePassword",
       label: "Change Password",
@@ -38,12 +40,11 @@ const PoolmateHeader = () => {
     },
     {
       key: "logout",
-      label: "Logout",
       icon: <LogoutOutlined />,
+      label: "Logout",
       onClick: handleLogout,
     },
   ];
-
   return (
     <Header className="pm-header">
       <Link to="/" className="pm-header__logo">
@@ -54,7 +55,7 @@ const PoolmateHeader = () => {
         />
         <div>
           <Title>
-            <span level={3} style={{ color: "#35374B" }}>
+            <span level={3} style={{ color: "#35374B", fontWeight: "600" }}>
               PoolMate
             </span>
           </Title>
@@ -62,51 +63,74 @@ const PoolmateHeader = () => {
       </Link>
       <Menu mode="horizontal" items={items} className="pm-header__menu" />
       <div className="pm-header__auth">
-        {isAuthenticated ? (
+        {isAuthenticated && user ? (
+          // Authenticated user với dropdown
           <>
-            <span
-              style={{ marginRight: 16, fontWeight: "bold", color: "#35374B" }}
-            >
-              Welcome, {user?.username}
+            <span style={{ marginRight: "16px", color: "#35374B" }}>
+              Welcome, {user.userName}!
             </span>
             <Dropdown
-              menu={{ items: userMenuItems }}
+              menu={{ items: dropdownItems }}
               placement="bottomRight"
-              trigger={["click"]}
+              arrow
             >
-              <Avatar
-                size={40}
-                icon={<UserOutlined />}
-                style={{ cursor: "pointer", backgroundColor: "#F2C94C" }}
-              />
-            </Dropdown>
-          </>
-        ) : (
-          <>
-            <Link to="/login">
-              <Button
-                type="text"
-                style={{
-                  fontWeight: "bold",
-                  color: "#35374B",
-                  padding: "0 32px",
-                }}
-              >
-                LOGIN
-              </Button>
-            </Link>
-            <Link to="/register">
               <Button
                 type="primary"
                 style={{
                   border: "none",
                   fontWeight: "bold",
                   padding: "0 32px",
+                  backgroundColor: "#E5B300",
+                  color: "#F5F5F5"
                 }}
               >
-                SIGN UP
+                <UserOutlined /> {user.userName}
               </Button>
-            </Link>
+            </Dropdown>
+          </>
+        ) : showUserInfo ? (
+          // Profile page với mock user info
+          <Button
+            type="primary"
+            style={{
+              border: "none",
+              fontWeight: "bold",
+              padding: "0 32px",
+              backgroundColor: "#E5B300",
+              color: "#F5F5F5"
+            }}
+          >
+            {userName}
+          </Button>
+        ) : (
+          // Unauthenticated - show sign in/up buttons
+          <>
+            <Button
+              type="default"
+              style={{
+                marginRight: "16px",
+                fontWeight: "bold",
+                padding: "0 32px",
+                border: "2px solid #35374B",
+                color: "#35374B"
+              }}
+              onClick={() => navigate('/login')}
+            >
+              Sign In
+            </Button>
+            <Button
+              type="primary"
+              style={{
+                border: "none",
+                fontWeight: "bold",
+                padding: "0 32px",
+                backgroundColor: "#E5B300",
+                color: "#F5F5F5"
+              }}
+              onClick={() => navigate('/signup')}
+            >
+              Sign Up
+            </Button>
           </>
         )}
       </div>
