@@ -22,6 +22,8 @@ import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import CreateTournament from "./pages/Builder/CreateTournament";
+import TournamentBuilder from "./pages/Builder/TournamentBuilder";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -54,6 +56,8 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
+        <Route path="/builder" element={<TournamentBuilder />} />
+        <Route path="/builder/create" element={<CreateTournament />} />
       </Routes>
       {!isProfilePage && <PoolmateFooter />}
     </>

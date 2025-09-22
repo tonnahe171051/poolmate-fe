@@ -1,0 +1,155 @@
+/* Tournament Builder Styles */
+.tournament-builder {
+  min-height: 100vh;
+}
+
+/* Hero Section */
+.tournament-hero {
+  height: 400px;
+  background-image: url('../../assets/pool-banner.jpg');
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.tournament-hero::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: rgba(0, 0, 0, 0.5);
+}
+
+.tournament-hero__content {
+  text-align: center;
+  color: white;
+  position: relative;
+  z-index: 1;
+  max-width: 600px;
+  padding: 0 20px;
+}
+
+.tournament-hero__title {
+  font-size: 36px;
+  font-weight: 600;
+  margin-bottom: 32px;
+  line-height: 1.4;
+  color: white;
+}
+
+.tournament-hero__button {
+  border: none;
+  height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 1px;
+}
+
+/* Table Section */
+.tournament-table-section {
+  padding: 40px 24px;
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.tournament-table__title {
+  font-size: 24px;
+  font-weight: 600;
+  color: #35374B;
+  margin-bottom: 24px;
+}
+
+/* Table Styles */
+.tournament-table {
+  background-color: white;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+}
+
+.tournament-table .ant-table-thead > tr > th {
+  background-color: #fafafa;
+  border-bottom: 2px solid #f0f0f0;
+  font-weight: 600;
+  color: #35374B;
+  padding: 16px 12px;
+}
+
+.tournament-table .ant-table-tbody > tr > td {
+  padding: 16px 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.tournament-table .ant-table-tbody > tr:hover > td {
+  background-color: #fafafa;
+}
+
+/* Progress bar customization */
+.tournament-table .ant-progress-line {
+  margin: 0;
+}
+
+/* Tag customization */
+.tournament-table .ant-tag {
+  margin: 0;
+  border: none;
+  font-size: 12px;
+  padding: 2px 8px;
+}
+
+/* Button customization */
+.tournament-table .ant-btn-link {
+  color: #E5B300;
+  padding: 0;
+}
+
+.tournament-table .ant-btn-link:hover {
+  color: #d1a000;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .tournament-hero__title {
+    font-size: 28px;
+  }
+  
+  .tournament-hero__button {
+    height: 44px;
+    font-size: 14px;
+    padding: 0 24px;
+  }
+  
+  .tournament-table-section {
+    padding: 24px 16px;
+  }
+  
+  .tournament-table {
+    font-size: 12px;
+  }
+  
+  .tournament-table .ant-table-thead > tr > th,
+  .tournament-table .ant-table-tbody > tr > td {
+    padding: 12px 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .tournament-hero {
+    height: 300px;
+  }
+  
+  .tournament-hero__title {
+    font-size: 24px;
+    margin-bottom: 24px;
+  }
+  
+  .tournament-table__title {
+    font-size: 20px;
+  }
+}
