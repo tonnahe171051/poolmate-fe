@@ -67,7 +67,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
           // Authenticated user với dropdown
           <>
             <span style={{ marginRight: "16px", color: "#35374B" }}>
-              Welcome, {user.userName}!
+              Welcome, {user?.username}!
             </span>
             <Dropdown
               menu={{ items: dropdownItems }}
@@ -81,10 +81,10 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                   fontWeight: "bold",
                   padding: "0 32px",
                   backgroundColor: "#E5B300",
-                  color: "#F5F5F5"
+                  color: "#F5F5F5",
                 }}
               >
-                <UserOutlined /> {user.userName}
+                <UserOutlined /> {user?.username}
               </Button>
             </Dropdown>
           </>
@@ -97,7 +97,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
               fontWeight: "bold",
               padding: "0 32px",
               backgroundColor: "#E5B300",
-              color: "#F5F5F5"
+              color: "#F5F5F5",
             }}
           >
             {userName}
@@ -112,11 +112,11 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                 fontWeight: "bold",
                 padding: "0 32px",
                 border: "2px solid #35374B",
-                color: "#35374B"
+                color: "#35374B",
               }}
-              onClick={() => navigate('/login')}
+              onClick={() => navigate("/login")}
             >
-              Sign In
+              Login
             </Button>
             <Button
               type="primary"
@@ -125,11 +125,11 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                 fontWeight: "bold",
                 padding: "0 32px",
                 backgroundColor: "#E5B300",
-                color: "#F5F5F5"
+                color: "#F5F5F5",
               }}
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate("/register")}
             >
-              Sign Up
+              Register
             </Button>
           </>
         )}
