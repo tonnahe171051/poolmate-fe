@@ -1,0 +1,28 @@
+import React from "react";
+import { useNavigate } from "react-router-dom";
+import StepWizard from "../../components/TournamentWizard/StepWizard";
+import Step1General from "../../components/TournamentWizard/steps/Step1General";
+// Import other steps as you create them
+
+const CreateTournament = () => {
+  const navigate = useNavigate();
+
+  const steps = [
+    { number: 1, title: "Setting", component: Step1General },
+    { number: 2, title: "Add player", component: null }, // Create later
+    { number: 3, title: "Add table", component: null },
+    { number: 4, title: "Preview Draw", component: null },
+    { number: 5, title: "Upload Flyer", component: null },
+    { number: 6, title: "Review", component: null },
+  ];
+
+  const handleComplete = (tournamentData) => {
+    console.log("Tournament created:", tournamentData);
+    // Save tournament and navigate back
+    navigate("/builder");
+  };
+
+  return <StepWizard steps={steps} onComplete={handleComplete} />;
+};
+
+export default CreateTournament;

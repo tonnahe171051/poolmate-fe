@@ -1,14 +1,13 @@
-import React from "react";
-import { Layout, Menu, Button, Typography, Avatar, Dropdown } from "antd";
-import { UserOutlined, LogoutOutlined } from "@ant-design/icons";
+import { LogoutOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Layout, Menu, Dropdown, Typography } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import "./header.css";
 import { useAuth } from "../../contexts/AuthContext";
+import "./header.css";
 const { Header } = Layout;
 const { Title } = Typography;
 
 const items = [
-  { key: "builder", label: "Builder" },
+  { key: "builder", label: <Link to="/builder">Builder</Link> },
   { key: "community", label: "Community" },
   { key: "news", label: "News" },
   { key: "about", label: "About" },
@@ -81,7 +80,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                   fontWeight: "bold",
                   padding: "0 32px",
                   backgroundColor: "#E5B300",
-                  color: "#F5F5F5"
+                  color: "#F5F5F5",
                 }}
               >
                 <UserOutlined /> {user?.username}
@@ -97,7 +96,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
               fontWeight: "bold",
               padding: "0 32px",
               backgroundColor: "#E5B300",
-              color: "#F5F5F5"
+              color: "#F5F5F5",
             }}
           >
             {userName}
@@ -112,11 +111,11 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                 fontWeight: "bold",
                 padding: "0 32px",
                 border: "2px solid #35374B",
-                color: "#35374B"
+                color: "#35374B",
               }}
-              onClick={() => navigate('/login')}
+              onClick={() => navigate("/login")}
             >
-              Sign In
+              Login
             </Button>
             <Button
               type="primary"
@@ -125,11 +124,11 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
                 fontWeight: "bold",
                 padding: "0 32px",
                 backgroundColor: "#E5B300",
-                color: "#F5F5F5"
+                color: "#F5F5F5",
               }}
-              onClick={() => navigate('/signup')}
+              onClick={() => navigate("/register")}
             >
-              Sign Up
+              Register
             </Button>
           </>
         )}
