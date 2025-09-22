@@ -4,6 +4,7 @@ import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
 import { Profile } from "./pages";
+
 import { antdTheme } from "./theme/antdTheme";
 import {
   BrowserRouter as Router,
