@@ -44,7 +44,7 @@ const PoolmateFooter = () => {
       </Row>
       <Row justify={"center"} style={{ marginTop: 16 }}>
         <Col>
-          <span>Copyright © 2025 Poolmate. All rights reserved.</span>
+          <span>Copyright © 2025 PoolMate. All rights reserved.</span>
         </Col>
       </Row>
     </Footer>
