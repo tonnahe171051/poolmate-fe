@@ -1,4 +1,6 @@
 import React from "react";
+import { Button } from "antd";
+import { PlusOutlined } from "@ant-design/icons";
 import StepForm from "../StepForm";
 
 const Step1General = (props) => {
@@ -40,29 +42,19 @@ const Step1General = (props) => {
       type: "input",
       placeholder: "Enter venue",
       required: true,
-      span: 24,
+      span: 20,
     },
     {
-      name: "associateWithEvent",
-      label: "Associate with event",
-      type: "select",
-      placeholder: "Select event",
-      options: [
-        { value: "event1", label: "Event 1" },
-        { value: "event2", label: "Event 2" },
-      ],
-      span: 12,
-    },
-    {
-      name: "associateWithTour",
-      label: "Associate with tour",
-      type: "select",
-      placeholder: "Select tour",
-      options: [
-        { value: "tour1", label: "Tour 1" },
-        { value: "tour2", label: "Tour 2" },
-      ],
-      span: 12,
+      name: "addVenue",
+      label: "",
+      type: "button",
+      buttonText: "Add Venue",
+      buttonIcon: <PlusOutlined />,
+      buttonProps: {
+        type: "dashed",
+        style: { width: "100%", marginTop: "32px" },
+      },
+      span: 4,
     },
     {
       name: "playerType",
@@ -83,6 +75,110 @@ const Step1General = (props) => {
       options: [
         { value: "8ball", label: "8 Ball" },
         { value: "9ball", label: "9 Ball" },
+        { value: "10ball", label: "10 Ball" },
+        { value: "straight", label: "Straight Pool" },
+      ],
+      span: 12,
+    },
+    {
+      name: "tournamentType",
+      label: "Tournament Type",
+      type: "select",
+      placeholder: "Select tournament type",
+      options: [
+        { value: "single_elimination", label: "Single Elimination" },
+        { value: "double_elimination", label: "Double Elimination" },
+        { value: "round_robin", label: "Round Robin" },
+        { value: "swiss", label: "Swiss System" },
+      ],
+      span: 24,
+    },
+    {
+      name: "enableOnlineRegistration",
+      label: "Enable online registration",
+      type: "radio",
+      defaultValue: "yes",
+      options: [
+        { value: "yes", label: "Yes" },
+        { value: "no", label: "No" },
+      ],
+      span: 12,
+    },
+    {
+      name: "enableOnlinePayment",
+      label: "Enable online payment",
+      type: "radio",
+      defaultValue: "yes",
+      options: [
+        { value: "yes", label: "Yes" },
+        { value: "no", label: "No" },
+      ],
+      span: 12,
+    },
+    {
+      name: "winnersRaceTo",
+      label: "Winners race to",
+      type: "select",
+      placeholder: "Select race number",
+      options: [
+        { value: "3", label: "Race to 3" },
+        { value: "5", label: "Race to 5" },
+        { value: "7", label: "Race to 7" },
+        { value: "9", label: "Race to 9" },
+        { value: "11", label: "Race to 11" },
+      ],
+      span: 8,
+    },
+    {
+      name: "losersRaceTo",
+      label: "Losers race to",
+      type: "select",
+      placeholder: "Select race number",
+      options: [
+        { value: "3", label: "Race to 3" },
+        { value: "5", label: "Race to 5" },
+        { value: "7", label: "Race to 7" },
+        { value: "9", label: "Race to 9" },
+        { value: "11", label: "Race to 11" },
+      ],
+      span: 8,
+    },
+    {
+      name: "finalsRaceTo",
+      label: "Finals Race To",
+      type: "select",
+      placeholder: "Select race number",
+      options: [
+        { value: "5", label: "Race to 5" },
+        { value: "7", label: "Race to 7" },
+        { value: "9", label: "Race to 9" },
+        { value: "11", label: "Race to 11" },
+        { value: "13", label: "Race to 13" },
+      ],
+      span: 8,
+    },
+    {
+      name: "estimatedBracketSize",
+      label: "Estimated Bracket Size (Free plan)",
+      type: "select",
+      placeholder: "Select bracket size",
+      options: [
+        { value: "8", label: "8 players" },
+        { value: "16", label: "16 players" },
+        { value: "32", label: "32 players" },
+        { value: "64", label: "64 players" },
+      ],
+      span: 12,
+    },
+    {
+      name: "rules",
+      label: "Rules",
+      type: "select",
+      placeholder: "Select rules",
+      options: [
+        { value: "wpa", label: "WPA Rules" },
+        { value: "bca", label: "BCA Rules" },
+        { value: "custom", label: "Custom Rules" },
       ],
       span: 12,
     },

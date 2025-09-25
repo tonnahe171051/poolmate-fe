@@ -1,11 +1,30 @@
 import React from "react";
-import { Input, Select, DatePicker, Radio, Switch } from "antd";
+import { Input, Select, DatePicker, Radio, Switch, Button } from "antd";
 
 const FormField = ({ field, value, onChange, className }) => {
-  const { type, label, placeholder, options, rules, ...fieldProps } = field;
+  const {
+    type,
+    label,
+    placeholder,
+    options,
+    rules,
+    buttonText,
+    buttonIcon,
+    buttonProps,
+    ...fieldProps
+  } = field;
 
   const handleChange = (val) => {
     onChange(field.name, val);
+  };
+
+  const handleButtonClick = () => {
+    // Handle button click - you can customize this
+    console.log(`${buttonText} clicked`);
+    // You can call onChange here if needed
+    if (onChange) {
+      onChange(field.name, "clicked");
+    }
   };
 
   const renderField = () => {
@@ -77,6 +96,18 @@ const FormField = ({ field, value, onChange, className }) => {
       case "switch":
         return (
           <Switch checked={value} onChange={handleChange} {...fieldProps} />
+        );
+
+      case "button":
+        return (
+          <Button
+            icon={buttonIcon}
+            onClick={handleButtonClick}
+            {...buttonProps}
+            {...fieldProps}
+          >
+            {buttonText}
+          </Button>
         );
 
       default:
