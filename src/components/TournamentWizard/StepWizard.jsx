@@ -31,7 +31,13 @@ const StepWizard = ({ steps, onComplete }) => {
     // Reset current step form if needed
   };
 
+  const handleStepClick = (stepNumber) => {
+    console.log('Step clicked:', stepNumber);
+    setCurrentStep(stepNumber);
+  };
+
   const currentStepConfig = steps[currentStep - 1];
+  console.log('Current step config:', currentStepConfig);
 
   return (
     <div className="step-wizard">
@@ -46,12 +52,13 @@ const StepWizard = ({ steps, onComplete }) => {
                   number: step.number,
                 }))}
                 currentStep={currentStep}
+                onStepClick={handleStepClick}
               />
             </Col>
 
             {/* Right Side - Step Content */}
             <Col span={18} className="step-wizard__content">
-              {currentStepConfig.component && (
+              {currentStepConfig?.component ? (
                 <currentStepConfig.component
                   data={formData}
                   onNext={handleNext}
@@ -60,6 +67,8 @@ const StepWizard = ({ steps, onComplete }) => {
                   isFirstStep={currentStep === 1}
                   isLastStep={currentStep === totalSteps}
                 />
+              ) : (
+                <div></div>
               )}
             </Col>
           </Row>

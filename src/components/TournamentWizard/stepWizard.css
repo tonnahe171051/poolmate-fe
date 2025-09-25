@@ -76,6 +76,20 @@
   transform: scale(1.01);
 }
 
+.step-indicator-vertical__item.clickable {
+  cursor: pointer;
+}
+
+.step-indicator-vertical__item:not(.clickable) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Remove pointer-events block if any */
+.step-indicator-vertical__item {
+  pointer-events: auto;
+}
+
 .step-indicator-vertical__circle {
   width: 32px;
   height: 32px;
@@ -136,7 +150,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow-y: auto; /* Allow vertical scrolling */
 }
 
 .step-form__title {
@@ -280,5 +294,282 @@
   .step-form__actions-right {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* Step 3 General - Add Table Styles */
+.step3-general__controls {
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+
+.step3-general__title-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.step3-general__title-section h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #35374b;
+  margin: 0;
+}
+
+.step3-general__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.step3-general__table-container {
+  flex: 1;
+  overflow: hidden;
+  margin-bottom: 32px;
+}
+
+/* Table Styles - Reusable */
+.table-responsive {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+}
+
+.custom-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  font-size: 14px;
+}
+
+.custom-table thead {
+  background-color: #fafafa;
+  border-bottom: 2px solid #f0f0f0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.custom-table th {
+  padding: 16px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #595959;
+  border-right: 1px solid #f0f0f0;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.custom-table th.action-col {
+  width: 140px;
+  text-align: center;
+}
+
+.custom-table th:hover {
+  background-color: #f5f5f5;
+  color: #1890ff;
+}
+
+.custom-table tbody tr {
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.custom-table tbody tr:hover {
+  background-color: #fafafa;
+}
+
+.custom-table tbody tr.selected {
+  background-color: #e6f7ff;
+}
+
+.custom-table td {
+  padding: 16px 12px;
+  border-right: 1px solid #f0f0f0;
+  vertical-align: middle;
+}
+
+/* Table Cell Types */
+.label-cell {
+  font-weight: 500;
+  color: #1890ff;
+}
+
+.boolean-indicator {
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.boolean-indicator.yes {
+  background-color: #f6ffed;
+  color: #52c41a;
+  border: 1px solid #b7eb8f;
+}
+
+.boolean-indicator.no {
+  background-color: #fff1f0;
+  color: #ff4d4f;
+  border: 1px solid #ffccc7;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.action-buttons .ant-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+/* New action buttons styles */
+.edit-btn-new {
+  background-color: #1890ff;
+  border-color: #1890ff;
+  min-width: 60px;
+}
+
+.edit-btn-new:hover {
+  background-color: #40a9ff;
+  border-color: #40a9ff;
+}
+
+.delete-btn-new {
+  min-width: 60px;
+}
+
+.delete-btn-new:hover {
+  background-color: #ff7875;
+  border-color: #ff7875;
+  color: white;
+}
+
+/* Step 3 Mobile Responsive */
+@media (max-width: 768px) {
+  .step3-general__title-section {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  
+  .step3-general__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .custom-table {
+    min-width: 800px;
+  }
+}
+
+/* ====== STEP 5 - UPLOAD FLYER ====== */
+.step5-general {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.step5-general__content {
+  flex: 1;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.step5-general__upload-section {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.step5-general__upload-area {
+  width: 100%;
+  border: 2px dashed #d9d9d9;
+  border-radius: 8px;
+  background-color: #fafafa;
+  transition: all 0.3s ease;
+  padding: 48px 24px;
+}
+
+.step5-general__upload-area:hover {
+  border-color: #1890ff;
+  background-color: #f0f8ff;
+}
+
+.step5-general__upload-area .ant-upload-drag-icon {
+  font-size: 48px;
+  color: #d9d9d9;
+  margin-bottom: 16px;
+}
+
+.step5-general__upload-area:hover .ant-upload-drag-icon {
+  color: #1890ff;
+}
+
+.step5-general__upload-area .ant-upload-text {
+  font-size: 16px;
+  color: #666;
+  margin: 0;
+  font-weight: 500;
+}
+
+.step5-general__upload-area:hover .ant-upload-text {
+  color: #1890ff;
+}
+
+.step5-general__requirements {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.requirements-text {
+  color: #8c8c8c;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Upload list styling */
+.step5-general__upload-area .ant-upload-list {
+  margin-top: 16px;
+}
+
+.step5-general__upload-area .ant-upload-list-item {
+  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+}
+
+/* Mobile responsive for Step 5 */
+@media (max-width: 768px) {
+  .step5-general__content {
+    padding: 16px 20px;
+    min-height: 300px;
+  }
+  
+  .step5-general__upload-area {
+    padding: 32px 16px;
+  }
+  
+  .step5-general__upload-area .ant-upload-drag-icon {
+    font-size: 36px;
+  }
+  
+  .step5-general__upload-area .ant-upload-text {
+    font-size: 14px;
   }
 }
