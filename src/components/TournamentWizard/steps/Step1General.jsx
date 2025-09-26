@@ -1,9 +1,24 @@
-import React from "react";
-import { Button } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
+import { useState } from "react";
 import StepForm from "../StepForm";
+import { AddVenue } from "../modals";
 
 const Step1General = (props) => {
+  const [showAddVenue, setShowAddVenue] = useState(false);
+
+  const handleAddVenue = () => {
+    setShowAddVenue(true);
+  };
+
+  const handleVenueCancel = () => {
+    setShowAddVenue(false);
+  };
+
+  const handleVenueOk = (venueData) => {
+    console.log("Venue data:", venueData);
+    setShowAddVenue(false);
+  };
+
   const fields = [
     {
       name: "name",
@@ -53,6 +68,7 @@ const Step1General = (props) => {
       buttonProps: {
         type: "dashed",
         style: { width: "100%", marginTop: "32px" },
+        onClick: handleAddVenue,
       },
       span: 4,
     },
@@ -185,7 +201,14 @@ const Step1General = (props) => {
   ];
 
   return (
-    <StepForm title="STEP 1" fields={fields} layout="horizontal" {...props} />
+    <>
+      <StepForm title="STEP 1" fields={fields} layout="horizontal" {...props} />
+      <AddVenue
+        visible={showAddVenue}
+        onCancel={handleVenueCancel}
+        onOk={handleVenueOk}
+      />
+    </>
   );
 };
 
