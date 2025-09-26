@@ -9,6 +9,7 @@
 .step-wizard__container {
   margin: 0 auto;
   height: calc(100vh - 48px);
+  min-height: 650px;
 }
 
 .step-wizard__card {
@@ -38,6 +39,8 @@
   display: flex;
   flex-direction: column;
   padding: 0;
+  height: 100%;
+  overflow: hidden;
 }
 
 /* Step Indicator */
@@ -146,11 +149,13 @@
 
 /* Step Form */
 .step-form {
-  padding: 40px;
+  padding: 40px 40px 20px 40px;
   height: 100%;
+  min-height: 600px;
   display: flex;
   flex-direction: column;
-  overflow-y: auto; /* Allow vertical scrolling */
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
 .step-form__title {
@@ -165,16 +170,24 @@
   flex: 1;
   margin-bottom: 32px;
   overflow-y: auto;
+  overflow-x: hidden;
+  max-height: calc(100vh - 400px);
+  padding-right: 8px;
 }
 
 .step-form__actions {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding-top: 24px;
+  padding: 24px 0;
   border-top: 1px solid #f0f0f0;
   flex-shrink: 0;
   background-color: white;
+  position: sticky;
+  bottom: 0;
+  z-index: 10;
+  margin-top: auto;
+  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .step-form__actions-right {
@@ -259,6 +272,74 @@
   background-color: transparent;
 }
 
+/* Players table scroll container */
+.step-form__fields .ant-table-container {
+  max-height: calc(100vh - 350px) !important;
+  overflow: auto !important;
+}
+
+.step-form__fields .ant-table-body {
+  overflow-y: auto !important;
+  overflow-x: auto !important;
+}
+
+/* Custom Scrollbar Styles */
+.step-form__fields::-webkit-scrollbar {
+  width: 6px;
+}
+
+.step-form__fields::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.step-form__fields::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 3px;
+  transition: background 0.3s ease;
+}
+
+.step-form__fields::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+/* Firefox scrollbar */
+.step-form__fields {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+}
+
+/* Table scroll styling */
+.table-responsive::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.table-responsive::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 4px;
+}
+
+.table-responsive::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 4px;
+  transition: background 0.3s ease;
+}
+
+.table-responsive::-webkit-scrollbar-thumb:hover {
+  background: #a8a8a8;
+}
+
+.table-responsive::-webkit-scrollbar-corner {
+  background: #f1f1f1;
+}
+
+/* Firefox table scrollbar */
+.table-responsive {
+  scrollbar-width: thin;
+  scrollbar-color: #c1c1c1 #f1f1f1;
+}
+
 /* Mobile Responsive */
 @media (max-width: 768px) {
   .step-wizard {
@@ -316,8 +397,20 @@
   }
   
   .step-form {
-    padding: 24px;
+    padding: 24px 24px 16px 24px;
     flex: 1;
+    overflow: hidden;
+  }
+  
+  .step-form__fields {
+    max-height: calc(100vh - 300px);
+    padding-right: 4px;
+  }
+  
+  .step-form__actions {
+    padding: 16px 0;
+    position: sticky;
+    bottom: 0;
   }
   
   .step-form__title {
