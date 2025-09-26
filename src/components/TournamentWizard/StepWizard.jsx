@@ -1,6 +1,7 @@
 import { Card, Row, Col } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
+import Step2AddPlayer from "./steps/Step2AddPlayer";
 import "./stepWizard.css";
 
 const StepWizard = ({ steps, onComplete }) => {

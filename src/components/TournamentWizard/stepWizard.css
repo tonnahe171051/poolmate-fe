@@ -207,6 +207,44 @@
   box-shadow: 0 0 0 2px rgba(229, 179, 0, 0.2);
 }
 
+/* Step 2 Players Table Styles */
+.players-table .ant-table-thead > tr > th {
+  background-color: #fafafa !important;
+  color: #35374b;
+  font-weight: 600;
+  border-bottom: 2px solid #e5b300;
+  padding: 16px 12px;
+}
+
+.players-table .ant-table-tbody > tr:hover > td {
+  background-color: #fff8e1 !important;
+}
+
+.players-table .ant-table-tbody > tr > td {
+  padding: 12px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.players-table .ant-table-tbody > tr:nth-child(even) > td {
+  background-color: #fafafa;
+}
+
+.step2-header .ant-tag {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
+.players-table .ant-btn-link {
+  height: auto;
+  line-height: 1;
+  font-size: 14px;
+}
+
+.players-table .ant-btn-link:hover {
+  background-color: transparent;
+}
+
 /* Mobile Responsive */
 @media (max-width: 768px) {
   .step-wizard {

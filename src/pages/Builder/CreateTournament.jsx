@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import StepWizard from "../../components/TournamentWizard/StepWizard";
 import Step1General from "../../components/TournamentWizard/steps/Step1General";
+import Step2AddPlayer from "../../components/TournamentWizard/steps/Step2AddPlayer";
 // Import other steps as you create them
 
 const CreateTournament = () => {
@@ -9,7 +10,7 @@ const CreateTournament = () => {
 
   const steps = [
     { number: 1, title: "Setting", component: Step1General },
-    { number: 2, title: "Add player", component: null }, // Create later
+    { number: 2, title: "Add player", component: Step2AddPlayer },
     { number: 3, title: "Add table", component: null },
     { number: 4, title: "Preview Draw", component: null },
     { number: 5, title: "Upload Flyer", component: null },
