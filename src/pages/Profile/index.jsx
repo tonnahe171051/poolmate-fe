@@ -1,30 +1,172 @@
-import React, { useState } from 'react';
-import { Avatar, Button, Card, Tag } from 'antd';
-import { EditOutlined, UserOutlined, MessageOutlined, FileTextOutlined, TrophyOutlined } from '@ant-design/icons';
+import React, { useState, useEffect } from 'react';
+import { Avatar, Button, Card, Tag, Input, message, Upload } from 'antd';
+import { EditOutlined, UserOutlined, MessageOutlined, FileTextOutlined, TrophyOutlined, UploadOutlined } from '@ant-design/icons';
+import { useAuth } from '../../contexts/AuthContext';
+import { useProfile } from '../../contexts/ProfileContext';
+import { profileService, mediaService } from '../../services';
 import './profile.css';
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
-  const [userInfo, setUserInfo] = useState({
-    name: '',
-    email: '',
-    phone: '',
+  const [loading, setLoading] = useState(false);
+  const [uploadingAvatar, setUploadingAvatar] = useState(false);
+  const [validationErrors, setValidationErrors] = useState({});
+  const [userProfile, setUserProfile] = useState({
+    firstName: '',
+    lastName: '',
     nickname: '',
-    about: ''
+    city: '',
+    country: '',
+    avatarUrl: '',
+    phoneNumber: '',
+    email: ''
   });
+  const { user } = useAuth();
+  const { updateProfile: updateProfileContext } = useProfile();
+
+  // Load profile data when component mounts
+  useEffect(() => {
+    const loadProfile = async () => {
+      if (user) {
+        try {
+          setLoading(true);
+          const profileData = await profileService.getProfile();
+          setUserProfile({
+            firstName: profileData.firstName || '',
+            lastName: profileData.lastName || '',
+            nickname: profileData.nickname || '',
+            city: profileData.city || '',
+            country: profileData.country || '',
+            avatarUrl: profileData.avatarUrl || '',
+            phoneNumber: profileData.phoneNumber || '',
+            email: profileData.email || ''
+          });
+        } catch (error) {
+          console.error('Failed to load profile:', error);
+          message.error('Không thể tải thông tin profile');
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadProfile();
+  }, [user]);
+
+  // Validation function
+  const validateForm = () => {
+    const errors = {};
+    
+    // No required fields in edit mode - all fields are optional
+    // Only validate phone number format if provided
+    if (userProfile.phoneNumber.trim()) {
+      const phoneRegex = /^0\d{9,10}$/;
+      if (!phoneRegex.test(userProfile.phoneNumber.trim())) {
+        errors.phoneNumber = 'Phone number must start with 0 and have 10-11 digits';
+      }
+    }
+    
+    setValidationErrors(errors);
+    return Object.keys(errors).length === 0;
+  };
+
+  const handleSaveProfile = async () => {
+    // Validate form before saving
+    if (!validateForm()) {
+      message.error('Please fix validation errors before saving');
+      return;
+    }
+
+    try {
+      setLoading(true);
+      await profileService.updateProfile(userProfile);
+      
+      // Update the ProfileContext so Header updates immediately
+      updateProfileContext(userProfile);
+      
+      message.success('Cập nhật profile thành công!');
+      setIsEditing(false);
+      setValidationErrors({}); // Clear errors on success
+    } catch (error) {
+      console.error('Failed to update profile:', error);
+      message.error('Không thể cập nhật profile');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const handleEditClick = () => {
-    if (!isEditing) {
-      // Set default values when starting to edit
-      setUserInfo({
-        name: 'Dat',
-        email: 'siddxd@growthx.com',
-        phone: '+91 49652845732',
-        nickname: 'Sid123',
-        about: 'Lorem ipsum dolor sit amet consectetur. Erat auctor a aliquam vel congue luctus. Leo diam cras neque mauris ac arcu elit ipsum dolor sit amet consectetur.'
-      });
+    if (isEditing) {
+      handleSaveProfile();
+    } else {
+      setIsEditing(true);
     }
-    setIsEditing(!isEditing);
+  };
+
+  const handleInputChange = (field, value) => {
+    setUserProfile(prev => ({
+      ...prev,
+      [field]: value
+    }));
+    
+    // Clear validation error for this field
+    if (validationErrors[field]) {
+      setValidationErrors(prev => ({
+        ...prev,
+        [field]: null
+      }));
+    }
+  };
+
+  // Handle avatar upload
+  const handleAvatarUpload = async (file) => {
+    // Validate file type
+    const isImage = file.type.startsWith('image/');
+    if (!isImage) {
+      message.error('You can only upload image files!');
+      return false;
+    }
+
+    // Validate file size (max 5MB)
+    const isLt5M = file.size / 1024 / 1024 < 5;
+    if (!isLt5M) {
+      message.error('Image must be smaller than 5MB!');
+      return false;
+    }
+
+    try {
+      setUploadingAvatar(true);
+      
+      // Upload to Cloudinary via backend
+      const uploadResult = await mediaService.uploadAvatar(file);
+      
+      // Update user profile with new avatar
+      const updatedProfile = {
+        ...userProfile,
+        avatarUrl: uploadResult.avatarUrl,
+        avatarPublicId: uploadResult.avatarPublicId
+      };
+      
+      // Save to backend
+      await profileService.updateProfile(updatedProfile);
+      
+      // Update local state
+      setUserProfile(updatedProfile);
+      
+      // Update ProfileContext if available
+      if (updateProfileContext) {
+        updateProfileContext(updatedProfile);
+      }
+      
+      message.success('Avatar uploaded successfully!');
+    } catch (error) {
+      console.error('Avatar upload failed:', error);
+      message.error('Failed to upload avatar. Please try again.');
+    } finally {
+      setUploadingAvatar(false);
+    }
+
+    return false; // Prevent default upload
   };
   return (
     <div className="profile-page">
@@ -63,7 +205,7 @@ const Profile = () => {
         <div className="profile-header">
           <div className="profile-header-content">
             <span className="profile-title">MY PROFILE</span>
-            <Button className="edit-btn" onClick={handleEditClick}>
+            <Button className="edit-btn" onClick={handleEditClick} loading={loading}>
               <EditOutlined /> {isEditing ? 'Save' : 'Edit'}
             </Button>
           </div>
@@ -77,44 +219,168 @@ const Profile = () => {
               <div className="avatar-section">
                 <Avatar 
                   size={100} 
-                  src="/api/placeholder/100/100"
+                  src={userProfile.avatarUrl || "/api/placeholder/100/100"}
                   className="profile-avatar"
+                  icon={!userProfile.avatarUrl && <UserOutlined />}
                 />
-                <Button className="upload-btn">Upload Photo</Button>
+                <Upload
+                  beforeUpload={handleAvatarUpload}
+                  showUploadList={false}
+                  accept="image/*"
+                >
+                  <Button 
+                    className="upload-btn" 
+                    icon={<UploadOutlined />}
+                    loading={uploadingAvatar}
+                    disabled={uploadingAvatar}
+                  >
+                    {uploadingAvatar ? 'Uploading...' : 'Upload Photo'}
+                  </Button>
+                </Upload>
               </div>
 
               <div className="profile-form">
                 <div className="form-group">
-                  <label>Your Name</label>
-                  <div className={`form-value ${!userInfo.name ? 'empty' : ''}`}>
-                    {userInfo.name || 'Not provided'}
-                  </div>
+                  <label>First Name</label>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.firstName}
+                        onChange={(e) => handleInputChange('firstName', e.target.value)}
+                        placeholder="Enter your first name"
+                        className={validationErrors.firstName ? 'error' : ''}
+                      />
+                      {validationErrors.firstName && (
+                        <div className="validation-error">{validationErrors.firstName}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.firstName ? 'empty' : ''}`}>
+                      {userProfile.firstName || 'Not provided'}
+                    </div>
+                  )}
                 </div>
+                
+                <div className="form-group">
+                  <label>Last Name</label>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.lastName}
+                        onChange={(e) => handleInputChange('lastName', e.target.value)}
+                        placeholder="Enter your last name"
+                        className={validationErrors.lastName ? 'error' : ''}
+                      />
+                      {validationErrors.lastName && (
+                        <div className="validation-error">{validationErrors.lastName}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.lastName ? 'empty' : ''}`}>
+                      {userProfile.lastName || 'Not provided'}
+                    </div>
+                  )}
+                </div>
+                
                 <div className="form-group">
                   <label>Email</label>
-                  <div className={`form-value ${!userInfo.email ? 'empty' : ''}`}>
-                    {userInfo.email || 'Not provided'}
+                  <div className={`form-value ${!userProfile.email ? 'empty' : ''}`}>
+                    {userProfile.email || 'Not provided'}
                   </div>
                 </div>
+                
                 <div className="form-group">
                   <label>Phone Number</label>
-                  <div className={`form-value ${!userInfo.phone ? 'empty' : ''}`}>
-                    {userInfo.phone || 'Not provided'}
-                  </div>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.phoneNumber}
+                        onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
+                        placeholder="Enter your phone number (e.g., 0901234567)"
+                        className={validationErrors.phoneNumber ? 'error' : ''}
+                      />
+                      {validationErrors.phoneNumber && (
+                        <div className="validation-error">{validationErrors.phoneNumber}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.phoneNumber ? 'empty' : ''}`}>
+                      {userProfile.phoneNumber || 'Not provided'}
+                    </div>
+                  )}
                 </div>
+                
                 <div className="form-group">
                   <label>Nickname</label>
-                  <div className={`form-value ${!userInfo.nickname ? 'empty' : ''}`}>
-                    {userInfo.nickname || 'Not provided'}
-                  </div>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.nickname}
+                        onChange={(e) => handleInputChange('nickname', e.target.value)}
+                        placeholder="Enter your nickname"
+                        className={validationErrors.nickname ? 'error' : ''}
+                      />
+                      {validationErrors.nickname && (
+                        <div className="validation-error">{validationErrors.nickname}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.nickname ? 'empty' : ''}`}>
+                      {userProfile.nickname || 'Not provided'}
+                    </div>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label>City</label>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.city}
+                        onChange={(e) => handleInputChange('city', e.target.value)}
+                        placeholder="Enter your city"
+                        className={validationErrors.city ? 'error' : ''}
+                      />
+                      {validationErrors.city && (
+                        <div className="validation-error">{validationErrors.city}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.city ? 'empty' : ''}`}>
+                      {userProfile.city || 'Not provided'}
+                    </div>
+                  )}
+                </div>
+                
+                <div className="form-group">
+                  <label>Country</label>
+                  {isEditing ? (
+                    <>
+                      <Input
+                        value={userProfile.country}
+                        onChange={(e) => handleInputChange('country', e.target.value)}
+                        placeholder="Enter your country"
+                        className={validationErrors.country ? 'error' : ''}
+                      />
+                      {validationErrors.country && (
+                        <div className="validation-error">{validationErrors.country}</div>
+                      )}
+                    </>
+                  ) : (
+                    <div className={`form-value ${!userProfile.country ? 'empty' : ''}`}>
+                      {userProfile.country || 'Not provided'}
+                    </div>
+                  )}
                 </div>
               </div>
             </Card>
 
             <Card className="about-card">
-              <h3 className="about-title">About <span className="name-highlight">{userInfo.name || 'User'}</span></h3>
+              <h3 className="about-title">About <span className="name-highlight">{userProfile.firstName || user?.userName || 'User'}</span></h3>
               <p className="about-text">
-                {userInfo.about || 'No information provided yet. Click Edit to add your information.'}
+                {userProfile.firstName && userProfile.lastName 
+                  ? `${userProfile.firstName} ${userProfile.lastName} from ${userProfile.city || 'Unknown'}, ${userProfile.country || 'Unknown'}. Nickname: ${userProfile.nickname || 'Not set'}.` 
+                  : 'No information provided yet. Click Edit to add your information.'}
               </p>
             </Card>
           </div>

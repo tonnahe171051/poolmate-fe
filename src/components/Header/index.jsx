@@ -1,14 +1,13 @@
-import React from "react";
-import { Layout, Menu, Button, Typography, Avatar, Dropdown } from "antd";
-import { UserOutlined, LogoutOutlined } from "@ant-design/icons";
+import { LogoutOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Layout, Menu, Dropdown, Typography } from "antd";
 import { Link, useNavigate } from "react-router-dom";
-import "./header.css";
 import { useAuth } from "../../contexts/AuthContext";
+import "./header.css";
 const { Header } = Layout;
 const { Title } = Typography;
 
 const items = [
-  { key: "builder", label: "Builder" },
+  { key: "builder", label: <Link to="/builder">Builder</Link> },
   { key: "community", label: "Community" },
   { key: "news", label: "News" },
   { key: "about", label: "About" },
