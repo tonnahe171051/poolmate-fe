@@ -326,6 +326,8 @@
   flex: 1;
   overflow: hidden;
   margin-bottom: 32px;
+  min-height: 400px; /* Tăng chiều cao tối thiểu */
+  max-height: calc(100vh - 300px); /* Đảm bảo không vượt quá màn hình */
 }
 
 /* Table Styles - Reusable */
@@ -335,6 +337,7 @@
   overflow: auto;
   border: 1px solid #f0f0f0;
   border-radius: 8px;
+  max-height: 100%; /* Đảm bảo table có thể cuộn được */
 }
 
 .custom-table {
@@ -342,6 +345,7 @@
   border-collapse: collapse;
   background-color: #fff;
   font-size: 14px;
+  table-layout: fixed; /* Đảm bảo table có layout cố định để scroll tốt hơn */
 }
 
 .custom-table thead {
@@ -360,11 +364,14 @@
   border-right: 1px solid #f0f0f0;
   white-space: nowrap;
   cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .custom-table th.action-col {
   width: 140px;
   text-align: center;
+  min-width: 140px;
 }
 
 .custom-table th:hover {
@@ -389,31 +396,15 @@
   padding: 16px 12px;
   border-right: 1px solid #f0f0f0;
   vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Table Cell Types */
 .label-cell {
   font-weight: 500;
   color: #1890ff;
-}
-
-.boolean-indicator {
-  padding: 2px 8px;
-  border-radius: 4px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.boolean-indicator.yes {
-  background-color: #f6ffed;
-  color: #52c41a;
-  border: 1px solid #b7eb8f;
-}
-
-.boolean-indicator.no {
-  background-color: #fff1f0;
-  color: #ff4d4f;
-  border: 1px solid #ffccc7;
 }
 
 .action-buttons {
@@ -431,29 +422,6 @@
   justify-content: center;
   border-radius: 4px;
 }
-
-/* New action buttons styles */
-.edit-btn-new {
-  background-color: #1890ff;
-  border-color: #1890ff;
-  min-width: 60px;
-}
-
-.edit-btn-new:hover {
-  background-color: #40a9ff;
-  border-color: #40a9ff;
-}
-
-.delete-btn-new {
-  min-width: 60px;
-}
-
-.delete-btn-new:hover {
-  background-color: #ff7875;
-  border-color: #ff7875;
-  color: white;
-}
-
 /* Step 3 Mobile Responsive */
 @media (max-width: 768px) {
   .step3-general__title-section {
@@ -572,4 +540,61 @@
   .step5-general__upload-area .ant-upload-text {
     font-size: 14px;
   }
+}
+
+/* Custom Action Buttons */
+.action-btn {
+  background: none;
+  border: 1px solid #d9d9d9;
+  padding: 4px 8px;
+  margin: 0 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  color: #595959;
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+  background-color: #f5f5f5;
+  border-color: #b5b5b5;
+  color: #262626;
+  transform: translateY(-1px);
+}
+
+.action-btn:active {
+  transform: translateY(0);
+  background-color: #e6e6e6;
+}
+
+.edit-btn {
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+.edit-btn:hover {
+  background-color: #e6f7ff;
+  border-color: #40a9ff;
+  color: #096dd9;
+}
+
+.delete-btn {
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+}
+
+.delete-btn:hover {
+  background-color: #fff1f0;
+  border-color: #ff7875;
+  color: #cf1322;
+}
+
+.delete-btn:active {
+  background-color: #ffccc7;
 }
