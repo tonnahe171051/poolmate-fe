@@ -80,6 +80,7 @@ const Step2AddPlayer = ({
   const [editingKey, setEditingKey] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [isAddPlayerVisible, setIsAddPlayerVisible] = useState(false);
+  const [selectedRowKeys, setSelectedRowKeys] = useState([]);
 
   const isEditing = (record) => record.key === editingKey;
 
@@ -97,6 +98,13 @@ const Step2AddPlayer = ({
 
   const handleDelete = (key) => {
     setPlayers(players.filter((player) => player.key !== key));
+  };
+
+  const handleDeleteSelected = () => {
+    setPlayers(
+      players.filter((player) => !selectedRowKeys.includes(player.key))
+    );
+    setSelectedRowKeys([]);
   };
 
   const handleAddPlayer = () => {
@@ -118,7 +126,27 @@ const Step2AddPlayer = ({
 
   const handleClear = () => {
     setPlayers([]);
+    setSelectedRowKeys([]);
     onClear();
+  };
+
+  const rowSelection = {
+    selectedRowKeys,
+    onChange: (newSelectedRowKeys) => {
+      setSelectedRowKeys(newSelectedRowKeys);
+    },
+    onSelectAll: (selected, selectedRows, changeRows) => {
+      const filteredPlayers = players.filter(
+        (player) =>
+          player.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+          player.email.toLowerCase().includes(searchValue.toLowerCase())
+      );
+      if (selected) {
+        setSelectedRowKeys(filteredPlayers.map((player) => player.key));
+      } else {
+        setSelectedRowKeys([]);
+      }
+    },
   };
 
   const columns = [
@@ -226,9 +254,7 @@ const Step2AddPlayer = ({
             <Option value="9">9</Option>
           </Select>
         ) : (
-          <Tag color="blue" style={{ borderRadius: "4px" }}>
-            LIMIT TEST
-          </Tag>
+          text
         );
       },
     },
@@ -299,7 +325,7 @@ const Step2AddPlayer = ({
               fontWeight: "500",
             }}
           >
-            All Player (xx)
+            All Player ({players.length})
           </Tag>
           <Button
             type="primary"
@@ -324,24 +350,28 @@ const Step2AddPlayer = ({
             style={{ width: "300px" }}
           />
           <Button
+            onClick={handleDeleteSelected}
+            disabled={selectedRowKeys.length === 0}
             style={{
-              backgroundColor: "#ff4d4f",
-              borderColor: "#ff4d4f",
-              color: "white",
+              backgroundColor:
+                selectedRowKeys.length > 0 ? "#ff4d4f" : "#f5f5f5",
+              borderColor: selectedRowKeys.length > 0 ? "#ff4d4f" : "#d9d9d9",
+              color: selectedRowKeys.length > 0 ? "white" : "#00000040",
               borderRadius: "6px",
+              cursor: selectedRowKeys.length > 0 ? "pointer" : "not-allowed",
             }}
           >
             Remove
           </Button>
           <Button
             style={{
-              backgroundColor: "#52c41a",
-              borderColor: "#52c41a",
-              color: "white",
+              backgroundColor: selectedRowKeys.length > 0 ? "#52c41a" : "#fff",
+              borderColor: selectedRowKeys.length > 0 ? "#52c41a" : "#d9d9d9",
+              color: selectedRowKeys.length > 0 ? "white" : "#000",
               borderRadius: "6px",
             }}
           >
-            Selected xx
+            Selected {selectedRowKeys.length}
           </Button>
         </div>
       </div>
@@ -357,6 +387,7 @@ const Step2AddPlayer = ({
               player.name.toLowerCase().includes(searchValue.toLowerCase()) ||
               player.email.toLowerCase().includes(searchValue.toLowerCase())
           )}
+          rowSelection={rowSelection}
           pagination={false}
           scroll={{ y: 400 }}
           size="middle"
