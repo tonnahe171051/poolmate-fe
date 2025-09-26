@@ -76,6 +76,20 @@
   transform: scale(1.01);
 }
 
+.step-indicator-vertical__item.clickable {
+  cursor: pointer;
+}
+
+.step-indicator-vertical__item:not(.clickable) {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* Remove pointer-events block if any */
+.step-indicator-vertical__item {
+  pointer-events: auto;
+}
+
 .step-indicator-vertical__circle {
   width: 32px;
   height: 32px;
@@ -136,7 +150,7 @@
   height: 100%;
   display: flex;
   flex-direction: column;
-  overflow-y: auto;
+  overflow-y: auto; /* Allow vertical scrolling */
 }
 
 .step-form__title {
@@ -319,4 +333,306 @@
     width: 100%;
     justify-content: center;
   }
+}
+
+/* Step 3 General - Add Table Styles */
+.step3-general__controls {
+  margin-bottom: 24px;
+  flex-shrink: 0;
+}
+
+.step3-general__title-section {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.step3-general__title-section h3 {
+  font-size: 20px;
+  font-weight: 600;
+  color: #35374b;
+  margin: 0;
+}
+
+.step3-general__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.step3-general__table-container {
+  flex: 1;
+  overflow: hidden;
+  margin-bottom: 32px;
+  min-height: 400px; /* Tăng chiều cao tối thiểu */
+  max-height: calc(100vh - 300px); /* Đảm bảo không vượt quá màn hình */
+}
+
+/* Table Styles - Reusable */
+.table-responsive {
+  width: 100%;
+  height: 100%;
+  overflow: auto;
+  border: 1px solid #f0f0f0;
+  border-radius: 8px;
+  max-height: 100%; /* Đảm bảo table có thể cuộn được */
+}
+
+.custom-table {
+  width: 100%;
+  border-collapse: collapse;
+  background-color: #fff;
+  font-size: 14px;
+  table-layout: fixed; /* Đảm bảo table có layout cố định để scroll tốt hơn */
+}
+
+.custom-table thead {
+  background-color: #fafafa;
+  border-bottom: 2px solid #f0f0f0;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+}
+
+.custom-table th {
+  padding: 16px 12px;
+  text-align: left;
+  font-weight: 600;
+  color: #595959;
+  border-right: 1px solid #f0f0f0;
+  white-space: nowrap;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.custom-table th.action-col {
+  width: 140px;
+  text-align: center;
+  min-width: 140px;
+}
+
+.custom-table th:hover {
+  background-color: #f5f5f5;
+  color: #1890ff;
+}
+
+.custom-table tbody tr {
+  transition: all 0.2s ease;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.custom-table tbody tr:hover {
+  background-color: #fafafa;
+}
+
+.custom-table tbody tr.selected {
+  background-color: #e6f7ff;
+}
+
+.custom-table td {
+  padding: 16px 12px;
+  border-right: 1px solid #f0f0f0;
+  vertical-align: middle;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Table Cell Types */
+.label-cell {
+  font-weight: 500;
+  color: #1890ff;
+}
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+}
+
+.action-buttons .ant-btn {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+/* Step 3 Mobile Responsive */
+@media (max-width: 768px) {
+  .step3-general__title-section {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+  
+  .step3-general__actions {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  
+  .custom-table {
+    min-width: 800px;
+  }
+}
+
+/* ====== STEP 5 - UPLOAD FLYER ====== */
+.step5-general {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.step5-general__content {
+  flex: 1;
+  padding: 24px 32px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+}
+
+.step5-general__upload-section {
+  width: 100%;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.step5-general__upload-area {
+  width: 100%;
+  border: 2px dashed #d9d9d9;
+  border-radius: 8px;
+  background-color: #fafafa;
+  transition: all 0.3s ease;
+  padding: 48px 24px;
+}
+
+.step5-general__upload-area:hover {
+  border-color: #1890ff;
+  background-color: #f0f8ff;
+}
+
+.step5-general__upload-area .ant-upload-drag-icon {
+  font-size: 48px;
+  color: #d9d9d9;
+  margin-bottom: 16px;
+}
+
+.step5-general__upload-area:hover .ant-upload-drag-icon {
+  color: #1890ff;
+}
+
+.step5-general__upload-area .ant-upload-text {
+  font-size: 16px;
+  color: #666;
+  margin: 0;
+  font-weight: 500;
+}
+
+.step5-general__upload-area:hover .ant-upload-text {
+  color: #1890ff;
+}
+
+.step5-general__requirements {
+  margin-top: 24px;
+  text-align: center;
+}
+
+.requirements-text {
+  color: #8c8c8c;
+  font-size: 14px;
+  margin: 0;
+  line-height: 1.5;
+}
+
+/* Upload list styling */
+.step5-general__upload-area .ant-upload-list {
+  margin-top: 16px;
+}
+
+.step5-general__upload-area .ant-upload-list-item {
+  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+}
+
+/* Mobile responsive for Step 5 */
+@media (max-width: 768px) {
+  .step5-general__content {
+    padding: 16px 20px;
+    min-height: 300px;
+  }
+  
+  .step5-general__upload-area {
+    padding: 32px 16px;
+  }
+  
+  .step5-general__upload-area .ant-upload-drag-icon {
+    font-size: 36px;
+  }
+  
+  .step5-general__upload-area .ant-upload-text {
+    font-size: 14px;
+  }
+}
+
+/* Custom Action Buttons */
+.action-btn {
+  background: none;
+  border: 1px solid #d9d9d9;
+  padding: 4px 8px;
+  margin: 0 2px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 32px;
+  height: 28px;
+  color: #595959;
+  transition: all 0.2s ease;
+}
+
+.action-btn:hover {
+  background-color: #f5f5f5;
+  border-color: #b5b5b5;
+  color: #262626;
+  transform: translateY(-1px);
+}
+
+.action-btn:active {
+  transform: translateY(0);
+  background-color: #e6e6e6;
+}
+
+.edit-btn {
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+.edit-btn:hover {
+  background-color: #e6f7ff;
+  border-color: #40a9ff;
+  color: #096dd9;
+}
+
+.delete-btn {
+  border-color: #ff4d4f;
+  color: #ff4d4f;
+}
+
+.delete-btn:hover {
+  background-color: #fff1f0;
+  border-color: #ff7875;
+  color: #cf1322;
+}
+
+.delete-btn:active {
+  background-color: #ffccc7;
 }
