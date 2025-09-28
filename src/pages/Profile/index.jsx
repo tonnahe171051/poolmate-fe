@@ -60,9 +60,15 @@ const Profile = () => {
     // No required fields in edit mode - all fields are optional
     // Only validate phone number format if provided
     if (userProfile.phoneNumber.trim()) {
-      const phoneRegex = /^0\d{9,10}$/;
-      if (!phoneRegex.test(userProfile.phoneNumber.trim())) {
-        errors.phoneNumber = 'Phone number must start with 0 and have 10-11 digits';
+      // Check if it's only whitespace
+      if (userProfile.phoneNumber.trim().length === 0) {
+        errors.phoneNumber = 'Phone number cannot be only whitespace';
+      } else {
+        // Match backend regex: optional '+' followed by 10-15 digits
+        const phoneRegex = /^\+?\d{10,15}$/;
+        if (!phoneRegex.test(userProfile.phoneNumber.trim())) {
+          errors.phoneNumber = 'Invalid phone number. Must be 10-15 digits, optional leading \'+\'';
+        }
       }
     }
     
