@@ -8,6 +8,7 @@ import { postService } from "../../../services/postService";
 import { useProfile } from "../../../contexts/ProfileContext";
 import "../css/createPost.css";
 import ListPost from "./ListPost";
+import Sidebar from "../../../components/Sidebar";
 
 const CreatePost = () => {
   const [postContent, setPostContent] = useState("");
@@ -44,7 +45,6 @@ const CreatePost = () => {
       let imageUrl = null;
       let imagePublicId = null;
 
-      // Flow xử lý ảnh nếu có
       if (selectedFile) {
         // BƯỚC 2: Lấy chữ ký và các tham số từ backend
         const signData = await postService.getSignUploadUrl(postId);
@@ -117,6 +117,7 @@ const CreatePost = () => {
         theme="light"
       />
       <div className="content-area">
+        <Sidebar />
         <div className="post-card">
           <div className="card-header">
             <Avatar

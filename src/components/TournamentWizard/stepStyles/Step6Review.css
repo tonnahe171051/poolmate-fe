@@ -1,0 +1,89 @@
+.review-container {
+  width: 100%;
+  height: auto;
+  padding-bottom: 40px;
+}
+
+.review-header .step-title {
+  color: #f39c12;
+  font-weight: bold;
+  margin-bottom: 4px;
+}
+
+.review-header h2 {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 24px;
+}
+
+.review-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  min-height: 400px;
+}
+
+.review-section h3 {
+  font-size: 18px;
+  font-weight: 600;
+  margin-bottom: 12px;
+}
+
+.review-card {
+  background: #fff;
+  border-radius: 8px;
+  padding: 16px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+
+.review-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+  font-size: 14px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.review-row:last-child {
+  border-bottom: none;
+}
+
+.review-label {
+  color: #555;
+}
+
+.review-value {
+  color: #222;
+  font-weight: 500;
+  text-align: right;
+}
+
+.qr-card {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 182px;
+}
+
+.qr-placeholder {
+  text-align: center;
+  color: #aaa;
+}
+
+.review-actions {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 32px;
+  padding-top: 24px;
+  border-top: 1px solid #e8e8e8;
+}
+
+.finish-button {
+  background-color: #f39c12;
+  border-color: #f39c12;
+}
+
+.finish-button:hover {
+  background-color: #e68a00;
+  border-color: #e68a00;
+}

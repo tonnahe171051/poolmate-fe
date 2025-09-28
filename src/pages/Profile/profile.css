@@ -9,38 +9,9 @@
   padding-top: 0;
 }
 
-/* Sidebar Navigation */
-.profile-sidebar {
-  width: 306px;
-  min-height: 100vh; /* Full height như cũ */
-  background: white;
-  box-shadow: 0px 10px 60px rgba(225.83, 236.19, 248.63, 0.50);
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  left: 0;
-  top: 0; /* Từ đầu trang như cũ */
-  z-index: 50; 
-  padding-top: 70px; /* Padding để không che logo */
-  overflow-y: auto;
-}
 
-.sidebar-header {
-  padding: 40px 39px 20px;
-  background: white; /* Đảm bảo background trắng */
-}
 
-.sidebar-header-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 20px;
-}
 
-.sidebar-header-item.active .key-icon {
-  color: white;
-  background: transparent;
-}
 
 .dashboard-text {
   color: white !important;
@@ -49,42 +20,6 @@
   font-weight: 500;
 }
 
-.sidebar-menu {
-  padding: 0 28px;
-}
-
-.sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 11px; /* Tăng padding từ 12px lên 14px */
-  border-radius: 8px;
-  cursor: pointer;
-  position: relative;
-  margin-bottom: 10px; /* Tăng margin từ 8px lên 10px */
-  transition: all 0.3s ease;
-}
-
-.sidebar-item.active {
-  background: rgba(248, 248, 248, 0.5);
-}
-
-.sidebar-icon {
-  font-size: 22px; /* Tăng từ 20px lên 22px */
-  color: #3D3D3D;
-}
-
-.sidebar-text {
-  color: #9197B3;
-  font-size: 18px; /* Tăng từ 16px lên 18px */
-  font-family: 'Outfit', sans-serif;
-  font-weight: 500;
-  flex: 1;
-}
-
-.sidebar-item.active .sidebar-text {
-  color: #9197B3;
-}
 
 .chevron {
   color: #9197B3;

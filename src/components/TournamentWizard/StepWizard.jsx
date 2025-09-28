@@ -58,7 +58,15 @@ const StepWizard = ({ steps, onComplete }) => {
             </Col>
 
             {/* Right Side - Step Content */}
-            <Col span={18} className="step-wizard__content">
+            <Col 
+              span={18} 
+              className="step-wizard__content"
+              style={{ 
+                height: 'calc(100vh - 100px)', 
+                overflowY: 'auto',
+                padding: '24px'
+              }}
+            >
               {currentStepConfig?.component ? (
                 <currentStepConfig.component
                   data={formData}
