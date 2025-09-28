@@ -61,7 +61,7 @@ const AppContent = () => {
         <Route path="/contact" element={<div>Contact Page</div>} />
         <Route path="/builder" element={<TournamentBuilder />} />
         <Route path="/builder/create" element={<CreateTournament />} />
-        <Route path="/create-post" element={<CreatePost />} />
+        <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!isProfilePage && <PoolmateFooter />}
     </>
