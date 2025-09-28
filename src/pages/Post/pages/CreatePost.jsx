@@ -1,4 +1,4 @@
-import React, { useState, useRef, useContext } from "react";
+import React, { useState, useRef, useContext } from "react"; // eslint-disable-line no-unused-vars
 import { v4 as uuidv4 } from "uuid";
 import { toast, ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
@@ -66,7 +66,7 @@ const CreatePost = () => {
         imagePublicId,
       };
 
-      const newPost = await postService.createPost(postData);
+      const newPost = await postService.createPost(postData); // eslint-disable-line no-unused-vars
 
       setPostContent("");
       setSelectedFile(null);

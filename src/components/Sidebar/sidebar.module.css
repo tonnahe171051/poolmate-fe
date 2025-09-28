@@ -15,8 +15,8 @@
 }
 
 .sidebar-header {
-  padding: 40px 39px 20px;
-  background: white; 
+  padding: 10px 39px 10px; /* Giảm padding để đẩy menu lên cao */
+  background: white;
 }
 
 .sidebar-header-item {
@@ -33,54 +33,78 @@
 
 .sidebar-menu {
   padding: 0 28px;
+  margin-top: 20px; /* Thêm margin để menu gần header hơn */
 }
 
 .sidebar-item {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 14px 11px; 
+  padding: 14px 11px;
   border-radius: 8px;
   cursor: pointer;
   position: relative;
-  margin-bottom: 10px; 
+  margin-bottom: 10px;
   transition: all 0.3s ease;
+  text-decoration: none; /* Remove underline from links */
 }
 
+/* Hover effects */
+.sidebar-item:hover {
+  background: rgba(229, 179, 0, 0.1);
+  transform: translateX(5px);
+}
+
+.sidebar-item:hover .sidebar-icon {
+  color: #E5B300;
+  transform: scale(1.1);
+}
+
+.sidebar-item:hover .sidebar-text {
+  color: #E5B300;
+  font-weight: 600;
+}
+
+.sidebar-item:hover .chevron {
+  color: #E5B300;
+  transform: translateX(3px);
+}
+
+/* Active state */
 .sidebar-item.active {
-  background: rgba(248, 248, 248, 0.5);
+  background: rgba(229, 179, 0, 0.15);
+  border-left: 4px solid #E5B300;
+  transform: translateX(5px);
+}
+
+.sidebar-item.active .sidebar-icon {
+  color: #E5B300;
+}
+
+.sidebar-item.active .sidebar-text {
+  color: #E5B300;
+  font-weight: 600;
 }
 
 .sidebar-icon {
-  font-size: 22px; 
+  font-size: 22px;
   color: #3d3d3d;
+  transition: all 0.3s ease;
 }
 
 .sidebar-text {
   color: #9197b3;
-  font-size: 18px; 
+  font-size: 18px;
   font-family: "Outfit", sans-serif;
   font-weight: 500;
   flex: 1;
-}
-
-.sidebar-item.active .sidebar-text {
-  color: #9197b3;
-}
-
-.active {
-  background: rgba(248, 248, 248, 0.5);
-}
-
-.key-icon {
-  color: white;
-  background: transparent;
-}
-
-.dashboard-text {
-  color: #9197b3;
+  transition: all 0.3s ease;
 }
 
 .chevron {
   margin-left: auto;
+  color: #9197b3;
+  font-size: 16px;
+  font-weight: bold;
+  transition: all 0.3s ease;
 }

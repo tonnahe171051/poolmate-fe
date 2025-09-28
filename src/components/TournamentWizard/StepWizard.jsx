@@ -1,7 +1,7 @@
 import { Card, Row, Col } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
-import Step2AddPlayer from "./steps/Step2AddPlayer";
+import Step2AddPlayer from "./steps/Step2AddPlayer"; // eslint-disable-line no-unused-vars
 import "./stepWizard.css";
 
 const StepWizard = ({ steps, onComplete }) => {

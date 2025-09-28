@@ -40,6 +40,8 @@ const queryClient = new QueryClient({
 const AppContent = () => {
   const location = useLocation();
   const isProfilePage = location.pathname === "/profile";
+  const isPostPage = location.pathname === "/post";
+  const hideFooter = isProfilePage || isPostPage;
 
   return (
     <>
@@ -63,7 +65,7 @@ const AppContent = () => {
         <Route path="/builder/create" element={<CreateTournament />} />
         <Route path="/post" element={<CreatePost />} />
       </Routes>
-      {!isProfilePage && <PoolmateFooter />}
+      {!hideFooter && <PoolmateFooter />}
     </>
   );
 };

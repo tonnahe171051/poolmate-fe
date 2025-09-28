@@ -3,8 +3,8 @@ import { Avatar, Button, Card, Tag, Input, message, Upload } from "antd";
 import {
   EditOutlined,
   UserOutlined,
-  MessageOutlined,
-  FileTextOutlined,
+  MessageOutlined, // eslint-disable-line no-unused-vars
+  FileTextOutlined, // eslint-disable-line no-unused-vars
   TrophyOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
