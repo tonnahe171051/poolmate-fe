@@ -1,95 +1,12 @@
 /* Profile Page Styling */
 .profile-page {
   width: 100%;
-  min-height: 100vh; /* Full height vì không có footer */
+  min-height: 100vh;
   background: #FAFBFF;
   display: flex;
   position: relative;
   margin-top: 0;
   padding-top: 0;
-}
-
-/* Sidebar Navigation */
-.profile-sidebar {
-  width: 306px;
-  min-height: 100vh; /* Full height như cũ */
-  background: white;
-  box-shadow: 0px 10px 60px rgba(225.83, 236.19, 248.63, 0.50);
-  display: flex;
-  flex-direction: column;
-  position: fixed;
-  left: 0;
-  top: 0; /* Từ đầu trang như cũ */
-  z-index: 50; 
-  padding-top: 70px; /* Padding để không che logo */
-  overflow-y: auto;
-}
-
-.sidebar-header {
-  padding: 40px 39px 20px;
-  background: white; /* Đảm bảo background trắng */
-}
-
-.sidebar-header-item {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 20px;
-}
-
-.sidebar-header-item.active .key-icon {
-  color: white;
-  background: transparent;
-}
-
-.dashboard-text {
-  color: white !important;
-  font-size: 16px; /* Tăng từ 14px lên 16px */
-  font-family: 'Poppins', sans-serif;
-  font-weight: 500;
-}
-
-.sidebar-menu {
-  padding: 0 28px;
-}
-
-.sidebar-item {
-  display: flex;
-  align-items: center;
-  gap: 18px;
-  padding: 14px 11px; /* Tăng padding từ 12px lên 14px */
-  border-radius: 8px;
-  cursor: pointer;
-  position: relative;
-  margin-bottom: 10px; /* Tăng margin từ 8px lên 10px */
-  transition: all 0.3s ease;
-}
-
-.sidebar-item.active {
-  background: rgba(248, 248, 248, 0.5);
-}
-
-.sidebar-icon {
-  font-size: 22px; /* Tăng từ 20px lên 22px */
-  color: #3D3D3D;
-}
-
-.sidebar-text {
-  color: #9197B3;
-  font-size: 18px; /* Tăng từ 16px lên 18px */
-  font-family: 'Outfit', sans-serif;
-  font-weight: 500;
-  flex: 1;
-}
-
-.sidebar-item.active .sidebar-text {
-  color: #9197B3;
-}
-
-.chevron {
-  color: #9197B3;
-  font-size: 16px;
-  font-weight: bold;
 }
 
 /* Main Content Area */
@@ -98,21 +15,20 @@
   margin-left: 306px;
   display: flex;
   flex-direction: column;
-  min-height: 100vh; /* Full height vì không có footer */
+  min-height: 100vh;
   padding: 0;
   position: relative;
 }
 
-/* Profile Header */
 .profile-header {
-  margin: 40px 0 0 0; /* Top margin only */
+  margin: 40px 0 0 0;
   background: #E5B300;
   border-radius: 10px;
   border: 1px solid white;
   padding: 16px;
   position: relative;
-  width: 100%; /* Full width */
-  height: 190px; /* Fixed height như trong Figma */
+  width: 100%;
+  height: 190px;
   display: flex;
   align-items: flex-start;
 }
@@ -122,19 +38,19 @@
   justify-content: space-between;
   align-items: center;
   width: 100%;
-  max-width: 1034px; /* Max width như Figma */
-  margin: 0 auto; /* Center the content */
-  padding: 0 50px; /* Padding for content inside */
+  max-width: 1034px;
+  margin: 0 auto;
+  padding: 0 50px;
 }
 
 .profile-title {
   color: white;
-  font-size: 20px; /* Tăng từ 18px lên 20px để to hơn */
+  font-size: 20px;
   font-family: 'Outfit', sans-serif;
-  font-weight: 700; /* Tăng độ đậm từ 600 lên 700 */
-  letter-spacing: 1.2px; /* Tăng letter spacing */
-  text-align: left; /* Đảm bảo căn trái */
-  flex: 1; /* Cho phép title chiếm không gian bên trái */
+  font-weight: 700;
+  letter-spacing: 1.2px;
+  text-align: left;
+  flex: 1;
 }
 
 .edit-btn {
@@ -142,11 +58,11 @@
   border: none;
   border-radius: 5px;
   color: white;
-  font-size: 14px; /* Tăng từ 12px lên 14px */
+  font-size: 14px;
   font-family: 'Outfit', sans-serif;
   font-weight: 500;
-  height: 32px; /* Tăng từ 26px lên 32px */
-  padding: 6px 32px; /* Tăng padding */
+  height: 32px;
+  padding: 6px 32px;
   transition: all 0.3s ease;
 }
 
@@ -162,10 +78,10 @@
   gap: 25px;
   margin-bottom: 50px;
   max-width: 1200px;
-  margin: -95px auto 50px auto; /* Negative margin để overlap với yellow background */
+  margin: -95px auto 50px auto;
   padding: 0 50px;
   position: relative;
-  z-index: 10; /* Ensure content is above background */
+  z-index: 10;
 }
 
 /* Main Profile Info */

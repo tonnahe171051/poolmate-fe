@@ -270,7 +270,8 @@ const Step3General = ({
         <h2 className="step-form__title">Add Tables</h2>
       </div>
 
-      <div className="step3-general__controls">
+      <div className="step3-general__content">
+        <div className="step3-general__controls">
         <div className="step3-general__title-section">
           <h3>All Tables ({tables.length})</h3>
           <div className="step3-general__actions">
@@ -379,6 +380,7 @@ const Step3General = ({
             </tbody>
           </table>
         </div>
+      </div>
       </div>
 
       <div className="step-form__actions">

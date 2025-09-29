@@ -1,4 +1,4 @@
-import { ConfigProvider } from "antd";
+import { ConfigProvider, App as AntAppProvider } from "antd";
 import "./App.css";
 import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
@@ -26,6 +26,7 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import CreateTournament from "./pages/Builder/CreateTournament";
 import TournamentBuilder from "./pages/Builder/TournamentBuilder";
+import CreatePost from "./pages/Post/pages/CreatePost";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -39,6 +40,8 @@ const queryClient = new QueryClient({
 const AppContent = () => {
   const location = useLocation();
   const isProfilePage = location.pathname === "/profile";
+  const isPostPage = location.pathname === "/post";
+  const hideFooter = isProfilePage || isPostPage;
 
   return (
     <>
@@ -60,8 +63,9 @@ const AppContent = () => {
         <Route path="/contact" element={<div>Contact Page</div>} />
         <Route path="/builder" element={<TournamentBuilder />} />
         <Route path="/builder/create" element={<CreateTournament />} />
+        <Route path="/post" element={<CreatePost />} />
       </Routes>
-      {!isProfilePage && <PoolmateFooter />}
+      {!hideFooter && <PoolmateFooter />}
     </>
   );
 };
@@ -69,28 +73,30 @@ const AppContent = () => {
 function App() {
   return (
     <ConfigProvider theme={antdTheme}>
-      <QueryClientProvider client={queryClient}>
-        <AuthProvider>
-          <ProfileProvider>
-            <Router>
-              <AppContent />
-            </Router>
-          </ProfileProvider>
-        </AuthProvider>
-        <ReactQueryDevtools initialIsOpen={false} />
-        <ToastContainer
-          position="top-right"
-          autoClose={5000}
-          hideProgressBar={false}
-          newestOnTop={false}
-          closeOnClick
-          rtl={false}
-          pauseOnFocusLoss
-          draggable
-          pauseOnHover
-          theme="light"
-        />
-      </QueryClientProvider>
+      <AntAppProvider>
+        <QueryClientProvider client={queryClient}>
+          <AuthProvider>
+            <ProfileProvider>
+              <Router>
+                <AppContent />
+              </Router>
+            </ProfileProvider>
+          </AuthProvider>
+          <ReactQueryDevtools initialIsOpen={false} />
+          <ToastContainer
+            position="top-right"
+            autoClose={5000}
+            hideProgressBar={false}
+            newestOnTop={false}
+            closeOnClick
+            rtl={false}
+            pauseOnFocusLoss
+            draggable
+            pauseOnHover
+            theme="light"
+          />
+        </QueryClientProvider>
+      </AntAppProvider>
     </ConfigProvider>
   );
 }

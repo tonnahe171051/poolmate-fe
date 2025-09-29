@@ -1,6 +1,7 @@
 import { Card, Col, Row } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
+import Step2AddPlayer from "./steps/Step2AddPlayer"; // eslint-disable-line no-unused-vars
 import "./stepWizard.css";
 
 const StepWizard = ({ steps, onComplete }) => {
@@ -57,7 +58,15 @@ const StepWizard = ({ steps, onComplete }) => {
             </Col>
 
             {/* Right Side - Step Content */}
-            <Col span={18} className="step-wizard__content">
+            <Col 
+              span={18} 
+              className="step-wizard__content"
+              style={{ 
+                height: 'calc(100vh - 100px)', 
+                overflowY: 'auto',
+                padding: '24px'
+              }}
+            >
               {currentStepConfig?.component ? (
                 <currentStepConfig.component
                   data={formData}

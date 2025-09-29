@@ -200,6 +200,9 @@ const Step1General = (props) => {
     },
   ];
 
+  // Debug props
+  console.log("Step1General props:", props);
+
   return (
     <>
       <StepForm title="STEP 1" fields={fields} layout="horizontal" {...props} />
