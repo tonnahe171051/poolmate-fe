@@ -3,7 +3,7 @@ import "./App.css";
 import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
-import { Profile } from "./pages";
+import { Profile, OrganizerDashboard } from "./pages";
 
 import { antdTheme } from "./theme/antdTheme";
 import {
@@ -49,6 +49,7 @@ const AppContent = () => {
       <Routes>
         <Route path="/" element={<HomePage />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
