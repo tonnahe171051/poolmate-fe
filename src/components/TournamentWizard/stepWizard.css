@@ -40,6 +40,8 @@
   overflow-y: auto;
   max-height: calc(100vh - 48px);
   box-sizing: border-box;
+  height: 100%;
+  overflow: hidden;
 }
 
 /* Step Indicator */

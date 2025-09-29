@@ -1,4 +1,4 @@
-import { Card, Row, Col } from "antd";
+import { Card, Col, Row } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
 import Step2AddPlayer from "./steps/Step2AddPlayer"; // eslint-disable-line no-unused-vars
@@ -33,12 +33,12 @@ const StepWizard = ({ steps, onComplete }) => {
   };
 
   const handleStepClick = (stepNumber) => {
-    console.log('Step clicked:', stepNumber);
+    console.log("Step clicked:", stepNumber);
     setCurrentStep(stepNumber);
   };
 
   const currentStepConfig = steps[currentStep - 1];
-  console.log('Current step config:', currentStepConfig);
+  console.log("Current step config:", currentStepConfig);
 
   return (
     <div className="step-wizard">
