@@ -53,9 +53,6 @@ const StepForm = ({
     });
   };
 
-  // Debug props
-  console.log("StepForm props:", { onNext, onBack, onClear, isFirstStep, isLastStep });
-
   return (
     <div className="step-form">
       <h2 className="step-form__title">{title}</h2>
