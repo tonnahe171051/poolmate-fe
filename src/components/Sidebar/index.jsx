@@ -3,7 +3,6 @@ import { NavLink } from "react-router-dom";
 import {
   UserOutlined,
   MessageOutlined,
-  FileTextOutlined,
 } from "@ant-design/icons";
 import styles from "./sidebar.module.css";
 
@@ -19,12 +18,6 @@ const sidebarItems = [
     icon: <MessageOutlined />,
     label: "Social Feed",
     path: "/post",
-  },
-  {
-    key: "activities",
-    icon: <FileTextOutlined />,
-    label: "Activities & stats",
-    path: "/activities",
   },
 ];
 

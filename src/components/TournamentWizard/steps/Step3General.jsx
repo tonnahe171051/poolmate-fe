@@ -36,6 +36,7 @@ const Step3General = ({
     size: "",
     make: "",
     streamingTable: false,
+    streamingUrl: "",
     featuredTable: false,
     status: "OPEN"
   });
@@ -134,6 +135,7 @@ const Step3General = ({
       size: "",
       make: "",
       streamingTable: false,
+      streamingUrl: "",
       featuredTable: false,
       status: "OPEN"
     });
@@ -224,6 +226,7 @@ const Step3General = ({
       size: "",
       make: "",
       streamingTable: false,
+      streamingUrl: "",
       featuredTable: false,
       status: "OPEN"
     });
@@ -343,9 +346,29 @@ const Step3General = ({
                     )}
                   </td>
                   <td>
-                    <span style={{ color: '#000' }}>
-                      {table.streamingTable ? 'Yes' : 'No'}
-                    </span>
+                    {table.streamingTable ? (
+                      <div>
+                        {table.streamingUrl ? (
+                          <a 
+                            href={table.streamingUrl} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            style={{ 
+                              color: '#1890ff', 
+                              fontWeight: '500',
+                              textDecoration: 'underline',
+                              cursor: 'pointer'
+                            }}
+                          >
+                            Link
+                          </a>
+                        ) : (
+                          <span style={{ color: '#52c41a', fontWeight: '500' }}>Enabled</span>
+                        )}
+                      </div>
+                    ) : (
+                      <span style={{ color: '#999' }}>No</span>
+                    )}
                   </td>
                   <td>
                     <span style={{ color: '#000' }}>
@@ -434,6 +457,7 @@ const Step3General = ({
             size: "",
             make: "",
             streamingTable: false,
+            streamingUrl: "",
             featuredTable: false,
             status: "OPEN"
           });
@@ -556,6 +580,16 @@ const Step3General = ({
                 </Checkbox>
               </div>
             </Col>
+            {newTable.streamingTable && (
+              <Col span={24}>
+                <label className="form-field__label">Streaming URL</label>
+                <Input
+                  placeholder="Enter streaming URL (e.g., https://youtube.com/watch?v=...)"
+                  value={newTable.streamingUrl}
+                  onChange={(e) => setNewTable(prev => ({ ...prev, streamingUrl: e.target.value }))}
+                />
+              </Col>
+            )}
           </Row>
         ) : (
           // Add Table with Tabs
@@ -667,6 +701,16 @@ const Step3General = ({
                         </Checkbox>
                       </div>
                     </Col>
+                    {newTable.streamingTable && (
+                      <Col span={24}>
+                        <label className="form-field__label">Streaming URL</label>
+                        <Input
+                          placeholder="Enter streaming URL (e.g., https://youtube.com/watch?v=...)"
+                          value={newTable.streamingUrl}
+                          onChange={(e) => setNewTable(prev => ({ ...prev, streamingUrl: e.target.value }))}
+                        />
+                      </Col>
+                    )}
                   </Row>
                 )
               },

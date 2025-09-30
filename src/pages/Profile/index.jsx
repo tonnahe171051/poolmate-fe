@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Avatar, Button, Card, Tag, Input, message, Upload } from "antd";
+import { Avatar, Button, Card, Tag, Input, message, Upload, Select } from "antd";
 import {
   EditOutlined,
   UserOutlined,
@@ -8,11 +8,15 @@ import {
   TrophyOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
+import ReactCountryFlag from "react-country-flag";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
 import { profileService, mediaService } from "../../services";
+import { COUNTRIES, getCountryByName } from "../../constants/countries";
 import Sidebar from "../../components/Sidebar";
 import "./profile.css";
+
+const { Option } = Select;
 
 const Profile = () => {
   const [isEditing, setIsEditing] = useState(false);
@@ -390,14 +394,32 @@ const Profile = () => {
                   <label>Country</label>
                   {isEditing ? (
                     <>
-                      <Input
+                      <Select
                         value={userProfile.country}
-                        onChange={(e) =>
-                          handleInputChange("country", e.target.value)
+                        onChange={(value) =>
+                          handleInputChange("country", value)
                         }
-                        placeholder="Enter your country"
+                        placeholder="Select your country"
                         className={validationErrors.country ? "error" : ""}
-                      />
+                        showSearch
+                        filterOption={(input, option) =>
+                          option.value.toLowerCase().indexOf(input.toLowerCase()) >= 0
+                        }
+                        style={{ width: '100%' }}
+                      >
+                        {COUNTRIES.map((country) => (
+                          <Option key={country.code} value={country.name}>
+                            <span style={{ marginRight: 8 }}>
+                              <ReactCountryFlag 
+                                countryCode={country.code} 
+                                svg 
+                                style={{ width: '20px', height: '15px' }}
+                              />
+                            </span>
+                            {country.name}
+                          </Option>
+                        ))}
+                      </Select>
                       {validationErrors.country && (
                         <div className="validation-error">
                           {validationErrors.country}
@@ -410,7 +432,22 @@ const Profile = () => {
                         !userProfile.country ? "empty" : ""
                       }`}
                     >
-                      {userProfile.country || "Not provided"}
+                      {userProfile.country ? (
+                        <span>
+                          {getCountryByName(userProfile.country) && (
+                            <span style={{ marginRight: 8 }}>
+                              <ReactCountryFlag 
+                                countryCode={getCountryByName(userProfile.country)?.code} 
+                                svg 
+                                style={{ width: '20px', height: '15px' }}
+                              />
+                            </span>
+                          )}
+                          {userProfile.country}
+                        </span>
+                      ) : (
+                        "Not provided"
+                      )}
                     </div>
                   )}
                 </div>
