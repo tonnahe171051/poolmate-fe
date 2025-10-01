@@ -27,6 +27,7 @@ import "react-toastify/dist/ReactToastify.css";
 import CreateTournament from "./pages/Builder/CreateTournament";
 import TournamentBuilder from "./pages/Builder/TournamentBuilder";
 import CreatePost from "./pages/Post/pages/CreatePost";
+import Dashboard from "./pages/Admin/pages/Dashboard";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -50,6 +51,7 @@ const AppContent = () => {
         <Route path="/" element={<HomePage />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
+        <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

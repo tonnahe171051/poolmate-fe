@@ -1,0 +1,94 @@
+.admin-dashboard {
+  padding: 24px;
+  background-color: #f9fafb;
+}
+
+.dashboard-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.stat-card .ant-card-body {
+  padding: 20px;
+}
+
+.stat-title {
+  color: #6b7280;
+  font-size: 14px;
+}
+
+.stat-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  margin-top: 8px;
+}
+
+.stat-value {
+  margin: 0 !important;
+  font-weight: 600 !important;
+}
+
+.stat-percentage {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  font-size: 14px;
+}
+
+.stat-percentage.positive {
+  color: #10b981;
+}
+
+.stat-percentage.negative {
+  color: #ef4444;
+}
+
+.stat-percentage .anticon {
+  margin-right: 4px;
+}
+
+.chart-card .ant-card-body {
+  padding: 24px;
+}
+
+.chart-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.chart-header .ant-typography {
+  margin-bottom: 0;
+}
+
+.chart-legend {
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+  color: #6b7280;
+}
+
+.chart-legend span {
+  display: flex;
+  align-items: center;
+}
+
+.legend-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-right: 8px;
+}
+
+.legend-dot.this-year {
+  background-color: #333;
+}
+
+.legend-dot.last-year {
+  background-color: #a0a0a0;
+}
