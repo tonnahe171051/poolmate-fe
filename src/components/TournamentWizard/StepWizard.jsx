@@ -33,21 +33,18 @@ const StepWizard = ({
   initialStep: propInitialStep,
   initialState,
 }) => {
-  const navigate = useNavigate(); // ✅ ADD navigation
-  const location = useLocation(); // ✅ ADD location
+  const navigate = useNavigate();
+  const location = useLocation();
 
-  // ✅ Use props first, then fallback to URL/state detection
   const isEditMode = propIsEditMode || location.pathname.includes("/edit/");
   const tournamentIdFromUrl =
     propTournamentId ||
     (isEditMode ? parseInt(location.pathname.split("/edit/")[1]) : null);
 
   const [currentStep, setCurrentStep] = useState(
-    propInitialStep || initialState?.step || 1 // ✅ Allow starting from specific step
+    propInitialStep || initialState?.step || 1 //
   );
-  const [formData, setFormData] = useState(
-    initialState?.formData || {} // ✅ Restore form data from navigation
-  );
+  const [formData, setFormData] = useState(initialState?.formData || {});
   const [tournamentId, setTournamentId] = useState(
     tournamentIdFromUrl || initialState?.tournamentId || null
   );
