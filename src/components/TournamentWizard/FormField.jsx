@@ -1,5 +1,13 @@
 import React from "react";
-import { Input, Select, DatePicker, Radio, Switch, Button } from "antd";
+import {
+  Input,
+  Select,
+  DatePicker,
+  Radio,
+  Switch,
+  Button,
+  InputNumber,
+} from "antd";
 
 const FormField = ({ field, value, onChange, className }) => {
   const {
@@ -98,6 +106,17 @@ const FormField = ({ field, value, onChange, className }) => {
           <Switch checked={value} onChange={handleChange} {...fieldProps} />
         );
 
+      case "number":
+        return (
+          <InputNumber
+            placeholder={placeholder}
+            value={value}
+            onChange={handleChange}
+            style={{ width: "100%" }}
+            {...fieldProps}
+          />
+        );
+
       case "button":
         return (
           <Button
@@ -109,6 +128,9 @@ const FormField = ({ field, value, onChange, className }) => {
             {buttonText}
           </Button>
         );
+
+      case "custom":
+        return field.render ? field.render() : null;
 
       default:
         return null;

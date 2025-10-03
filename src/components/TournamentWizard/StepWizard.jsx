@@ -1,23 +1,87 @@
-import { Card, Col, Row } from "antd";
+import { Card, Col, Row, message } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
 import Step2AddPlayer from "./steps/Step2AddPlayer"; // eslint-disable-line no-unused-vars
+import { tournamentService } from "../../services";
 import "./stepWizard.css";
 
 const StepWizard = ({ steps, onComplete }) => {
   const [currentStep, setCurrentStep] = useState(1);
   const [formData, setFormData] = useState({});
+  const [tournamentId, setTournamentId] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   const totalSteps = steps.length;
 
-  const handleNext = (stepData) => {
-    setFormData((prev) => ({ ...prev, ...stepData }));
+  const handleNext = async (stepData) => {
+    const updatedFormData = { ...formData, ...stepData };
+    setFormData(updatedFormData);
 
-    if (currentStep < totalSteps) {
-      setCurrentStep(currentStep + 1);
+    // Nếu từ step 1 sang step 2, gọi API tạo tournament
+    if (currentStep === 1) {
+      try {
+        setIsLoading(true);
+
+        // Prepare data for API
+        const tournamentData = {
+          name: updatedFormData.name,
+          description: updatedFormData.description,
+          startDate:
+            updatedFormData.startDate?.format("YYYY-MM-DD HH:mm:ss") ||
+            updatedFormData.startDate,
+          endDate:
+            updatedFormData.endDate?.format("YYYY-MM-DD HH:mm:ss") ||
+            updatedFormData.endDate,
+          venueId: 1, // Temp venue ID, should be from venue selection
+          isPublic: updatedFormData.enableOnlineRegistration === "yes",
+          onlineRegistrationEnabled:
+            updatedFormData.enableOnlineRegistration === "yes",
+          bracketSizeEstimate: parseInt(updatedFormData.estimatedBracketSize),
+          playerType: updatedFormData.playerType,
+          bracketType: updatedFormData.tournamentType,
+          gameType: updatedFormData.gameType,
+          bracketOrdering: "Random",
+          winnersRaceTo: parseInt(updatedFormData.winnersRaceTo),
+          losersRaceTo: parseInt(updatedFormData.losersRaceTo),
+          finalsRaceTo: parseInt(updatedFormData.finalsRaceTo),
+          rule: updatedFormData.rules,
+          breakFormat: "WinnerBreak",
+          entryFee: parseFloat(updatedFormData.entryFee) || 0,
+          adminFee: parseFloat(updatedFormData.adminFee) || 0,
+          addedMoney: parseFloat(updatedFormData.addedMoney) || 0,
+          payoutMode: "Template",
+          payoutTemplateId: parseInt(updatedFormData.payoutStructure),
+          totalPrize: 0, // Sẽ được tính bởi backend
+        };
+
+        console.log("Creating tournament with data:", tournamentData);
+
+        const result = await tournamentService.createTournament(tournamentData);
+        setTournamentId(result.id);
+
+        message.success("Tournament created successfully!");
+
+        // Move to next step
+        if (currentStep < totalSteps) {
+          setCurrentStep(currentStep + 1);
+        }
+      } catch (error) {
+        console.error("Error creating tournament:", error);
+        message.error(
+          "Failed to create tournament. Please check your data and try again."
+        );
+        return; // Don't proceed to next step on error
+      } finally {
+        setIsLoading(false);
+      }
     } else {
-      // Final step - submit all data
-      onComplete({ ...formData, ...stepData });
+      // For other steps, just move forward normally
+      if (currentStep < totalSteps) {
+        setCurrentStep(currentStep + 1);
+      } else {
+        // Final step - submit all data
+        onComplete(updatedFormData);
+      }
     }
   };
 
@@ -58,13 +122,13 @@ const StepWizard = ({ steps, onComplete }) => {
             </Col>
 
             {/* Right Side - Step Content */}
-            <Col 
-              span={18} 
+            <Col
+              span={18}
               className="step-wizard__content"
-              style={{ 
-                height: 'calc(100vh - 100px)', 
-                overflowY: 'auto',
-                padding: '24px'
+              style={{
+                height: "calc(100vh - 100px)",
+                overflowY: "auto",
+                padding: "24px",
               }}
             >
               {currentStepConfig?.component ? (
@@ -75,6 +139,8 @@ const StepWizard = ({ steps, onComplete }) => {
                   onClear={handleClear}
                   isFirstStep={currentStep === 1}
                   isLastStep={currentStep === totalSteps}
+                  isLoading={isLoading}
+                  tournamentId={tournamentId}
                 />
               ) : (
                 <div></div>
