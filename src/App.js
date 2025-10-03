@@ -25,7 +25,6 @@ import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
-// ✅ IMPORT UPDATES
 import TournamentList from "./pages/Builder/TournamentList"; // Rename from TournamentBuilder
 import TournamentWizard from "./pages/Builder/TournamentWizard"; // Rename from CreateTournament
 import CreatePost from "./pages/Post/pages/CreatePost";
@@ -67,13 +66,12 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        {/* ✅ TOURNAMENT ROUTES - UPDATED */}
-        <Route path="/builder" element={<TournamentList />} />{" "}
         {/* Tournament List */}
-        <Route path="/builder/create" element={<TournamentWizard />} />{" "}
+        <Route path="/builder" element={<TournamentList />} />{" "}
         {/* Create Wizard */}
-        <Route path="/builder/edit/:id" element={<TournamentWizard />} />{" "}
+        <Route path="/builder/create" element={<TournamentWizard />} />{" "}
         {/* Edit Wizard */}
+        <Route path="/builder/edit/:id" element={<TournamentWizard />} />{" "}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!hideFooter && <PoolmateFooter />}
