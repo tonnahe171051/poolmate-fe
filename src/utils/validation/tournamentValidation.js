@@ -52,7 +52,6 @@ export const TOURNAMENT_VALIDATION = {
   fees: {
     entryFee: {
       min: 0,
-      max: 999999.99,
       validator: (_, value, formData) => {
         const isCustomPayout = formData?.payoutStructure === "custom";
         if (
@@ -67,44 +66,38 @@ export const TOURNAMENT_VALIDATION = {
           value !== null &&
           value !== undefined &&
           value !== "" &&
-          (value < 0 || value > 999999.99)
+          value < 0
         ) {
-          return Promise.reject(
-            new Error("Entry fee must be between $0 and $999,999.99")
-          );
+          return Promise.reject(new Error("Entry fee must be greater than $0"));
         }
         return Promise.resolve();
       },
     },
     adminFee: {
       min: 0,
-      max: 999999.99,
       validator: (_, value) => {
         if (
           value !== null &&
           value !== undefined &&
           value !== "" &&
-          (value < 0 || value > 999999.99)
+          value < 0
         ) {
-          return Promise.reject(
-            new Error("Admin fee must be between $0 and $999,999.99")
-          );
+          return Promise.reject(new Error("Admin fee must be greater than $0"));
         }
         return Promise.resolve();
       },
     },
     addedMoney: {
       min: 0,
-      max: 999999.99,
       validator: (_, value) => {
         if (
           value !== null &&
           value !== undefined &&
           value !== "" &&
-          (value < 0 || value > 999999.99)
+          value < 0
         ) {
           return Promise.reject(
-            new Error("Added money must be between $0 and $999,999.99")
+            new Error("Added money must be greater than $0")
           );
         }
         return Promise.resolve();
@@ -156,7 +149,6 @@ export const TOURNAMENT_VALIDATION = {
     },
     totalPrize: {
       min: 0,
-      max: 999999.99,
       validator: (_, value, formData) => {
         const isCustomPayout = formData?.payoutStructure === "custom";
         if (
@@ -171,10 +163,10 @@ export const TOURNAMENT_VALIDATION = {
           value !== null &&
           value !== undefined &&
           value !== "" &&
-          (value < 0 || value > 999999.99)
+          value < 0
         ) {
           return Promise.reject(
-            new Error("Total prize must be between $0 and $999,999.99")
+            new Error("Total prize must be greater than $0")
           );
         }
         return Promise.resolve();

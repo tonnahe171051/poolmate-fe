@@ -24,10 +24,13 @@ import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import CreateTournament from "./pages/Builder/CreateTournament";
-import TournamentBuilder from "./pages/Builder/TournamentBuilder";
+
+// ✅ IMPORT UPDATES
+import TournamentList from "./pages/Builder/TournamentList"; // Rename from TournamentBuilder
+import TournamentWizard from "./pages/Builder/TournamentWizard"; // Rename from CreateTournament
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,8 +67,13 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        <Route path="/builder" element={<TournamentBuilder />} />
-        <Route path="/builder/create" element={<CreateTournament />} />
+        {/* ✅ TOURNAMENT ROUTES - UPDATED */}
+        <Route path="/builder" element={<TournamentList />} />{" "}
+        {/* Tournament List */}
+        <Route path="/builder/create" element={<TournamentWizard />} />{" "}
+        {/* Create Wizard */}
+        <Route path="/builder/edit/:id" element={<TournamentWizard />} />{" "}
+        {/* Edit Wizard */}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!hideFooter && <PoolmateFooter />}

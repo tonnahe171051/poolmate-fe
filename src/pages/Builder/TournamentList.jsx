@@ -1,14 +1,17 @@
 import React, { useState } from "react";
-import { Button, Table, Tag, Progress } from "antd";
-import { PlusOutlined } from "@ant-design/icons";
+import { Button, Table, Tag, Progress, Space } from "antd";
+import { EditOutlined, EyeOutlined, PlusOutlined } from "@ant-design/icons";
 import "./tournamentBuilder.css";
 import { useNavigate } from "react-router-dom";
 
-const TournamentBuilder = () => {
+const TournamentList = () => {
   const navigate = useNavigate();
   // Mock data cho tournaments
   const handleCreateTournament = () => {
     navigate("/builder/create");
+  };
+  const handleEditTournament = (id) => {
+    navigate(`/builder/edit/${id}`);
   };
   const [tournaments] = useState([
     {
@@ -116,13 +119,22 @@ const TournamentBuilder = () => {
       width: 120,
     },
     {
-      title: "Action",
-      key: "action",
-      width: 100,
-      render: () => (
-        <Button type="link" size="small">
-          View
-        </Button>
+      title: "Actions",
+      key: "actions",
+      render: (_, record) => (
+        <Space>
+          <Button
+            type="primary"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => handleEditTournament(record.id)}
+          >
+            Edit
+          </Button>
+          <Button size="small" icon={<EyeOutlined />}>
+            View
+          </Button>
+        </Space>
       ),
     },
   ];
@@ -162,4 +174,4 @@ const TournamentBuilder = () => {
   );
 };
 
-export default TournamentBuilder;
+export default TournamentList;

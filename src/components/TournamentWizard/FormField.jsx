@@ -32,9 +32,6 @@ const FormField = ({ field, value, onChange, className, error }) => {
   };
 
   const handleButtonClick = () => {
-    // Handle button click - you can customize this
-    console.log(`${buttonText} clicked`);
-    // You can call onChange here if needed
     if (onChange) {
       onChange(field.name, "clicked");
     }

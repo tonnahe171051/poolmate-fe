@@ -20,19 +20,10 @@ export const usePayoutPreview = () => {
       totalPrize,
     } = formData;
 
-    // Validation logic
     const isCustomPayout = payoutStructure === "custom";
     const hasRequiredFields = isCustomPayout
-      ? totalPrize &&
-        estimatedBracketSize &&
-        totalPrize !== "" &&
-        estimatedBracketSize !== ""
-      : entryFee &&
-        payoutStructure &&
-        estimatedBracketSize &&
-        entryFee !== "" &&
-        payoutStructure !== "" &&
-        estimatedBracketSize !== "";
+      ? totalPrize && estimatedBracketSize
+      : entryFee && payoutStructure && estimatedBracketSize;
 
     if (!hasRequiredFields) {
       setPayoutPreview(null);
@@ -47,12 +38,11 @@ export const usePayoutPreview = () => {
         adminFee: parseFloat(adminFee) || 0,
         addedMoney: parseFloat(addedMoney) || 0,
         isCustom: isCustomPayout,
-        totalPrizeMoneyCuston: isCustomPayout ? parseFloat(totalPrize) || 0 : 0,
-        payoutTemplateId: isCustomPayout ? 0 : parseInt(payoutStructure),
+        totalPrizeWhenCustom: isCustomPayout ? parseFloat(totalPrize) || 0 : 0,
+        payoutTemplateId: isCustomPayout ? null : parseInt(payoutStructure),
       };
 
       const preview = await tournamentService.previewPayout(previewData);
-      console.log("Payout preview calculated:", preview);
       setPayoutPreview(preview);
     } catch (error) {
       console.error("Error previewing payout:", error);

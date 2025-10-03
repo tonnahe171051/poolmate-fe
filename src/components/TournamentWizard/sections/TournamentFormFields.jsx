@@ -155,42 +155,40 @@ export const createTournamentFields = ({
     options: TOURNAMENT_OPTIONS.yesNoOptions,
     span: 12,
   },
-
-  // Race settings
   {
     name: "winnersRaceTo",
-    label: "Winners race to",
-    type: "select",
-    placeholder: "Select race number",
+    label: "Winners Race To",
+    type: "number",
+    placeholder: "Enter race number (e.g., 7)",
     required: true,
-    options: TOURNAMENT_OPTIONS.raceOptions.filter((opt) =>
-      ["3", "5", "7", "9", "11"].includes(opt.value)
-    ),
     span: 8,
+    min: 1,
+    max: 50,
+    precision: 0,
     rules: [{ required: true, message: "Winners race to is required" }],
   },
   {
     name: "losersRaceTo",
-    label: "Losers race to",
-    type: "select",
-    placeholder: "Select race number",
+    label: "Losers Race To",
+    type: "number",
+    placeholder: "Enter race number (e.g., 5)",
     required: true,
-    options: TOURNAMENT_OPTIONS.raceOptions.filter((opt) =>
-      ["3", "5", "7", "9", "11"].includes(opt.value)
-    ),
     span: 8,
+    min: 1,
+    max: 50,
+    precision: 0,
     rules: [{ required: true, message: "Losers race to is required" }],
   },
   {
     name: "finalsRaceTo",
     label: "Finals Race To",
-    type: "select",
-    placeholder: "Select race number",
+    type: "number",
+    placeholder: "Enter race number (e.g., 9)",
     required: true,
-    options: TOURNAMENT_OPTIONS.raceOptions.filter((opt) =>
-      ["5", "7", "9", "11", "13"].includes(opt.value)
-    ),
     span: 8,
+    min: 1,
+    max: 50,
+    precision: 0,
     rules: [{ required: true, message: "Finals race to is required" }],
   },
 
@@ -289,6 +287,7 @@ export const createTournamentFields = ({
     placeholder: "Enter total prize amount",
     span: 12,
     min: 0,
+    max: 999999.99,
     prefix: "$",
     precision: 2,
     style: {

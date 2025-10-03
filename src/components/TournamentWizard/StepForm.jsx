@@ -26,27 +26,20 @@ const StepForm = ({
       fields.forEach((field) => {
         initialData[field.name] = data[field.name] || field.defaultValue || "";
       });
-      console.log("StepForm: Initial form data setup");
       setFormData(initialData);
       isInitialized.current = true;
     }
   }, [fields, data]);
 
   const handleFieldChange = (fieldName, value) => {
-    console.log(`StepForm: Field ${fieldName} changed to:`, value);
     const newFormData = {
       ...formData,
       [fieldName]: value,
     };
-    console.log("StepForm: New form data:", newFormData);
     setFormData(newFormData);
 
-    // Notify parent component about changes
     if (onChange) {
-      console.log("StepForm: Calling onChange with:", newFormData);
       onChange(newFormData);
-    } else {
-      console.log("StepForm: No onChange callback provided");
     }
   };
 
@@ -141,15 +134,6 @@ const StepForm = ({
       errors,
     };
   };
-
-  // Debug props
-  console.log("StepForm props:", {
-    onNext,
-    onBack,
-    onClear,
-    isFirstStep,
-    isLastStep,
-  });
 
   return (
     <div className="step-form">

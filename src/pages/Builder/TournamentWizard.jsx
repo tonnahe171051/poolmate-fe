@@ -1,17 +1,18 @@
-import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useParams } from "react-router-dom";
 import StepWizard from "../../components/TournamentWizard/StepWizard";
 import Step1General from "../../components/TournamentWizard/steps/Step1General";
-import Step3General from "../../components/TournamentWizard/steps/Step3General";
-import Step5General from "../../components/TournamentWizard/steps/Step5General";
 import Step2AddPlayer from "../../components/TournamentWizard/steps/Step2AddPlayer";
-import Step6Review from "../../components/TournamentWizard/steps/Step6Review";
+import Step3General from "../../components/TournamentWizard/steps/Step3General";
 import Step4Preview from "../../components/TournamentWizard/steps/Step4Preview";
-// Import other steps as you create them
+import Step5General from "../../components/TournamentWizard/steps/Step5General";
+import Step6Review from "../../components/TournamentWizard/steps/Step6Review";
 
-const CreateTournament = () => {
-  const navigate = useNavigate();
+const TournamentWizard = () => {
+  const { id } = useParams();
+  const location = useLocation();
 
+  const isEditMode = !!id;
+  const initialStep = location.state?.step || 1;
   const steps = [
     { number: 1, title: "Setting", component: Step1General },
     { number: 2, title: "Add player", component: Step2AddPlayer },
@@ -24,10 +25,18 @@ const CreateTournament = () => {
   const handleComplete = (tournamentData) => {
     console.log("Tournament created:", tournamentData);
     // Save tournament and navigate back
-    navigate("/builder");
   };
 
-  return <StepWizard steps={steps} onComplete={handleComplete} />;
+  return (
+    <StepWizard
+      steps={steps}
+      onComplete={handleComplete}
+      tournamentId={id}
+      isEditMode={isEditMode}
+      initialStep={initialStep}
+      initialState={location.state}
+    />
+  );
 };
 
-export default CreateTournament;
+export default TournamentWizard;

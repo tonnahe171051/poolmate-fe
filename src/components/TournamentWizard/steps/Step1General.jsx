@@ -76,7 +76,6 @@ const Step1General = (props) => {
       const venueUpdate = await handleVenueOk(venueData);
       handleVenueUpdate(venueUpdate);
     } catch (error) {
-      // Handle error - could show toast/notification
       console.error("Error creating venue:", error);
     }
   };

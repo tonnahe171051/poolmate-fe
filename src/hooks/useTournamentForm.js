@@ -11,15 +11,6 @@ export const useTournamentForm = () => {
   const handleFormDataChange = useCallback(
     (newFormData) => {
       setCurrentFormData(newFormData);
-
-      // Validate end date is after start date
-      if (newFormData.startDate && newFormData.endDate) {
-        if (newFormData.endDate.valueOf() <= newFormData.startDate.valueOf()) {
-          console.warn("End date must be after start date");
-        }
-      }
-
-      // Trigger payout preview calculation
       calculatePreview(newFormData);
     },
     [calculatePreview]
@@ -38,6 +29,7 @@ export const useTournamentForm = () => {
     currentFormData,
     handleFormDataChange,
     handleVenueUpdate,
+    calculatePreview,
     ...payoutState,
     ...venueState,
   };

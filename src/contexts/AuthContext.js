@@ -1,4 +1,4 @@
-import React, { createContext, useContext } from "react";
+import React, { createContext, useContext, useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import authService from "../services/authService";
 import { toast } from "react-toastify";
@@ -13,34 +13,77 @@ export const useAuth = () => {
   return context;
 };
 
-// Helper function để get user từ localStorage
-const getUserFromStorage = () => {
+// Enhanced token validation
+const validateTokenExpiry = (token) => {
+  if (!token) return false;
+  try {
+    const payload = JSON.parse(atob(token.split(".")[1]));
+    const currentTime = Date.now() / 1000;
+    return payload.exp > currentTime;
+  } catch (error) {
+    console.error("Error validating token:", error);
+    return false;
+  }
+};
+
+// Auto-cleanup function
+const clearAuthData = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("user");
+};
+
+// Enhanced function với auto-logout
+const getUserFromStorage = async () => {
   try {
     const token = localStorage.getItem("token");
     const userData = localStorage.getItem("user");
 
-    if (token && userData) {
-      return JSON.parse(userData);
+    if (!token || !userData) {
+      return null;
     }
+
+    // Strict token validation - This handles auto-logout!
+    if (!validateTokenExpiry(token)) {
+      console.log("Token expired, clearing storage and forcing logout");
+      clearAuthData();
+      return null;
+    }
+
+    return JSON.parse(userData);
   } catch (error) {
     console.error("Error getting user from storage:", error);
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
+    clearAuthData();
+    return null;
   }
-  return null;
 };
 
 export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
 
-  // Query để check auth status
-  const { data: user, isLoading: loading } = useQuery({
+  // Query handles all token validation automatically
+  const {
+    data: user,
+    isLoading: loading,
+    error,
+  } = useQuery({
     queryKey: ["user"],
-    queryFn: getUserFromStorage,
-    staleTime: Infinity,
+    queryFn: getUserFromStorage, // This validates token every time
+    staleTime: 30 * 1000,
+    cacheTime: 5 * 60 * 1000,
+    retry: false,
+    refetchOnWindowFocus: true,
+    refetchInterval: 60 * 1000, // Periodic check - replaces useEffect #1
   });
 
   const isAuthenticated = !!user;
+
+  // Enhanced logout function
+  const logout = useCallback(() => {
+    clearAuthData();
+    queryClient.clear();
+    queryClient.invalidateQueries(["user"]);
+    toast.info("You have been logged out.");
+  }, [queryClient]);
 
   // Mutation cho login
   const loginMutation = useMutation({
@@ -91,7 +134,7 @@ export const AuthProvider = ({ children }) => {
     },
   });
 
-  // ✅ Mutation cho forgot password
+  // Mutation cho forgot password
   const forgotPasswordMutation = useMutation({
     mutationFn: authService.forgotPassword,
     onSuccess: (response) => {
@@ -112,7 +155,7 @@ export const AuthProvider = ({ children }) => {
     },
   });
 
-  // ✅ Mutation cho reset password
+  // Mutation cho reset password
   const resetPasswordMutation = useMutation({
     mutationFn: authService.resetPassword,
     onSuccess: (response) => {
@@ -152,14 +195,6 @@ export const AuthProvider = ({ children }) => {
     },
   });
 
-  // Function logout
-  const logout = () => {
-    localStorage.removeItem("token");
-    localStorage.removeItem("user");
-    queryClient.invalidateQueries(["user"]);
-    toast.info("You have been logged out.");
-  };
-
   const value = {
     user,
     loading,
@@ -168,7 +203,6 @@ export const AuthProvider = ({ children }) => {
     loginLoading: loginMutation.isPending,
     register: registerMutation.mutateAsync,
     registerLoading: registerMutation.isPending,
-
     forgotPassword: forgotPasswordMutation.mutateAsync,
     forgotPasswordLoading: forgotPasswordMutation.isPending,
     resetPassword: resetPasswordMutation.mutateAsync,
@@ -177,8 +211,6 @@ export const AuthProvider = ({ children }) => {
     changePasswordLoading: changePasswordMutation.isPending,
     logout,
   };
-
-  console.log("AuthContext state:", { user, isAuthenticated, loading });
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };
