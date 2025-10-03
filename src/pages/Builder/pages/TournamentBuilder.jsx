@@ -1,8 +1,9 @@
 import React, { useState } from "react";
 import { Button, Table, Tag, Progress } from "antd";
 import { PlusOutlined } from "@ant-design/icons";
-import "./tournamentBuilder.css";
+import "../css/tournamentBuilder.css";
 import { useNavigate } from "react-router-dom";
+import TournamentList from "./TournamentList";
 
 const TournamentBuilder = () => {
   const navigate = useNavigate();
@@ -157,6 +158,9 @@ const TournamentBuilder = () => {
           className="tournament-table"
           size="middle"
         />
+      </div>
+      <div>
+        <TournamentList />
       </div>
     </div>
   );

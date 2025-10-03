@@ -24,8 +24,8 @@ import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import CreateTournament from "./pages/Builder/CreateTournament";
-import TournamentBuilder from "./pages/Builder/TournamentBuilder";
+import CreateTournament from "./pages/Builder/pages/CreateTournament";
+import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
 // Tạo QueryClient
