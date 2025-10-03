@@ -187,6 +187,12 @@ const Step1General = (props) => {
         placeholder: "Enter tournament name",
         required: true,
         span: 24,
+        rules: [
+          { required: true, message: "Tournament name is required" },
+          { max: 200, message: "Tournament name cannot exceed 200 characters" },
+          { min: 3, message: "Tournament name must be at least 3 characters" },
+          { whitespace: true, message: "Tournament name cannot be empty" },
+        ],
       },
       {
         name: "startDate",
@@ -201,6 +207,21 @@ const Step1General = (props) => {
           defaultValue: null,
         },
         format: "YYYY-MM-DD HH:mm",
+        rules: [
+          { required: true, message: "Start date is required" },
+          {
+            validator: (_, value) => {
+              if (!value) return Promise.resolve();
+              const now = new Date();
+              if (value.valueOf() < now.valueOf()) {
+                return Promise.reject(
+                  new Error("Start date cannot be in the past")
+                );
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
         disabledDate: (current) => {
           // Disable dates before today
           return current && current.valueOf() < Date.now() - 86400000; // 24 hours ago
@@ -219,6 +240,21 @@ const Step1General = (props) => {
           defaultValue: null,
         },
         format: "YYYY-MM-DD HH:mm",
+        rules: [
+          { required: true, message: "End date is required" },
+          {
+            validator: (_, value) => {
+              if (!value || !currentFormData?.startDate)
+                return Promise.resolve();
+              if (value.valueOf() <= currentFormData.startDate.valueOf()) {
+                return Promise.reject(
+                  new Error("End date must be after start date")
+                );
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
         disabledDate: (current) => {
           // Disable dates before start date
           const startDate = currentFormData?.startDate;
@@ -258,17 +294,20 @@ const Step1General = (props) => {
         label: "Player Type",
         type: "select",
         placeholder: "Select player type",
+        required: true,
         options: [
           { value: "individual", label: "Individual" },
           { value: "team", label: "Team" },
         ],
         span: 12,
+        rules: [{ required: true, message: "Player type is required" }],
       },
       {
         name: "gameType",
         label: "Game Type",
         type: "select",
         placeholder: "Select game type",
+        required: true,
         options: [
           { value: "8ball", label: "8 Ball" },
           { value: "9ball", label: "9 Ball" },
@@ -276,12 +315,14 @@ const Step1General = (props) => {
           { value: "straight", label: "Straight Pool" },
         ],
         span: 12,
+        rules: [{ required: true, message: "Game type is required" }],
       },
       {
         name: "tournamentType",
         label: "Tournament Type",
         type: "select",
         placeholder: "Select tournament type",
+        required: true,
         options: [
           { value: "single_elimination", label: "Single Elimination" },
           { value: "double_elimination", label: "Double Elimination" },
@@ -289,6 +330,7 @@ const Step1General = (props) => {
           { value: "swiss", label: "Swiss System" },
         ],
         span: 24,
+        rules: [{ required: true, message: "Tournament type is required" }],
       },
       {
         name: "enableOnlineRegistration",
@@ -317,6 +359,7 @@ const Step1General = (props) => {
         label: "Winners race to",
         type: "select",
         placeholder: "Select race number",
+        required: true,
         options: [
           { value: "3", label: "Race to 3" },
           { value: "5", label: "Race to 5" },
@@ -325,12 +368,14 @@ const Step1General = (props) => {
           { value: "11", label: "Race to 11" },
         ],
         span: 8,
+        rules: [{ required: true, message: "Winners race to is required" }],
       },
       {
         name: "losersRaceTo",
         label: "Losers race to",
         type: "select",
         placeholder: "Select race number",
+        required: true,
         options: [
           { value: "3", label: "Race to 3" },
           { value: "5", label: "Race to 5" },
@@ -339,12 +384,14 @@ const Step1General = (props) => {
           { value: "11", label: "Race to 11" },
         ],
         span: 8,
+        rules: [{ required: true, message: "Losers race to is required" }],
       },
       {
         name: "finalsRaceTo",
         label: "Finals Race To",
         type: "select",
         placeholder: "Select race number",
+        required: true,
         options: [
           { value: "5", label: "Race to 5" },
           { value: "7", label: "Race to 7" },
@@ -353,12 +400,14 @@ const Step1General = (props) => {
           { value: "13", label: "Race to 13" },
         ],
         span: 8,
+        rules: [{ required: true, message: "Finals race to is required" }],
       },
       {
         name: "estimatedBracketSize",
         label: "Estimated Bracket Size (Free plan)",
         type: "select",
         placeholder: "Select bracket size",
+        required: true,
         options: [
           { value: "8", label: "8 players" },
           { value: "16", label: "16 players" },
@@ -367,6 +416,7 @@ const Step1General = (props) => {
           { value: "128", label: "128 players" },
         ],
         span: 12,
+        rules: [{ required: true, message: "Bracket size is required" }],
       },
       {
         name: "rules",
@@ -398,11 +448,39 @@ const Step1General = (props) => {
         label: "Entry Fee",
         type: "number",
         placeholder: "Enter entry fee",
-        required: true,
+        required: currentFormData?.payoutStructure !== "custom",
         span: 8,
         min: 0,
+        max: 999999.99,
         prefix: "$",
         precision: 2,
+        rules: [
+          {
+            validator: (_, value) => {
+              const isCustomPayout =
+                currentFormData?.payoutStructure === "custom";
+              if (
+                !isCustomPayout &&
+                (value === null || value === undefined || value === "")
+              ) {
+                return Promise.reject(
+                  new Error("Entry fee is required for template payout")
+                );
+              }
+              if (
+                value !== null &&
+                value !== undefined &&
+                value !== "" &&
+                (value < 0 || value > 999999.99)
+              ) {
+                return Promise.reject(
+                  new Error("Entry fee must be between $0 and $999,999.99")
+                );
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
       },
       {
         name: "adminFee",
@@ -411,8 +489,26 @@ const Step1General = (props) => {
         placeholder: "Enter admin fee",
         span: 8,
         min: 0,
+        max: 999999.99,
         prefix: "$",
         precision: 2,
+        rules: [
+          {
+            validator: (_, value) => {
+              if (
+                value !== null &&
+                value !== undefined &&
+                value !== "" &&
+                (value < 0 || value > 999999.99)
+              ) {
+                return Promise.reject(
+                  new Error("Admin fee must be between $0 and $999,999.99")
+                );
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
       },
       {
         name: "addedMoney",
@@ -421,8 +517,26 @@ const Step1General = (props) => {
         placeholder: "Enter added money",
         span: 8,
         min: 0,
+        max: 999999.99,
         prefix: "$",
         precision: 2,
+        rules: [
+          {
+            validator: (_, value) => {
+              if (
+                value !== null &&
+                value !== undefined &&
+                value !== "" &&
+                (value < 0 || value > 999999.99)
+              ) {
+                return Promise.reject(
+                  new Error("Added money must be between $0 and $999,999.99")
+                );
+              }
+              return Promise.resolve();
+            },
+          },
+        ],
       },
       {
         name: "payoutStructure",
@@ -528,6 +642,7 @@ const Step1General = (props) => {
       venueOptions,
       isSearchingVenues,
       handleVenueSelect,
+      selectedVenueId,
     ]
   );
 

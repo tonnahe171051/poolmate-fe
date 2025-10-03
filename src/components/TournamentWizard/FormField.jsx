@@ -10,7 +10,7 @@ import {
   AutoComplete,
 } from "antd";
 
-const FormField = ({ field, value, onChange, className }) => {
+const FormField = ({ field, value, onChange, className, error }) => {
   const {
     type,
     label,
@@ -178,9 +178,15 @@ const FormField = ({ field, value, onChange, className }) => {
   };
 
   return (
-    <div className={`form-field ${className || ""}`} style={field.style}>
+    <div
+      className={`form-field ${className || ""} ${
+        error ? "form-field--error" : ""
+      }`}
+      style={field.style}
+    >
       {label && <label className="form-field__label">{label}</label>}
       <div className="form-field__input">{renderField()}</div>
+      {error && <div className="form-field__error">{error}</div>}
     </div>
   );
 };

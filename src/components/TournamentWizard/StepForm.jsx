@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from "react";
-import { Button, Row, Col } from "antd";
+import { Button, Row, Col, Form } from "antd";
 import FormField from "./FormField";
 
 const StepForm = ({
@@ -16,6 +16,7 @@ const StepForm = ({
   onChange,
 }) => {
   const [formData, setFormData] = useState({});
+  const [validationErrors, setValidationErrors] = useState({});
   const isInitialized = useRef(false);
 
   useEffect(() => {
@@ -49,8 +50,17 @@ const StepForm = ({
     }
   };
 
-  const handleNext = () => {
-    onNext(formData);
+  const handleNext = async () => {
+    const validationResult = await validateForm();
+
+    if (validationResult.isValid) {
+      setValidationErrors({});
+      onNext(formData);
+    } else {
+      // Set validation errors to display them
+      setValidationErrors(validationResult.errors);
+      console.log("Validation errors:", validationResult.errors);
+    }
   };
 
   const handleClear = () => {
@@ -62,13 +72,74 @@ const StepForm = ({
     onClear();
   };
 
-  const validateForm = () => {
-    return fields.every((field) => {
-      if (field.required) {
-        return formData[field.name] && formData[field.name] !== "";
+  const validateForm = async () => {
+    const errors = {};
+
+    for (const field of fields) {
+      const value = formData[field.name];
+
+      // Basic required validation
+      if (field.required && (!value || value === "")) {
+        errors[field.name] = `${field.label} is required`;
+        continue;
       }
-      return true;
-    });
+
+      // Advanced validation rules
+      if (field.rules && Array.isArray(field.rules)) {
+        for (const rule of field.rules) {
+          try {
+            if (rule.required && (!value || value === "")) {
+              errors[field.name] = rule.message || `${field.label} is required`;
+              break;
+            }
+
+            if (rule.validator && typeof rule.validator === "function") {
+              await rule.validator(field.name, value);
+            }
+
+            if (
+              rule.min &&
+              typeof value === "string" &&
+              value.length < rule.min
+            ) {
+              errors[field.name] =
+                rule.message ||
+                `${field.label} must be at least ${rule.min} characters`;
+              break;
+            }
+
+            if (
+              rule.max &&
+              typeof value === "string" &&
+              value.length > rule.max
+            ) {
+              errors[field.name] =
+                rule.message ||
+                `${field.label} cannot exceed ${rule.max} characters`;
+              break;
+            }
+
+            if (
+              rule.whitespace &&
+              typeof value === "string" &&
+              value.trim() === ""
+            ) {
+              errors[field.name] =
+                rule.message || `${field.label} cannot be empty`;
+              break;
+            }
+          } catch (error) {
+            errors[field.name] = error.message;
+            break;
+          }
+        }
+      }
+    }
+
+    return {
+      isValid: Object.keys(errors).length === 0,
+      errors,
+    };
   };
 
   // Debug props
@@ -96,6 +167,7 @@ const StepForm = ({
                 value={formData[field.name]}
                 onChange={handleFieldChange}
                 className={field.className}
+                error={validationErrors[field.name]}
               />
             </Col>
           ))}
@@ -124,13 +196,13 @@ const StepForm = ({
             type="primary"
             onClick={handleNext}
             size="large"
-            disabled={!validateForm() || isLoading}
+            disabled={isLoading}
             loading={isLoading}
             className="step-form__next-btn"
           >
             {isLastStep
               ? "Create Tournament"
-              : "Next Step"}
+              : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`}
           </Button>
         </div>
       </div>
