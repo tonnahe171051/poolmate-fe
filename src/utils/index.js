@@ -1,4 +1,2 @@
-//base file lol, should delete this later
-export const dummyFunction = () => {
-  console.log("This is a dummy function");
-};
+export { formatTime } from "./formatTime";
+export * from "./validation";
