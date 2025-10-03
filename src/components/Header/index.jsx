@@ -1,4 +1,4 @@
-import { LogoutOutlined, UserOutlined } from "@ant-design/icons";
+import { LogoutOutlined, UserOutlined, DashboardOutlined } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Dropdown, Typography } from "antd";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
@@ -27,6 +27,12 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
       icon: <UserOutlined />,
       label: "Profile",
       onClick: () => navigate("/profile"),
+    },
+    {
+      key: "dashboard",
+      icon: <DashboardOutlined />,
+      label: "Dashboard",
+      onClick: () => navigate("/organizer-dashboard"),
     },
     {
       type: "divider",
