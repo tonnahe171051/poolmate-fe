@@ -4,3 +4,4 @@ export { default as profileService } from "./profileService";
 export { default as mediaService } from "./mediaService";
 export { postService } from "./postService";
 export { default as tournamentService } from "./tournamentService";
+export { default as venueService } from "./venueService";

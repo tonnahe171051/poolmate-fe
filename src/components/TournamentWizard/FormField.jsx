@@ -7,6 +7,7 @@ import {
   Switch,
   Button,
   InputNumber,
+  AutoComplete,
 } from "antd";
 
 const FormField = ({ field, value, onChange, className }) => {
@@ -19,6 +20,10 @@ const FormField = ({ field, value, onChange, className }) => {
     buttonText,
     buttonIcon,
     buttonProps,
+    onSearch,
+    dataSource,
+    showTime,
+    format,
     ...fieldProps
   } = field;
 
@@ -45,6 +50,35 @@ const FormField = ({ field, value, onChange, className }) => {
             onChange={(e) => handleChange(e.target.value)}
             {...fieldProps}
           />
+        );
+
+      case "autocomplete":
+        return (
+          <AutoComplete
+            placeholder={placeholder}
+            value={value}
+            onChange={handleChange}
+            onSearch={onSearch}
+            onSelect={field.onSelect} // Add onSelect handler
+            dataSource={dataSource}
+            style={{ width: "100%" }}
+            {...fieldProps}
+          >
+            {dataSource?.map((option) => (
+              <AutoComplete.Option
+                key={option.value || option.id}
+                value={option.value || option.name}
+                title={option.title || option.name}
+              >
+                <div>{option.label || option.name}</div>
+                {option.address && (
+                  <div style={{ fontSize: "12px", color: "#666" }}>
+                    {option.address}, {option.city}, {option.country}
+                  </div>
+                )}
+              </AutoComplete.Option>
+            ))}
+          </AutoComplete>
         );
 
       case "textarea":
@@ -76,12 +110,18 @@ const FormField = ({ field, value, onChange, className }) => {
         );
 
       case "date":
+      case "datetime":
         return (
           <DatePicker
             placeholder={placeholder}
             value={value}
             onChange={handleChange}
             style={{ width: "100%" }}
+            showTime={showTime || type === "datetime"}
+            format={
+              format ||
+              (type === "datetime" ? "YYYY-MM-DD HH:mm" : "YYYY-MM-DD")
+            }
             {...fieldProps}
           />
         );
@@ -138,7 +178,7 @@ const FormField = ({ field, value, onChange, className }) => {
   };
 
   return (
-    <div className={`form-field ${className || ""}`}>
+    <div className={`form-field ${className || ""}`} style={field.style}>
       {label && <label className="form-field__label">{label}</label>}
       <div className="form-field__input">{renderField()}</div>
     </div>

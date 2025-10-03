@@ -80,42 +80,6 @@ const tournamentService = {
       throw error;
     }
   },
-
-  // Start tournament (POST /api/Tournaments/{id}/start)
-  startTournament: async (id) => {
-    try {
-      const response = await axiosInstance.post(`/Tournaments/${id}/start`);
-      return response.data;
-    } catch (error) {
-      console.error("Error starting tournament:", error);
-      throw error;
-    }
-  },
-
-  // End tournament (POST /api/Tournaments/{id}/end)
-  endTournament: async (id) => {
-    try {
-      const response = await axiosInstance.post(`/Tournaments/${id}/end`);
-      return response.data;
-    } catch (error) {
-      console.error("Error ending tournament:", error);
-      throw error;
-    }
-  },
-
-  // Update flyer (PATCH /api/Tournaments/{id}/flyer)
-  updateFlyer: async (id, flyerData) => {
-    try {
-      const response = await axiosInstance.patch(
-        `/Tournaments/${id}/flyer`,
-        flyerData
-      );
-      return response.data;
-    } catch (error) {
-      console.error("Error updating flyer:", error);
-      throw error;
-    }
-  },
 };
 
 export default tournamentService;

@@ -130,7 +130,7 @@ const StepForm = ({
           >
             {isLastStep
               ? "Create Tournament"
-              : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`}
+              : "Next Step"}
           </Button>
         </div>
       </div>

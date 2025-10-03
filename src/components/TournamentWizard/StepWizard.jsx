@@ -1,7 +1,6 @@
 import { Card, Col, Row, message } from "antd";
 import { useState } from "react";
 import StepIndicator from "./StepIndicator";
-import Step2AddPlayer from "./steps/Step2AddPlayer"; // eslint-disable-line no-unused-vars
 import { tournamentService } from "../../services";
 import "./stepWizard.css";
 
@@ -13,6 +12,44 @@ const StepWizard = ({ steps, onComplete }) => {
 
   const totalSteps = steps.length;
 
+  // Mapping functions to convert frontend values to backend enum values
+  const mapPlayerType = (value) => {
+    const mapping = {
+      individual: "Singles",
+      team: "Teams",
+    };
+    return mapping[value] || "Singles";
+  };
+
+  const mapBracketType = (value) => {
+    const mapping = {
+      single_elimination: "SingleElimination",
+      double_elimination: "DoubleElimination",
+      round_robin: "RoundRobin",
+      swiss: "Swiss",
+    };
+    return mapping[value] || "SingleElimination";
+  };
+
+  const mapGameType = (value) => {
+    const mapping = {
+      "8ball": "EightBall",
+      "9ball": "NineBall",
+      "10ball": "TenBall",
+      straight: "StraightPool",
+    };
+    return mapping[value] || "EightBall";
+  };
+
+  const mapRuleType = (value) => {
+    const mapping = {
+      wpa: "WPA",
+      bca: "BCA",
+      custom: "Custom",
+    };
+    return mapping[value] || "WPA";
+  };
+
   const handleNext = async (stepData) => {
     const updatedFormData = { ...formData, ...stepData };
     setFormData(updatedFormData);
@@ -22,39 +59,56 @@ const StepWizard = ({ steps, onComplete }) => {
       try {
         setIsLoading(true);
 
-        // Prepare data for API
+        // Prepare data for API - match backend expected format
         const tournamentData = {
           name: updatedFormData.name,
-          description: updatedFormData.description,
-          startDate:
-            updatedFormData.startDate?.format("YYYY-MM-DD HH:mm:ss") ||
-            updatedFormData.startDate,
-          endDate:
-            updatedFormData.endDate?.format("YYYY-MM-DD HH:mm:ss") ||
-            updatedFormData.endDate,
-          venueId: 1, // Temp venue ID, should be from venue selection
+          startUtc: updatedFormData.startDate
+            ? updatedFormData.startDate.format
+              ? updatedFormData.startDate.toISOString()
+              : new Date(updatedFormData.startDate).toISOString()
+            : new Date().toISOString(),
+          endUtc: updatedFormData.endDate
+            ? updatedFormData.endDate.format
+              ? updatedFormData.endDate.toISOString()
+              : new Date(updatedFormData.endDate).toISOString()
+            : new Date().toISOString(),
+          venueId: parseInt(updatedFormData.venueId) || 1,
           isPublic: updatedFormData.enableOnlineRegistration === "yes",
           onlineRegistrationEnabled:
             updatedFormData.enableOnlineRegistration === "yes",
-          bracketSizeEstimate: parseInt(updatedFormData.estimatedBracketSize),
-          playerType: updatedFormData.playerType,
-          bracketType: updatedFormData.tournamentType,
-          gameType: updatedFormData.gameType,
+          bracketSizeEstimate:
+            parseInt(updatedFormData.estimatedBracketSize) || 0,
+          playerType: mapPlayerType(updatedFormData.playerType),
+          bracketType: mapBracketType(updatedFormData.tournamentType),
+          gameType: mapGameType(updatedFormData.gameType),
           bracketOrdering: "Random",
-          winnersRaceTo: parseInt(updatedFormData.winnersRaceTo),
-          losersRaceTo: parseInt(updatedFormData.losersRaceTo),
-          finalsRaceTo: parseInt(updatedFormData.finalsRaceTo),
-          rule: updatedFormData.rules,
-          breakFormat: "WinnerBreak",
+          winnersRaceTo: parseInt(updatedFormData.winnersRaceTo) || 0,
+          losersRaceTo: parseInt(updatedFormData.losersRaceTo) || 0,
+          finalsRaceTo: parseInt(updatedFormData.finalsRaceTo) || 0,
+          rule: mapRuleType(updatedFormData.rules),
+          breakFormat: updatedFormData.breakFormat || "WinnerBreak",
           entryFee: parseFloat(updatedFormData.entryFee) || 0,
           adminFee: parseFloat(updatedFormData.adminFee) || 0,
           addedMoney: parseFloat(updatedFormData.addedMoney) || 0,
-          payoutMode: "Template",
-          payoutTemplateId: parseInt(updatedFormData.payoutStructure),
-          totalPrize: 0, // Sẽ được tính bởi backend
+          payoutMode:
+            updatedFormData.payoutStructure === "custom"
+              ? "Custom"
+              : "Template",
+          payoutTemplateId:
+            updatedFormData.payoutStructure === "custom"
+              ? 0
+              : parseInt(updatedFormData.payoutStructure) || 0,
+          totalPrize:
+            updatedFormData.payoutStructure === "custom"
+              ? parseFloat(updatedFormData.totalPrize) || 0
+              : 0,
         };
 
         console.log("Creating tournament with data:", tournamentData);
+        console.log(
+          "API payload format check:",
+          JSON.stringify(tournamentData, null, 2)
+        );
 
         const result = await tournamentService.createTournament(tournamentData);
         setTournamentId(result.id);

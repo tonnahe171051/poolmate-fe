@@ -1,6 +1,6 @@
 import { PlusOutlined } from "@ant-design/icons";
-import { useEffect, useMemo, useState } from "react";
-import { tournamentService } from "../../../services";
+import { useState, useEffect, useMemo, useCallback } from "react";
+import { tournamentService, venueService } from "../../../services";
 import StepForm from "../StepForm";
 import { AddVenue } from "../modals";
 
@@ -10,6 +10,9 @@ const Step1General = (props) => {
   const [payoutPreview, setPayoutPreview] = useState(null);
   const [isLoadingPreview, setIsLoadingPreview] = useState(false);
   const [currentFormData, setCurrentFormData] = useState({});
+  const [venueOptions, setVenueOptions] = useState([]);
+  const [isSearchingVenues, setIsSearchingVenues] = useState(false);
+  const [selectedVenueId, setSelectedVenueId] = useState(null);
 
   const handleAddVenue = () => {
     setShowAddVenue(true);
@@ -19,9 +22,92 @@ const Step1General = (props) => {
     setShowAddVenue(false);
   };
 
-  const handleVenueOk = (venueData) => {
-    setShowAddVenue(false);
+  const handleVenueOk = async (venueData) => {
+    try {
+      const result = await venueService.createVenue(venueData);
+      console.log("New venue created:", result);
+
+      // Add new venue to options and select it
+      const newVenue = {
+        id: result.id,
+        name: venueData.venueName,
+        address: venueData.address1,
+        city: venueData.city,
+        country: venueData.country,
+      };
+
+      setVenueOptions((prev) => [newVenue, ...prev]);
+      setSelectedVenueId(result.id);
+
+      // Update form data
+      setCurrentFormData((prev) => ({
+        ...prev,
+        venue: venueData.venueName,
+        venueId: result.id,
+      }));
+
+      setShowAddVenue(false);
+    } catch (error) {
+      console.error("Error creating venue:", error);
+      // You can show error message here
+    }
   };
+
+  // Search venues function
+  const handleVenueSearch = async (searchText) => {
+    if (!searchText || searchText.length < 2) {
+      setVenueOptions([]);
+      return;
+    }
+
+    try {
+      setIsSearchingVenues(true);
+      const venues = await venueService.searchVenues({
+        query: searchText,
+        take: 10,
+      });
+
+      console.log("Raw venue search results:", venues);
+
+      // Fix property mapping - backend returns lowercase, not uppercase
+      const formattedVenues = venues.map((venue) => ({
+        id: venue.id || venue.Id, // Handle both cases
+        name: venue.name || venue.Name,
+        address: venue.address || venue.Address,
+        city: venue.city || venue.City,
+        country: venue.country || venue.Country,
+        value: venue.name || venue.Name,
+        label: venue.name || venue.Name,
+        title: `${venue.name || venue.Name} - ${
+          venue.address || venue.Address
+        }, ${venue.city || venue.City}, ${venue.country || venue.Country}`,
+      }));
+
+      console.log("Formatted venues for autocomplete:", formattedVenues);
+      setVenueOptions(formattedVenues);
+    } catch (error) {
+      console.error("Error searching venues:", error);
+      setVenueOptions([]);
+    } finally {
+      setIsSearchingVenues(false);
+    }
+  };
+
+  // Handle venue selection
+  const handleVenueSelect = useCallback(
+    (value, option) => {
+      const selectedVenue = venueOptions.find((venue) => venue.name === value);
+      if (selectedVenue) {
+        setSelectedVenueId(selectedVenue.id);
+        setCurrentFormData((prev) => ({
+          ...prev,
+          venue: value,
+          venueId: selectedVenue.id,
+        }));
+      }
+    },
+    [venueOptions]
+  );
 
   // Load payout templates when component mounts
   useEffect(() => {
@@ -52,21 +138,33 @@ const Step1General = (props) => {
       estimatedBracketSize,
     } = formData;
 
-    if (!entryFee || !payoutStructure || !estimatedBracketSize) {
-      setPayoutPreview(null);
-      return; // Cần đủ thông tin để tính toán
+    // For custom payout, we need totalPrize instead of entryFee
+    if (payoutStructure === "custom") {
+      const { totalPrize } = formData;
+      if (!totalPrize || !estimatedBracketSize) {
+        setPayoutPreview(null);
+        return;
+      }
+    } else {
+      if (!entryFee || !payoutStructure || !estimatedBracketSize) {
+        setPayoutPreview(null);
+        return;
+      }
     }
 
     try {
       setIsLoadingPreview(true);
+      const isCustomPayout = payoutStructure === "custom";
       const previewData = {
         players: parseInt(estimatedBracketSize),
         entryFee: parseFloat(entryFee) || 0,
         adminFee: parseFloat(adminFee) || 0,
         addedMoney: parseFloat(addedMoney) || 0,
-        isCustom: false,
-        totalPrizeMoneyCuston: 0,
-        payoutTemplateId: parseInt(payoutStructure),
+        isCustom: isCustomPayout,
+        totalPrizeMoneyCuston: isCustomPayout
+          ? parseFloat(formData.totalPrize) || 0
+          : 0,
+        payoutTemplateId: isCustomPayout ? 0 : parseInt(payoutStructure),
       };
 
       const preview = await tournamentService.previewPayout(previewData);
@@ -88,38 +186,59 @@ const Step1General = (props) => {
         type: "input",
         placeholder: "Enter tournament name",
         required: true,
-        span: 12,
-      },
-      {
-        name: "description",
-        label: "Description",
-        type: "textarea",
-        placeholder: "Enter description",
-        span: 12,
+        span: 24,
       },
       {
         name: "startDate",
-        label: "Start Date",
-        type: "date",
-        placeholder: "Select start date",
+        label: "Start Date & Time",
+        type: "datetime",
+        placeholder: "Select start date and time",
         required: true,
         span: 12,
+        showTime: {
+          format: "HH:mm",
+          minuteStep: 15,
+          defaultValue: null,
+        },
+        format: "YYYY-MM-DD HH:mm",
+        disabledDate: (current) => {
+          // Disable dates before today
+          return current && current.valueOf() < Date.now() - 86400000; // 24 hours ago
+        },
       },
       {
         name: "endDate",
-        label: "End Date",
-        type: "date",
-        placeholder: "Select end date",
+        label: "End Date & Time",
+        type: "datetime",
+        placeholder: "Select end date and time",
         required: true,
         span: 12,
+        showTime: {
+          format: "HH:mm",
+          minuteStep: 15,
+          defaultValue: null,
+        },
+        format: "YYYY-MM-DD HH:mm",
+        disabledDate: (current) => {
+          // Disable dates before start date
+          const startDate = currentFormData?.startDate;
+          if (!startDate) {
+            return current && current.valueOf() < Date.now() - 86400000;
+          }
+          return current && current.valueOf() < startDate.valueOf();
+        },
       },
       {
         name: "venue",
         label: "Venue",
-        type: "input",
-        placeholder: "Enter venue",
+        type: "autocomplete",
+        placeholder: "Search venue by name",
         required: true,
         span: 20,
+        onSearch: handleVenueSearch,
+        onSelect: handleVenueSelect,
+        dataSource: venueOptions,
+        loading: isSearchingVenues,
       },
       {
         name: "addVenue",
@@ -262,6 +381,19 @@ const Step1General = (props) => {
         span: 12,
       },
       {
+        name: "breakFormat",
+        label: "Break Format",
+        type: "select",
+        placeholder: "Select break format",
+        required: true,
+        defaultValue: "WinnerBreak",
+        options: [
+          { value: "WinnerBreak", label: "Winner Break" },
+          { value: "AlternateBreak", label: "Alternate Break" },
+        ],
+        span: 12,
+      },
+      {
         name: "entryFee",
         label: "Entry Fee",
         type: "number",
@@ -301,11 +433,28 @@ const Step1General = (props) => {
         span: 12,
         options:
           payoutTemplates.length > 0
-            ? payoutTemplates.map((template) => ({
-                value: template.id,
-                label: template.name,
-              }))
-            : [],
+            ? [
+                ...payoutTemplates.map((template) => ({
+                  value: template.id,
+                  label: template.name,
+                })),
+                { value: "custom", label: "Custom" },
+              ]
+            : [{ value: "custom", label: "Custom" }],
+      },
+      {
+        name: "totalPrize",
+        label: "Total Prize",
+        type: "number",
+        placeholder: "Enter total prize amount",
+        span: 12,
+        min: 0,
+        prefix: "$",
+        precision: 2,
+        style: {
+          display:
+            currentFormData?.payoutStructure === "custom" ? "block" : "none",
+        },
       },
       {
         name: "payoutPreview",
@@ -371,25 +520,48 @@ const Step1General = (props) => {
         ),
       },
     ],
-    [payoutTemplates, isLoadingPreview, payoutPreview, currentFormData]
+    [
+      payoutTemplates,
+      isLoadingPreview,
+      payoutPreview,
+      currentFormData,
+      venueOptions,
+      isSearchingVenues,
+      handleVenueSelect,
+    ]
   );
 
   // Handle form data changes for real-time preview
   const handleFormDataChange = (newFormData) => {
     setCurrentFormData(newFormData);
 
-    // Only trigger preview if we have ALL required fields with valid values
-    const { entryFee, payoutStructure, estimatedBracketSize } = newFormData;
+    // Validate end date is after start date
+    if (newFormData.startDate && newFormData.endDate) {
+      if (newFormData.endDate.valueOf() <= newFormData.startDate.valueOf()) {
+        console.warn("End date must be after start date");
+        // You can show a warning message here
+      }
+    }
 
-    // Check if all required fields have meaningful values (not undefined, null, empty string, or 0)
-    if (
-      entryFee &&
-      payoutStructure &&
-      estimatedBracketSize &&
-      entryFee !== "" &&
-      payoutStructure !== "" &&
-      estimatedBracketSize !== ""
-    ) {
+    // Only trigger preview if we have ALL required fields with valid values
+    const { entryFee, payoutStructure, estimatedBracketSize, totalPrize } =
+      newFormData;
+
+    // Check if all required fields have meaningful values
+    const isCustomPayout = payoutStructure === "custom";
+    const hasRequiredFields = isCustomPayout
+      ? totalPrize &&
+        estimatedBracketSize &&
+        totalPrize !== "" &&
+        estimatedBracketSize !== ""
+      : entryFee &&
+        payoutStructure &&
+        estimatedBracketSize &&
+        entryFee !== "" &&
+        payoutStructure !== "" &&
+        estimatedBracketSize !== "";
+
+    if (hasRequiredFields) {
       previewPayoutCalculation(newFormData);
     } else {
       setPayoutPreview(null);
@@ -398,9 +570,15 @@ const Step1General = (props) => {
 
   // Custom handleNext để trigger payout preview
   const handleNext = async (stepFormData) => {
-    await previewPayoutCalculation(stepFormData);
+    // Include selected venue ID in form data
+    const dataWithVenueId = {
+      ...stepFormData,
+      venueId: selectedVenueId,
+    };
+
+    await previewPayoutCalculation(dataWithVenueId);
     if (props.onNext) {
-      props.onNext(stepFormData);
+      props.onNext(dataWithVenueId);
     }
   };
 
