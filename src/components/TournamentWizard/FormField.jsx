@@ -10,6 +10,8 @@ import {
   AutoComplete,
 } from "antd";
 
+import dayjs from "dayjs";
+
 const FormField = ({ field, value, onChange, className, error }) => {
   const {
     type,
@@ -35,6 +37,16 @@ const FormField = ({ field, value, onChange, className, error }) => {
     if (onChange) {
       onChange(field.name, "clicked");
     }
+  };
+
+  // Normalize value for DatePicker which expects a dayjs instance
+  const normalizeDateValue = (val) => {
+    if (val === undefined || val === null || val === "") return null;
+    // If already a dayjs instance, keep it
+    if (dayjs.isDayjs && dayjs.isDayjs(val)) return val;
+    // Support native Date or string/number (ISO or timestamp)
+    const d = dayjs(val);
+    return d.isValid() ? d : null;
   };
 
   const renderField = () => {
@@ -111,8 +123,10 @@ const FormField = ({ field, value, onChange, className, error }) => {
         return (
           <DatePicker
             placeholder={placeholder}
-            value={value}
-            onChange={handleChange}
+            value={normalizeDateValue(value)}
+            onChange={(date) =>
+              handleChange(date ? date.toDate().toISOString() : null)
+            }
             style={{ width: "100%" }}
             showTime={showTime || type === "datetime"}
             format={
