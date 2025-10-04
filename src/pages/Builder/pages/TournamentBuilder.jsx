@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Button, Table, Tag, Progress, Space } from "antd";
 import { EditOutlined, EyeOutlined, PlusOutlined } from "@ant-design/icons";
-import "../css/TournamentBuilder.css";
+import "../css/tournamentBuilder.css";
 import { useNavigate } from "react-router-dom";
 import TournamentList from "./TournamentList";
 
