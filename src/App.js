@@ -24,7 +24,6 @@ import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
-import CreateTournament from "./pages/Builder/pages/CreateTournament";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentList from "./pages/Builder/pages/TournamentList";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard"; 
