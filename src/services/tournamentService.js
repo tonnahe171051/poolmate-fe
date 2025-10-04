@@ -1,52 +1,120 @@
-import axios from "axios";
+import axiosInstance from "./axiosConfig";
 
-const api = axios.create({
-  baseURL: process.env.REACT_APP_BACKEND_URL || "https://localhost:7127/api",
-  timeout: 30000,
-  headers: {
-    "Content-Type": "application/json",
-  },
-});
-
-const getTournaments = async (
-  gameType = null,
-  pageIndex = 1,
-  pageSize = 10
-) => {
-  try {
-    const params = {
-      pageIndex,
-      pageSize,
-    };
-    if (gameType) {
-      params.gameType = gameType;
-    }
-    const response = await api.get(`Tournaments`, { params });
-    return response.data;
-  } catch (error) {
-    console.error(
-      "Error fetching tournaments:",
-      error.response || error.message
-    );
-    throw error;
-  }
-};
-
-const getDefaultImage = (gameType) => {
-  const imageMap = {
-    EightBall:
-      "https://digitalpool.com/static/media/tournament-thumb-8ball.8c9fe4916e098d3cee60.png",
-    NineBall:
-      "https://digitalpool.com/static/media/tournament-thumb-9ball.123fcc2925eb8acc5263.png",
-    TenBall:
-      "https://digitalpool.com/static/media/tournament-thumb-10ball.3f195aa5eecec9e4379f.png",
-  };
-  return imageMap[gameType];
-};
-
+// Tournament Service for handling tournament-related API calls
 const tournamentService = {
-  getTournaments,
-  getDefaultImage,
+  // Create new tournament (POST /api/Tournaments)
+  createTournament: async (tournamentData) => {
+    try {
+      const response = await axiosInstance.post("/Tournaments", tournamentData);
+      return response.data;
+    } catch (error) {
+      console.error("Error creating tournament:", error);
+      throw error;
+    }
+  },
+
+  // Get tournament by ID (GET /api/Tournaments/{id})
+  getTournament: async (id) => {
+    try {
+      const response = await axiosInstance.get(`/Tournaments/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching tournament:", error);
+      throw error;
+    }
+  },
+
+  // Update tournament (PUT /api/Tournaments/{id})
+  updateTournament: async (id, tournamentData) => {
+    try {
+      const response = await axiosInstance.put(
+        `/Tournaments/${id}`,
+        tournamentData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error updating tournament:", error);
+      throw error;
+    }
+  },
+
+  // Preview payout (POST /api/Tournaments/payout/preview)
+  previewPayout: async (payoutData) => {
+    try {
+      const response = await axiosInstance.post(
+        "/Tournaments/payout/preview",
+        payoutData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error previewing payout:", error);
+      throw error;
+    }
+  },
+
+  // Get payout templates (GET /api/Tournaments/payout-templates)
+  getPayoutTemplates: async () => {
+    try {
+      const response = await axiosInstance.get("/Tournaments/payout-templates");
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching payout templates:", error);
+      throw error;
+    }
+  },
+
+  // Get tournaments list (GET /api/Tournaments)
+  // getTournaments: async (params = {}) => {
+  //   try {
+  //     const queryParams = new URLSearchParams();
+  //     if (params.gameType) queryParams.append("gameType", params.gameType);
+  //     if (params.pageIndex) queryParams.append("pageIndex", params.pageIndex);
+  //     if (params.pageSize) queryParams.append("pageSize", params.pageSize);
+
+  //     const response = await axiosInstance.get(
+  //       `/Tournaments?${queryParams.toString()}`
+  //     );
+  //     return response.data;
+  //   } catch (error) {
+  //     console.error("Error fetching tournaments:", error);
+  //     throw error;
+  //   }
+  // },
+
+  getTournaments: async (gameType = null, pageIndex = 1, pageSize = 10) => {
+    try {
+      const params = {
+        pageIndex,
+        pageSize,
+      };
+      if (gameType) {
+        params.gameType = gameType;
+      }
+      const response = await axiosInstance.get("/Tournaments", { params });
+      return response.data;
+    } catch (error) {
+      console.error(
+        "Error fetching tournaments:",
+        error.response || error.message
+      );
+      throw error;
+    }
+  },
+  getDefaultImage: (gameType) => {
+    const imageMap = {
+      EightBall:
+        "https://digitalpool.com/static/media/tournament-thumb-8ball.8c9fe4916e098d3cee60.png",
+      NineBall:
+        "https://digitalpool.com/static/media/tournament-thumb-9ball.123fcc2925eb8acc5263.png",
+      TenBall:
+        "https://digitalpool.com/static/media/tournament-thumb-10ball.3f195aa5eecec9e4379f.png",
+    };
+    // Trả về ảnh mặc định nếu không tìm thấy gameType
+    return (
+      imageMap[gameType] ||
+      "https://digitalpool.com/static/media/tournament-thumb-8ball.8c9fe4916e098d3cee60.png"
+    );
+  },
 };
 
 export default tournamentService;

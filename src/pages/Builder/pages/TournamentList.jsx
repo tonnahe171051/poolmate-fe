@@ -24,7 +24,7 @@ import {
   formatCurrency,
   getGameTypeLabel,
   getGameTypeColor,
-} from "../../../utils/format";
+} from "../../../utils/format/format";
 
 const { Option } = Select;
 

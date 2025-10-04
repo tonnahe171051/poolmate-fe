@@ -26,8 +26,11 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import CreateTournament from "./pages/Builder/pages/CreateTournament";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
+import TournamentList from "./pages/Builder/pages/TournamentList";
+import TournamentWizard from "./pages/Builder/pages/TournamentWizard"; 
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -64,8 +67,12 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        <Route path="/builder" element={<TournamentBuilder />} />
-        <Route path="/builder/create" element={<CreateTournament />} />
+        {/* Tournament List */}
+        <Route path="/builder" element={<TournamentBuilder />} />{" "}
+        {/* Create Wizard */}
+        <Route path="/builder/create" element={<TournamentWizard />} />{" "}
+        {/* Edit Wizard */}
+        <Route path="/builder/edit/:id" element={<TournamentWizard />} />{" "}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!hideFooter && <PoolmateFooter />}

@@ -1,3 +1,25 @@
+/* Form Field Error Styles */
+.form-field--error .ant-input,
+.form-field--error .ant-select-selector,
+.form-field--error .ant-picker,
+.form-field--error .ant-input-number {
+  border-color: #ff4d4f !important;
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2) !important;
+}
+
+.form-field__error {
+  color: #ff4d4f;
+  font-size: 12px;
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+}
+
+.form-field__error::before {
+  content: "⚠";
+  margin-right: 4px;
+}
+
 /* Step Wizard Layout */
 .step-wizard {
   min-height: 100vh;
