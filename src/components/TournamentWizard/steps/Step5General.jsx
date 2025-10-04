@@ -13,20 +13,58 @@ const Step5General = ({
   onClear,
   isFirstStep,
   isLastStep,
+  tournamentId,      // ← ADD THIS PROP
+  isUpdateMode,      // ← ADD THIS PROP  
 }) => {
   const [messageApi, contextHolder] = message.useMessage();
 
-  const [fileList, setFileList] = useState(data.flyer ? [data.flyer] : []);
+  const [fileList, setFileList] = useState([]);
   const [uploading, setUploading] = useState(false);
 
   // Ảnh đang lưu trong DB (nếu có)
-  const [uploadedFlyer, setUploadedFlyer] = useState(
-    data.flyerUrl ? { url: data.flyerUrl, publicId: data.flyerPublicId } : null
-  );
+  const [uploadedFlyer, setUploadedFlyer] = useState(null);
 
   // File user vừa chọn nhưng CHƯA upload (đợi bấm Save)
   const [pendingFile, setPendingFile] = useState(null);
   const previewUrlRef = useRef(null);
+
+  // Load existing flyer from tournament data
+  useEffect(() => {
+    const initializeFlyer = () => {
+      // Priority: data.flyerUrl > tournamentData.flyerUrl
+      const flyerUrl = data.flyerUrl || data.tournamentData?.flyerUrl;
+      const flyerPublicId = data.flyerPublicId || data.tournamentData?.flyerPublicId;
+      
+      console.log('Step5 - Initializing flyer:', {
+        'data.flyerUrl': data.flyerUrl,
+        'data.flyerPublicId': data.flyerPublicId,
+        'data.tournamentData?.flyerUrl': data.tournamentData?.flyerUrl,
+        'data.tournamentData?.flyerPublicId': data.tournamentData?.flyerPublicId,
+        'final flyerUrl': flyerUrl,
+        'final flyerPublicId': flyerPublicId
+      });
+      
+      if (flyerUrl) {
+        console.log('✅ Loading existing flyer:', flyerUrl);
+        setUploadedFlyer({ url: flyerUrl, publicId: flyerPublicId });
+        
+        // Create file list item for display
+        setFileList([{
+          uid: 'existing-flyer',
+          name: 'Tournament Flyer',
+          status: 'done',
+          url: flyerUrl,
+        }]);
+      } else {
+        console.log('❌ No existing flyer found');
+        // No existing flyer
+        setUploadedFlyer(null);
+        setFileList([]);
+      }
+    };
+
+    initializeFlyer();
+  }, [data.flyerUrl, data.flyerPublicId, data.tournamentData]);
 
   useEffect(() => {
     return () => {
@@ -54,8 +92,8 @@ const Step5General = ({
         return Upload.LIST_IGNORE;
       }
 
-      if (!data?.tournamentId) {
-        messageApi.error("Please create the tournament first.");
+      if (!tournamentId && !data?.tournamentId) {
+        messageApi.error("Please create the tournament first (complete Step 1).");
         return Upload.LIST_IGNORE;
       }
 
@@ -93,10 +131,12 @@ const Step5General = ({
     try {
       setUploading(true);
 
-      if (!data?.tournamentId) {
-        messageApi.error("Please create the tournament first.");
+      if (!tournamentId && !data?.tournamentId) {
+        messageApi.error("Please create the tournament first (complete Step 1).");
         return;
       }
+
+      const currentTournamentId = tournamentId || data?.tournamentId;
 
       let finalUrl = uploadedFlyer?.url || null;
       let finalPublicId = uploadedFlyer?.publicId || null;
@@ -105,7 +145,7 @@ const Step5General = ({
       if (pendingFile) {
         const uploadResult = await mediaService.uploadFlyer(
           pendingFile,
-          data.tournamentId
+          currentTournamentId
         );
 
         finalUrl = uploadResult.flyerUrl;
@@ -114,7 +154,7 @@ const Step5General = ({
         // Gắn vào DB
         try {
           await mediaService.updateTournamentFlyer(
-            data.tournamentId,
+            currentTournamentId,
             uploadResult
           );
         } catch (e) {
@@ -159,20 +199,54 @@ const Step5General = ({
       </div>
 
       <div className="step5-general__content">
-        <div className="step5-general__upload-container">
+        {/* Tournament ID Check Notice */}
+        {!tournamentId && !data?.tournamentId && (
+          <div className="step5-general__notice">
+            <div style={{
+              padding: "16px",
+              background: "#fff7e6",
+              border: "1px solid #ffd666",
+              borderRadius: "8px",
+              marginBottom: "20px",
+              textAlign: "center"
+            }}>
+              <div style={{ color: "#d48806", fontWeight: "bold", marginBottom: "8px" }}>
+                ⚠️ Tournament Required
+              </div>
+              <div style={{ color: "#8c8c8c" }}>
+                Please complete Step 1 (Tournament Info) to upload flyer.
+                <br />
+                A tournament must be created first to associate the flyer.
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="step5-general__upload-container"
+             style={{ 
+               opacity: (!tournamentId && !data?.tournamentId) ? 0.5 : 1,
+               pointerEvents: (!tournamentId && !data?.tournamentId) ? 'none' : 'auto'
+             }}>
           <div className="step5-general__upload-section">
             <Spin spinning={uploading}>
               <Dragger {...uploadProps} className="step5-general__upload-area">
-                {uploadedFlyer || fileList.length > 0 ? (
+                {uploadedFlyer || (fileList.length > 0 && pendingFile) ? (
                   <div className="step5-general__image-preview">
                     <img
-                      src={fileList[0]?.url || uploadedFlyer?.url}
+                      src={uploadedFlyer?.url || fileList[0]?.url}
                       alt="Tournament Flyer"
                       className="step5-general__preview-image"
                     />
-                    <p className="step5-general__replace-hint">
-                      Click or drag to replace image
-                    </p>
+                    <div className="step5-general__image-overlay">
+                      <p className="step5-general__replace-hint">
+                        {pendingFile ? 'New image selected - Click "Save and Review" to upload' : 'Click or drag to replace image'}
+                      </p>
+                      {uploadedFlyer && !pendingFile && (
+                        <div className="step5-general__image-status">
+                          ✅ Saved to tournament
+                        </div>
+                      )}
+                    </div>
                   </div>
                 ) : (
                   <div className="step5-general__upload-placeholder">
@@ -229,6 +303,8 @@ const Step5General = ({
             onClick={handleNext}
             size="large"
             className="step-form__next-btn"
+            disabled={!tournamentId && !data?.tournamentId}
+            title={(!tournamentId && !data?.tournamentId) ? "Complete Step 1 first" : ""}
           >
             Save and Review
           </Button>
