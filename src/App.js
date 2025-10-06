@@ -4,6 +4,7 @@ import PoolmateHeader from "./components/Header";
 import PoolmateFooter from "./components/Footer";
 import HomePage from "./pages/Home";
 import { Profile, OrganizerDashboard } from "./pages";
+import ChatBot from "./components/ChatBot/ChatBot";
 
 import { antdTheme } from "./theme/antdTheme";
 import {
@@ -26,9 +27,11 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentList from "./pages/Builder/pages/TournamentList";
-import TournamentWizard from "./pages/Builder/pages/TournamentWizard"; 
+import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+
+import { useRef } from "react";
 
 // Tạo QueryClient
 const queryClient = new QueryClient({
@@ -42,6 +45,7 @@ const queryClient = new QueryClient({
 
 const AppContent = () => {
   const location = useLocation();
+  const chatBotRef = useRef();
   const isProfilePage = location.pathname === "/profile";
   const isPostPage = location.pathname === "/post";
   const hideFooter = isProfilePage || isPostPage;
@@ -50,7 +54,7 @@ const AppContent = () => {
     <>
       <PoolmateHeader showUserInfo={isProfilePage} />
       <Routes>
-        <Route path="/" element={<HomePage />} />
+        <Route path="/" element={<HomePage chatBotRef={chatBotRef} />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
@@ -75,6 +79,7 @@ const AppContent = () => {
         <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!hideFooter && <PoolmateFooter />}
+      <ChatBot ref={chatBotRef} />
     </>
   );
 };
