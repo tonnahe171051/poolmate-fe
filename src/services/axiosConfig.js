@@ -19,7 +19,7 @@ const isTokenExpired = (token) => {
 // Tạo axios instance
 const axiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 10000,
+  timeout: 30000,
 });
 
 // Request interceptor với token validation
