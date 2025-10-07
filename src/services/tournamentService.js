@@ -63,15 +63,27 @@ const tournamentService = {
     }
   },
 
-
-  getTournaments: async (gameType = null, pageIndex = 1, pageSize = 10) => {
+  getTournaments: async (
+    searchName = null,
+    status = null,
+    gameType = null,
+    pageIndex = 1,
+    pageSize = 10
+  ) => {
     try {
       const params = {
         pageIndex,
         pageSize,
       };
+      if (searchName) {
+        params.searchName = searchName;
+      }
       if (gameType) {
         params.gameType = gameType;
+      }
+
+      if (status) {
+        params.status = status;
       }
       const response = await axiosInstance.get("/Tournaments", { params });
       return response.data;

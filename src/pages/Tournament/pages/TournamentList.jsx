@@ -15,7 +15,6 @@ import {
   CalendarOutlined,
   TrophyOutlined,
   DollarOutlined,
-  FilterOutlined,
   SearchOutlined,
 } from "@ant-design/icons";
 import Masonry from "react-masonry-css";
@@ -26,7 +25,7 @@ import {
   formatCurrency,
   getGameTypeLabel,
   getGameTypeColor,
-} from "../../../utils/format";
+} from "../../../utils/format/format";
 
 const { Option } = Select;
 
@@ -39,6 +38,7 @@ const TournamentList = () => {
   const [selectedStatus, setSelectedStatus] = useState(null);
   const [selectedPageSize, setSelectedPageSize] = useState(10);
   const [searchText, setSearchText] = useState("");
+  const [debouncedSearchText, setDebouncedSearchText] = useState("");
 
   const breakpointColumnsObj = {
     default: 4,
@@ -71,11 +71,22 @@ const TournamentList = () => {
   ];
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearchText(searchText);
+    }, 500);
+    return () => {
+      clearTimeout(timer);
+    };
+  }, [searchText]);
+
+  useEffect(() => {
     const fetchTournaments = async () => {
       try {
         setLoading(true);
         setError(null);
         const data = await tournamentService.getTournaments(
+          debouncedSearchText,
+          selectedStatus,
           selectedGameType,
           currentPage,
           selectedPageSize
@@ -89,7 +100,13 @@ const TournamentList = () => {
       }
     };
     fetchTournaments();
-  }, [currentPage, selectedGameType, selectedPageSize]);
+  }, [
+    currentPage,
+    selectedGameType,
+    selectedPageSize,
+    selectedStatus,
+    debouncedSearchText,
+  ]);
 
   const handlePageChange = (page) => {
     setCurrentPage(page);
@@ -112,10 +129,12 @@ const TournamentList = () => {
 
   const handleSearchChange = (e) => {
     setSearchText(e.target.value);
+    setCurrentPage(1); 
   };
 
   const handleClearFilters = () => {
     setSearchText("");
+    setDebouncedSearchText("");
     setSelectedGameType(null);
     setSelectedStatus(null);
     setCurrentPage(1);
@@ -175,7 +194,7 @@ const TournamentList = () => {
               ))}
             </Select>
 
-            {/* Status Filter */}
+
             <Select
               value={selectedStatus}
               onChange={handleStatusChange}
@@ -195,7 +214,6 @@ const TournamentList = () => {
           </div>
 
           <div className="tournament-list__search-right">
-            {/* Show Label and Page Size */}
             <span className="filter-label">Show:</span>
             <Select
               value={selectedPageSize}
@@ -211,14 +229,10 @@ const TournamentList = () => {
           </div>
         </div>
 
-        {/* Tournament Count */}
         {tournaments && (
           <div className="tournament-list__count">
             Showing tournaments {(currentPage - 1) * selectedPageSize + 1}-
-            {Math.min(
-              currentPage * selectedPageSize,
-              tournaments.totalRecords
-            )}{" "}
+            {Math.min(currentPage * selectedPageSize, tournaments.totalRecords)}{" "}
             of {tournaments.totalRecords} Found
           </div>
         )}

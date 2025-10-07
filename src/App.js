@@ -25,7 +25,6 @@ import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
-import TournamentList from "./pages/Builder/pages/TournamentList";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard"; 
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
@@ -66,7 +65,6 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        {/* Tournament List */}
         <Route path="/builder" element={<TournamentBuilder />} />{" "}
         {/* Create Wizard */}
         <Route path="/tournaments" element={<TournamentList />} />
