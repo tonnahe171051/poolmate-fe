@@ -28,6 +28,7 @@ import CreateTournament from "./pages/Builder/pages/CreateTournament";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+import TournamentList from "./pages/Tournament/pages/TournamentList";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -65,6 +66,7 @@ const AppContent = () => {
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
         <Route path="/builder" element={<TournamentBuilder />} />
+        <Route path="/tournaments" element={<TournamentList />} />
         <Route path="/builder/create" element={<CreateTournament />} />
         <Route path="/post" element={<CreatePost />} />
       </Routes>
