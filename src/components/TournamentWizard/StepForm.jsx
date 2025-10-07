@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Button, Row, Col } from "antd";
+import { Button, Col, Row } from "antd";
+import { useEffect, useRef, useState } from "react";
 import FormField from "./FormField";
 
 const StepForm = ({
@@ -12,27 +12,48 @@ const StepForm = ({
   isFirstStep,
   isLastStep,
   layout = "vertical",
+  isLoading = false,
+  onChange,
 }) => {
   const [formData, setFormData] = useState({});
+  const [validationErrors, setValidationErrors] = useState({});
+  const isInitialized = useRef(false);
 
   useEffect(() => {
-    // Initialize form data from props
-    const initialData = {};
-    fields.forEach((field) => {
-      initialData[field.name] = data[field.name] || field.defaultValue || "";
-    });
-    setFormData(initialData);
+    // Only initialize once, don't reset on fields change
+    if (!isInitialized.current) {
+      const initialData = {};
+      fields.forEach((field) => {
+        initialData[field.name] = data[field.name] || field.defaultValue || "";
+      });
+      setFormData(initialData);
+      isInitialized.current = true;
+    }
   }, [fields, data]);
 
   const handleFieldChange = (fieldName, value) => {
-    setFormData((prev) => ({
-      ...prev,
+    const newFormData = {
+      ...formData,
       [fieldName]: value,
-    }));
+    };
+    setFormData(newFormData);
+
+    if (onChange) {
+      onChange(newFormData);
+    }
   };
 
-  const handleNext = () => {
-    onNext(formData);
+  const handleNext = async () => {
+    const validationResult = await validateForm();
+
+    if (validationResult.isValid) {
+      setValidationErrors({});
+      onNext(formData);
+    } else {
+      // Set validation errors to display them
+      setValidationErrors(validationResult.errors);
+      console.log("Validation errors:", validationResult.errors);
+    }
   };
 
   const handleClear = () => {
@@ -44,17 +65,75 @@ const StepForm = ({
     onClear();
   };
 
-  const validateForm = () => {
-    return fields.every((field) => {
-      if (field.required) {
-        return formData[field.name] && formData[field.name] !== "";
-      }
-      return true;
-    });
-  };
+  const validateForm = async () => {
+    const errors = {};
 
-  // Debug props
-  console.log("StepForm props:", { onNext, onBack, onClear, isFirstStep, isLastStep });
+    for (const field of fields) {
+      const value = formData[field.name];
+
+      // Basic required validation
+      if (field.required && (!value || value === "")) {
+        errors[field.name] = `${field.label} is required`;
+        continue;
+      }
+
+      // Advanced validation rules
+      if (field.rules && Array.isArray(field.rules)) {
+        for (const rule of field.rules) {
+          try {
+            if (rule.required && (!value || value === "")) {
+              errors[field.name] = rule.message || `${field.label} is required`;
+              break;
+            }
+
+            if (rule.validator && typeof rule.validator === "function") {
+              await rule.validator(field.name, value);
+            }
+
+            if (
+              rule.min &&
+              typeof value === "string" &&
+              value.length < rule.min
+            ) {
+              errors[field.name] =
+                rule.message ||
+                `${field.label} must be at least ${rule.min} characters`;
+              break;
+            }
+
+            if (
+              rule.max &&
+              typeof value === "string" &&
+              value.length > rule.max
+            ) {
+              errors[field.name] =
+                rule.message ||
+                `${field.label} cannot exceed ${rule.max} characters`;
+              break;
+            }
+
+            if (
+              rule.whitespace &&
+              typeof value === "string" &&
+              value.trim() === ""
+            ) {
+              errors[field.name] =
+                rule.message || `${field.label} cannot be empty`;
+              break;
+            }
+          } catch (error) {
+            errors[field.name] = error.message;
+            break;
+          }
+        }
+      }
+    }
+
+    return {
+      isValid: Object.keys(errors).length === 0,
+      errors,
+    };
+  };
 
   return (
     <div className="step-form">
@@ -72,6 +151,7 @@ const StepForm = ({
                 value={formData[field.name]}
                 onChange={handleFieldChange}
                 className={field.className}
+                error={validationErrors[field.name]}
               />
             </Col>
           ))}
@@ -100,7 +180,8 @@ const StepForm = ({
             type="primary"
             onClick={handleNext}
             size="large"
-            disabled={!validateForm()}
+            disabled={isLoading}
+            loading={isLoading}
             className="step-form__next-btn"
           >
             {isLastStep
