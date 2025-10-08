@@ -1,7 +1,9 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button, Table, Input, Select, Tag, Space, Popconfirm } from "antd";
 import { PlusOutlined, DeleteOutlined, EditOutlined } from "@ant-design/icons";
+import { toast } from "react-toastify";
 import AddPlayer from "../modals/AddPlayer";
+import { tournamentPlayerService } from "../../../services";
 import "../stepWizard.css";
 
 const { Option } = Select;
@@ -13,74 +15,51 @@ const Step2AddPlayer = ({
   onClear,
   isFirstStep,
   isLastStep,
+  tournamentId, // Receive tournamentId from StepWizard
 }) => {
-  const [players, setPlayers] = useState([
-    {
-      key: 1,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-    {
-      key: 2,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-    {
-      key: 3,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-    {
-      key: 4,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-    {
-      key: 5,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-    {
-      key: 6,
-      name: "Test Cell",
-      country: "Test Cell",
-      email: "Test Cell",
-      phone: "Test Cell",
-      seed: "Test Cell",
-      skillLevel: "Test Cell",
-      raceTo: "Test Cell",
-    },
-  ]);
-
+  const [players, setPlayers] = useState([]);
   const [editingKey, setEditingKey] = useState("");
   const [searchValue, setSearchValue] = useState("");
   const [isAddPlayerVisible, setIsAddPlayerVisible] = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState([]);
+  const [loading, setLoading] = useState(false);
+
+  // Load tournament players on mount
+  useEffect(() => {
+    if (tournamentId) {
+      loadTournamentPlayers();
+    }
+  }, [tournamentId]);
+
+  const loadTournamentPlayers = async () => {
+    try {
+      setLoading(true);
+      const playersData = await tournamentPlayerService.getTournamentPlayers(
+        tournamentId
+      );
+
+      // Transform data to match table format
+      const formattedPlayers = playersData.map((player) => ({
+        key: player.id,
+        id: player.id,
+        name: player.displayName,
+        country: player.country || "N/A",
+        email: player.email || "N/A",
+        phone: player.phone || "N/A",
+        seed: player.seed || "N/A",
+        skillLevel: player.skillLevel || "N/A",
+        status: player.status,
+        playerId: player.playerId,
+      }));
+
+      setPlayers(formattedPlayers);
+    } catch (error) {
+      console.error("Error loading tournament players:", error);
+      toast.error("Failed to load tournament players");
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const isEditing = (record) => record.key === editingKey;
 
@@ -108,16 +87,18 @@ const Step2AddPlayer = ({
   };
 
   const handleAddPlayer = () => {
+    if (!tournamentId) {
+      toast.error("Tournament ID is missing. Please create tournament first.");
+      return;
+    }
     setIsAddPlayerVisible(true);
   };
 
-  const handleAddPlayerSubmit = (playerData) => {
-    const newPlayer = {
-      key: Date.now(),
-      ...playerData,
-    };
-    setPlayers([...players, newPlayer]);
+  const handleAddPlayerSubmit = async (result) => {
+    // Reload players after adding
+    await loadTournamentPlayers();
     setIsAddPlayerVisible(false);
+    toast.success("Player list updated!");
   };
 
   const handleNext = () => {
@@ -135,18 +116,6 @@ const Step2AddPlayer = ({
     onChange: (newSelectedRowKeys) => {
       setSelectedRowKeys(newSelectedRowKeys);
     },
-    onSelectAll: (selected, selectedRows, changeRows) => {
-      const filteredPlayers = players.filter(
-        (player) =>
-          player.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-          player.email.toLowerCase().includes(searchValue.toLowerCase())
-      );
-      if (selected) {
-        setSelectedRowKeys(filteredPlayers.map((player) => player.key));
-      } else {
-        setSelectedRowKeys([]);
-      }
-    },
   };
 
   const columns = [
@@ -155,157 +124,103 @@ const Step2AddPlayer = ({
       dataIndex: "name",
       key: "name",
       width: 150,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Input defaultValue={text} style={{ margin: 0 }} />
-        ) : (
-          <span style={{ color: "#1890ff", cursor: "pointer" }}>{text}</span>
-        );
-      },
+      render: (text) => (
+        <span style={{ color: "#1890ff", cursor: "pointer" }}>{text}</span>
+      ),
     },
     {
       title: "Country",
       dataIndex: "country",
       key: "country",
       width: 120,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Input defaultValue={text} style={{ margin: 0 }} />
-        ) : (
-          text
-        );
-      },
     },
     {
       title: "Email",
       dataIndex: "email",
       key: "email",
       width: 150,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Input defaultValue={text} style={{ margin: 0 }} />
-        ) : (
-          text
-        );
-      },
     },
     {
       title: "Phone",
       dataIndex: "phone",
       key: "phone",
       width: 120,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Input defaultValue={text} style={{ margin: 0 }} />
-        ) : (
-          text
-        );
-      },
     },
     {
       title: "Seed",
       dataIndex: "seed",
       key: "seed",
       width: 80,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Input defaultValue={text} style={{ margin: 0 }} />
-        ) : (
-          text
-        );
-      },
     },
     {
       title: "Skill Level",
       dataIndex: "skillLevel",
       key: "skillLevel",
       width: 120,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Select defaultValue={text} style={{ width: "100%" }}>
-            <Option value="Beginner">Beginner</Option>
-            <Option value="Intermediate">Intermediate</Option>
-            <Option value="Advanced">Advanced</Option>
-            <Option value="Expert">Expert</Option>
-          </Select>
-        ) : (
-          text
-        );
-      },
     },
     {
-      title: "Race to",
-      dataIndex: "raceTo",
-      key: "raceTo",
-      width: 100,
-      render: (text, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Select defaultValue={text} style={{ width: "100%" }}>
-            <Option value="3">3</Option>
-            <Option value="5">5</Option>
-            <Option value="7">7</Option>
-            <Option value="9">9</Option>
-          </Select>
-        ) : (
-          text
-        );
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      width: 120,
+      render: (status) => {
+        const color = status === "Confirmed" ? "green" : "orange";
+        return <Tag color={color}>{status}</Tag>;
       },
     },
     {
       title: "Action",
       key: "action",
       width: 120,
-      render: (_, record) => {
-        const editing = isEditing(record);
-        return editing ? (
-          <Space>
+      render: (_, record) => (
+        <Space>
+          <Button
+            type="link"
+            icon={<EditOutlined />}
+            onClick={() => edit(record)}
+            style={{ padding: 0, color: "#1890ff" }}
+          />
+          <Popconfirm
+            title="Are you sure to delete this player?"
+            onConfirm={() => handleDelete(record.key)}
+            okText="Yes"
+            cancelText="No"
+          >
             <Button
               type="link"
-              onClick={() => save(record.key)}
-              style={{ padding: 0 }}
-            >
-              Save
-            </Button>
-            <Button type="link" onClick={cancel} style={{ padding: 0 }}>
-              Cancel
-            </Button>
-          </Space>
-        ) : (
-          <Space>
-            <Button
-              type="link"
-              icon={<EditOutlined />}
-              onClick={() => edit(record)}
-              style={{ padding: 0, color: "#1890ff" }}
+              icon={<DeleteOutlined />}
+              style={{ padding: 0, color: "#ff4d4f" }}
             />
-            <Popconfirm
-              title="Are you sure to delete this player?"
-              onConfirm={() => handleDelete(record.key)}
-              okText="Yes"
-              cancelText="No"
-            >
-              <Button
-                type="link"
-                icon={<DeleteOutlined />}
-                style={{ padding: 0, color: "#ff4d4f" }}
-              />
-            </Popconfirm>
-          </Space>
-        );
-      },
+          </Popconfirm>
+        </Space>
+      ),
     },
   ];
 
+  const filteredPlayers = players.filter(
+    (player) =>
+      player.name.toLowerCase().includes(searchValue.toLowerCase()) ||
+      (player.email &&
+        player.email.toLowerCase().includes(searchValue.toLowerCase()))
+  );
+
   return (
     <div className="step-form">
-      <h2 className="step-form__title">STEP 2</h2>
+      <h2 className="step-form__title">STEP 2 - Add Players</h2>
+
+      {!tournamentId && (
+        <div
+          style={{
+            padding: "16px",
+            background: "#fff7e6",
+            border: "1px solid #ffd666",
+            borderRadius: "6px",
+            marginBottom: "16px",
+          }}
+        >
+          ⚠️ Tournament must be created first before adding players
+        </div>
+      )}
 
       <div className="step2-header" style={{ marginBottom: "24px" }}>
         <div
@@ -325,12 +240,13 @@ const Step2AddPlayer = ({
               fontWeight: "500",
             }}
           >
-            All Player ({players.length})
+            All Players ({players.length})
           </Tag>
           <Button
             type="primary"
             icon={<PlusOutlined />}
             onClick={handleAddPlayer}
+            disabled={!tournamentId}
             style={{
               backgroundColor: "#E5B300",
               borderColor: "#E5B300",
@@ -358,7 +274,6 @@ const Step2AddPlayer = ({
               borderColor: selectedRowKeys.length > 0 ? "#ff4d4f" : "#d9d9d9",
               color: selectedRowKeys.length > 0 ? "white" : "#00000040",
               borderRadius: "6px",
-              cursor: selectedRowKeys.length > 0 ? "pointer" : "not-allowed",
             }}
           >
             Remove
@@ -382,12 +297,9 @@ const Step2AddPlayer = ({
       >
         <Table
           columns={columns}
-          dataSource={players.filter(
-            (player) =>
-              player.name.toLowerCase().includes(searchValue.toLowerCase()) ||
-              player.email.toLowerCase().includes(searchValue.toLowerCase())
-          )}
+          dataSource={filteredPlayers}
           rowSelection={rowSelection}
+          loading={loading}
           pagination={false}
           scroll={{ y: 400 }}
           size="middle"
@@ -424,7 +336,7 @@ const Step2AddPlayer = ({
             size="large"
             className="step-form__next-btn"
           >
-            {isLastStep ? "Create Tournament" : "Go to Step 3"}
+            {isLastStep ? "Complete Tournament" : "Go to Step 3"}
           </Button>
         </div>
       </div>
@@ -433,6 +345,7 @@ const Step2AddPlayer = ({
         visible={isAddPlayerVisible}
         onCancel={() => setIsAddPlayerVisible(false)}
         onSubmit={handleAddPlayerSubmit}
+        tournamentId={tournamentId}
       />
     </div>
   );
