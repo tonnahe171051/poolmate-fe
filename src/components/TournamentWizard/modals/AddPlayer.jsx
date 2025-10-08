@@ -1,9 +1,9 @@
-import React, { useState } from "react";
-import { Modal, Form, Input, Select, Button, AutoComplete } from "antd";
+import { Button, Form, Input, InputNumber, Modal, Select } from "antd";
+import { useState } from "react";
 import { toast } from "react-toastify";
 import { COUNTRIES } from "../../../constants/countries";
-import { PLAYER_VALIDATION } from "../../../utils/validation";
 import { tournamentPlayerService } from "../../../services";
+import { PLAYER_VALIDATION } from "../../../utils/validation";
 
 const { Option } = Select;
 
@@ -16,46 +16,7 @@ const PLAYER_STATUS_OPTIONS = [
 const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
-  const [searchingPlayers, setSearchingPlayers] = useState(false);
   const [playerOptions, setPlayerOptions] = useState([]);
-
-  const handlePlayerSearch = async (value) => {
-    if (!value || value.trim().length < 2) {
-      setPlayerOptions([]);
-      return;
-    }
-
-    try {
-      setSearchingPlayers(true);
-      const players = await tournamentPlayerService.searchPlayers(value, 10);
-      setPlayerOptions(
-        players.map((player) => ({
-          value: player.id,
-          label: player.fullName,
-          player: player,
-        }))
-      );
-    } catch (error) {
-      console.error("Error searching players:", error);
-    } finally {
-      setSearchingPlayers(false);
-    }
-  };
-
-  const handlePlayerSelect = (value, option) => {
-    const player = option.player;
-    if (player) {
-      form.setFieldsValue({
-        playerId: player.id,
-        displayName: player.fullName,
-        email: player.email || "",
-        phone: player.phone || "",
-        country: player.country || "",
-        city: player.city || "",
-        skillLevel: player.skillLevel || undefined,
-      });
-    }
-  };
 
   const handleSubmit = async () => {
     try {
@@ -159,26 +120,6 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
           status: "Confirmed", // Default status
         }}
       >
-        {/* Search existing player */}
-        {/* <Form.Item
-          label="Search Existing Player (Optional)"
-          tooltip="Search and select an existing player to auto-fill information"
-        >
-          <AutoComplete
-            onSearch={handlePlayerSearch}
-            onSelect={handlePlayerSelect}
-            loading={searchingPlayers}
-            options={playerOptions}
-            style={{ width: "100%" }}
-          >
-            <Input.Search size="large" placeholder="Search player..." />
-          </AutoComplete>
-        </Form.Item>
-
-        <Form.Item name="playerId" hidden>
-          <Input />
-        </Form.Item> */}
-
         <div
           style={{
             display: "grid",
@@ -291,11 +232,9 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
             label="Seed (Optional)"
             rules={PLAYER_VALIDATION.seed.rules}
           >
-            <Input
+            <InputNumber
               placeholder="Enter seed number"
-              type="number"
-              min="1"
-              style={{ height: "40px", borderRadius: "6px" }}
+              style={{ width: "100%", height: "40px", borderRadius: "6px" }}
             />
           </Form.Item>
 
