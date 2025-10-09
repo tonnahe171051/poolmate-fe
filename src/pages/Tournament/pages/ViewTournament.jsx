@@ -1,4 +1,4 @@
-﻿import React, { useState } from 'react';
+﻿import React, { useState, useEffect } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { Button, Tabs, Spin } from 'antd';
 import { LeftOutlined, ShareAltOutlined, CodeOutlined } from '@ant-design/icons';
@@ -14,6 +14,11 @@ const ViewTournament = () => {
   const navigate = useNavigate();
   const [activeTab, setActiveTab] = useState('overview');
   const [loading] = useState(false);
+
+  // Scroll to top when component mounts or id changes
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
 
   const tournamentData = {
     name: 'PERI OPEN 9-BALL POOL CHAMPIONSHIP 2023',
@@ -89,7 +94,7 @@ const ViewTournament = () => {
   };
 
   const handleBack = () => {
-    navigate('/builder');
+    navigate('/tournaments');
   };
 
   const handleShare = () => {

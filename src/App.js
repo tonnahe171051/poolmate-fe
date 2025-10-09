@@ -26,9 +26,10 @@ import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
-import ViewTournament from "./pages/Builder/pages/ViewTournament";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+import TournamentList from "./pages/Tournament/pages/TournamentList";
+import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 
 // Tạo QueryClient
 const queryClient = new QueryClient({
@@ -67,10 +68,12 @@ const AppContent = () => {
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
         {/* Tournament Routes */}
+        <Route path="/tournaments" element={<TournamentList />} />
+        <Route path="/tournaments/view/:id" element={<ViewTournament />} />
+        {/* Builder Routes */}
         <Route path="/builder" element={<TournamentBuilder />} />
         <Route path="/builder/create" element={<TournamentWizard />} />
         <Route path="/builder/edit/:id" element={<TournamentWizard />} />
-        <Route path="/builder/view/:id" element={<ViewTournament />} />
         {/* Post Route */}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
