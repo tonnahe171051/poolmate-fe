@@ -63,32 +63,27 @@ const tournamentService = {
     }
   },
 
-  // Get tournaments list (GET /api/Tournaments)
-  // getTournaments: async (params = {}) => {
-  //   try {
-  //     const queryParams = new URLSearchParams();
-  //     if (params.gameType) queryParams.append("gameType", params.gameType);
-  //     if (params.pageIndex) queryParams.append("pageIndex", params.pageIndex);
-  //     if (params.pageSize) queryParams.append("pageSize", params.pageSize);
-
-  //     const response = await axiosInstance.get(
-  //       `/Tournaments?${queryParams.toString()}`
-  //     );
-  //     return response.data;
-  //   } catch (error) {
-  //     console.error("Error fetching tournaments:", error);
-  //     throw error;
-  //   }
-  // },
-
-  getTournaments: async (gameType = null, pageIndex = 1, pageSize = 10) => {
+  getTournaments: async (
+    searchName = null,
+    status = null,
+    gameType = null,
+    pageIndex = 1,
+    pageSize = 10
+  ) => {
     try {
       const params = {
         pageIndex,
         pageSize,
       };
+      if (searchName) {
+        params.searchName = searchName;
+      }
       if (gameType) {
         params.gameType = gameType;
+      }
+
+      if (status) {
+        params.status = status;
       }
       const response = await axiosInstance.get("/Tournaments", { params });
       return response.data;
