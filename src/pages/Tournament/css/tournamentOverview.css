@@ -210,14 +210,14 @@
   margin-bottom: 20px;
 }
 
-.info-item {
+/* .info-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 12px;
   padding: 16px 0;
   border-bottom: 1px solid #f0f0f0;
-}
+} */
 
 .info-item:last-child {
   border-bottom: none;
