@@ -1,22 +1,113 @@
-import { Button, Form, Input, InputNumber, Modal, Select } from "antd";
-import { useState } from "react";
+import React, { useState, useEffect } from "react";
+import {
+  Modal,
+  Form,
+  Input,
+  Select,
+  Button,
+  AutoComplete,
+  InputNumber,
+} from "antd";
 import { toast } from "react-toastify";
 import { COUNTRIES } from "../../../constants/countries";
-import { tournamentPlayerService } from "../../../services";
 import { PLAYER_VALIDATION } from "../../../utils/validation";
+import { tournamentPlayerService } from "../../../services";
 
 const { Option } = Select;
 
-// Player Status Options
 const PLAYER_STATUS_OPTIONS = [
   { value: "Confirmed", label: "Confirmed", color: "#52c41a" },
   { value: "Unconfirmed", label: "Unconfirmed", color: "#fa8c16" },
 ];
 
-const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
+const AddPlayer = ({
+  visible,
+  onCancel,
+  onSubmit,
+  tournamentId,
+  editingPlayer = null, // New prop for edit mode
+  mode = "add", // "add" or "edit"
+}) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [searchingPlayers, setSearchingPlayers] = useState(false);
   const [playerOptions, setPlayerOptions] = useState([]);
+
+  const isEditMode = mode === "edit" && editingPlayer;
+
+  // Populate form when editing
+  useEffect(() => {
+    if (isEditMode && visible) {
+      form.setFieldsValue({
+        playerId: editingPlayer.playerId || null,
+        displayName: editingPlayer.name || "",
+        nickname: editingPlayer.nickname || "",
+        email: editingPlayer.email !== "N/A" ? editingPlayer.email : "",
+        phone: editingPlayer.phone !== "N/A" ? editingPlayer.phone : "",
+        country: editingPlayer.country !== "N/A" ? editingPlayer.country : "",
+        city: editingPlayer.city || "",
+        skillLevel:
+          editingPlayer.skillLevel !== "N/A"
+            ? editingPlayer.skillLevel
+            : undefined,
+        seed: editingPlayer.seed !== "N/A" ? editingPlayer.seed : undefined,
+        status: editingPlayer.status || "Confirmed",
+      });
+    } else if (!visible) {
+      form.resetFields();
+      setPlayerOptions([]);
+    }
+  }, [visible, isEditMode, editingPlayer, form]);
+
+  const handlePlayerSearch = async (value) => {
+    if (!value || value.trim().length < 2) {
+      setPlayerOptions([]);
+      return;
+    }
+
+    try {
+      setSearchingPlayers(true);
+      const players = await tournamentPlayerService.searchPlayers(value, 10);
+      setPlayerOptions(
+        players.map((player) => ({
+          value: player.id,
+          label: `${player.fullName} (ID: ${player.id})`,
+          player: player,
+        }))
+      );
+    } catch (error) {
+      console.error("Error searching players:", error);
+      const status = error.response?.status;
+      const message = error.response?.data?.message;
+
+      if (status === 401) {
+        toast.error("Session expired. Please login again.");
+      } else if (status === 403) {
+        toast.error("You don't have permission to search players.");
+      } else if (message) {
+        toast.error(message);
+      } else {
+        toast.error("Failed to search players");
+      }
+    } finally {
+      setSearchingPlayers(false);
+    }
+  };
+
+  const handlePlayerSelect = (value, option) => {
+    const player = option.player;
+    if (player) {
+      form.setFieldsValue({
+        playerId: player.id,
+        displayName: player.fullName,
+        email: player.email || "",
+        phone: player.phone || "",
+        country: player.country || "",
+        city: player.city || "",
+        skillLevel: player.skillLevel || undefined,
+      });
+    }
+  };
 
   const handleSubmit = async () => {
     try {
@@ -39,45 +130,77 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
         city: values.city?.trim() || null,
         skillLevel: values.skillLevel || null,
         seed: values.seed || null,
+        status: values.status,
       };
 
-      // Call API
-      const result = await tournamentPlayerService.addPlayer(
-        tournamentId,
-        playerData
+      let result;
+      if (isEditMode) {
+        // Update player
+        result = await tournamentPlayerService.updatePlayer(
+          tournamentId,
+          editingPlayer.id,
+          playerData
+        );
+        toast.success("Player updated successfully!");
+      } else {
+        // Add new player
+        result = await tournamentPlayerService.addPlayer(
+          tournamentId,
+          playerData
+        );
+        toast.success("Player added successfully!");
+      }
+
+      form.resetFields();
+      setPlayerOptions([]);
+      onSubmit(result);
+    } catch (error) {
+      console.error(
+        `Error ${isEditMode ? "updating" : "adding"} player:`,
+        error
       );
 
-      toast.success("Player added successfully!");
-      form.resetFields();
-      onSubmit(result); // Pass result to parent component
-    } catch (error) {
-      console.error("Error adding player:", error);
+      const status = error.response?.status;
+      const message = error.response?.data?.message;
 
-      // Handle specific error messages from backend
-      if (error.response?.status === 400) {
-        const errorMessage =
-          error.response?.data?.message || "Invalid player data";
-
-        // Handle specific validation errors
-        if (errorMessage.includes("phone")) {
+      if (status === 400) {
+        if (message?.toLowerCase().includes("phone")) {
           toast.error(
             "Invalid phone number. Must be 10-15 digits, optional leading '+'."
           );
-        } else if (errorMessage.includes("full")) {
+        } else if (message?.toLowerCase().includes("email")) {
+          toast.error("Invalid email address format.");
+        } else if (message?.toLowerCase().includes("full")) {
           toast.error("Tournament is full. Cannot add more players.");
-        } else if (errorMessage.includes("already in")) {
+        } else if (message?.toLowerCase().includes("already in")) {
           toast.error("This player is already in the tournament.");
+        } else if (message?.toLowerCase().includes("displayname")) {
+          toast.error("Player name is required and cannot be empty.");
         } else {
-          toast.error(errorMessage);
+          toast.error(message || "Invalid player data.");
         }
-      } else if (error.response?.status === 404) {
-        toast.error("Tournament not found.");
-      } else if (error.response?.status === 403) {
+      } else if (status === 401) {
+        toast.error("Session expired. Please login again.");
+      } else if (status === 403) {
         toast.error(
-          "You don't have permission to add players to this tournament."
+          `You don't have permission to ${
+            isEditMode ? "update" : "add"
+          } players in this tournament.`
         );
+      } else if (status === 404) {
+        if (isEditMode) {
+          toast.error("Tournament player not found.");
+        } else {
+          toast.error("Tournament not found.");
+        }
+      } else if (status === 500) {
+        toast.error("Server error. Please try again later.");
+      } else if (message) {
+        toast.error(message);
       } else {
-        toast.error("Failed to add player. Please try again.");
+        toast.error(
+          `Failed to ${isEditMode ? "update" : "add"} player. Please try again.`
+        );
       }
     } finally {
       setLoading(false);
@@ -100,7 +223,7 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
             color: "#35374b",
           }}
         >
-          Add New Player
+          {isEditMode ? "Edit Player" : "Add New Player"}
         </div>
       }
       open={visible}
@@ -117,9 +240,31 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
         initialValues={{
           skillLevel: undefined,
           seed: undefined,
-          status: "Confirmed", // Default status
+          status: "Confirmed",
         }}
       >
+        {/* Search existing player - Only show in Add mode */}
+        {!isEditMode && (
+          <Form.Item
+            label="Search Existing Player (Optional)"
+            tooltip="Search and select an existing player to auto-fill information"
+          >
+            <AutoComplete
+              onSearch={handlePlayerSearch}
+              onSelect={handlePlayerSelect}
+              loading={searchingPlayers}
+              options={playerOptions}
+              style={{ width: "100%" }}
+            >
+              <Input.Search size="large" placeholder="Search player..." />
+            </AutoComplete>
+          </Form.Item>
+        )}
+
+        <Form.Item name="playerId" hidden>
+          <Input />
+        </Form.Item>
+
         <div
           style={{
             display: "grid",
@@ -256,7 +401,6 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
           </Form.Item>
         </div>
 
-        {/* Status Field */}
         <Form.Item
           name="status"
           label="Player Status"
@@ -316,7 +460,7 @@ const AddPlayer = ({ visible, onCancel, onSubmit, tournamentId }) => {
               minWidth: "120px",
             }}
           >
-            Add Player
+            {isEditMode ? "Update Player" : "Add Player"}
           </Button>
         </div>
       </Form>
