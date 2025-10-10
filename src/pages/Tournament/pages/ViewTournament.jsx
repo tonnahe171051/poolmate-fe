@@ -147,7 +147,6 @@ const ViewTournament = () => {
           <TabPane tab='BRACKET/MATCHES' key='bracket' />
           <TabPane tab='LIVE SCORES' key='livescores' />
           <TabPane tab='PLAYERS' key='players' />
-          <TabPane tab='STATS' key='stats' />
         </Tabs>
       </div>
 
