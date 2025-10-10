@@ -13,6 +13,7 @@ const TournamentBuilder = () => {
   const handleEditTournament = (id) => {
     navigate(`/builder/edit/${id}`);
   };
+  
   const [tournaments] = useState([
     {
       key: 1,
@@ -127,11 +128,14 @@ const TournamentBuilder = () => {
             type="primary"
             size="small"
             icon={<EditOutlined />}
-            onClick={() => handleEditTournament(record.id)}
+            onClick={() => handleEditTournament(record.key)}
           >
             Edit
           </Button>
-          <Button size="small" icon={<EyeOutlined />}>
+          <Button 
+            size="small" 
+            icon={<EyeOutlined />}
+          >
             View
           </Button>
         </Space>

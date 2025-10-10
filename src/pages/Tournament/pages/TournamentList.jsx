@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   Card,
   Tag,
@@ -30,6 +31,7 @@ import {
 const { Option } = Select;
 
 const TournamentList = () => {
+  const navigate = useNavigate();
   const [tournaments, setTournaments] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -138,6 +140,10 @@ const TournamentList = () => {
     setSelectedGameType(null);
     setSelectedStatus(null);
     setCurrentPage(1);
+  };
+
+  const handleViewDetails = (tournamentId) => {
+    navigate(`/tournaments/view/${tournamentId}`);
   };
 
   const getTournamentImage = (tournament) => {
@@ -301,7 +307,11 @@ const TournamentList = () => {
                       <span className="race-to">
                         Race to {tournament.winnersRaceTo}
                       </span>
-                      <Button type="primary" size="small">
+                      <Button 
+                        type="primary" 
+                        size="small"
+                        onClick={() => handleViewDetails(tournament.id)}
+                      >
                         View Details
                       </Button>
                     </div>

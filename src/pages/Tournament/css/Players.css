@@ -1,0 +1,77 @@
+.players-tab {
+  padding: 24px;
+  background-color: #ffffff; 
+  border-radius: 8px;
+}
+
+.players-tab__title {
+  font-size: 24px;
+  font-weight: 600;
+  margin-bottom: 24px;
+  color: #1f2937;
+}
+
+.players-table .ant-table {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+
+.players-table .ant-table-thead > tr > th {
+  background-color: #ffffff; 
+  color: #343a40; 
+  font-weight: 600;
+  text-transform: uppercase;
+  border-bottom: 2px solid #f97316; 
+  padding: 12px 16px;
+}
+
+
+.players-table .ant-table-tbody > tr > td {
+  border-bottom: 1px solid #f1f5f9; 
+  color: #475569; 
+  padding: 14px 16px;
+  background-color: #ffffff;
+}
+
+
+.players-table .ant-table-tbody > tr:nth-child(even) > td {
+  background-color: #f8fafc; 
+}
+
+
+.players-table .ant-table-tbody > tr.ant-table-row:hover > td {
+  background-color: #fff7ed; 
+}
+
+
+.player-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.country-flag {
+  width: 20px;
+  height: auto;
+  border-radius: 2px;
+  box-shadow: 0 0 2px rgba(0, 0, 0, 0.5);
+}
+
+.players-table .ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+  border: none;
+  padding: 3px 10px;
+}
+
+.players-table .ant-tag-blue {
+  background-color: #f97316; 
+  color: #ffffff;
+}
+
+.players-table .ant-tag-default {
+  background-color: #e2e8f0; 
+  color: #64748b; 
+}
