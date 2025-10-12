@@ -1,6 +1,7 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Button, Row, Col, Checkbox, Input, Select, Modal, message, InputNumber, Tabs } from "antd";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
+import { tableService } from "../../../services";
 import "../stepWizard.css";
 
 const { Option } = Select;
@@ -13,6 +14,7 @@ const Step3General = ({
   onClear,
   isFirstStep,
   isLastStep,
+  tournamentId,
 }) => {
   const [tables, setTables] = useState(data.tables || []);
   const [selectedTables, setSelectedTables] = useState([]);
@@ -23,6 +25,7 @@ const Step3General = ({
   const [addTableMode, setAddTableMode] = useState("single"); // "single" or "multiple"
   const [validationErrors, setValidationErrors] = useState({});
   const [multipleValidationErrors, setMultipleValidationErrors] = useState({});
+  const [loading, setLoading] = useState(false);
   const [manufactureOptions, setManufactureOptions] = useState([
     { value: "diamond", label: "Diamond" },
     { value: "brunswick", label: "Brunswick" },
@@ -46,6 +49,68 @@ const Step3General = ({
     size: "",
     make: ""
   });
+
+  // Load tables from backend when tournament exists
+  useEffect(() => {
+    const fetchTables = async () => {
+      // Only fetch if tournamentId exists (edit mode)
+      if (!tournamentId) {
+        // Creating new tournament - start with empty tables
+        setTables([]);
+        return;
+      }
+      
+      try {
+        setLoading(true);
+        const response = await tableService.getTables(tournamentId);
+        // response is already data (not response.data) from service
+        const tablesData = response || [];
+        const mappedTables = tablesData.map(table => ({
+          id: table.id,
+          label: table.label,
+          size: table.sizeFoot?.toString() || "",
+          make: table.manufacturer || "",
+          streamingTable: !!table.liveStreamUrl,
+          streamingUrl: table.liveStreamUrl || "",
+          featuredTable: false, // Not in backend model yet
+          status: mapBackendStatus(table.status)
+        }));
+        setTables(mappedTables);
+      } catch (error) {
+        console.error("Error loading tables:", error);
+        // Only show error if it's not a 404 (no tables found)
+        if (error.response?.status !== 404) {
+          message.error("Failed to load tables");
+        }
+        // Set empty tables on error
+        setTables([]);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchTables();
+  }, [tournamentId]);
+
+  // Map backend status (0=Open, 1=InUse, 2=Closed) to frontend
+  const mapBackendStatus = (status) => {
+    const statusMap = {
+      0: "OPEN",
+      1: "IN_USE",
+      2: "CLOSE"
+    };
+    return statusMap[status] || "OPEN";
+  };
+
+  // Map frontend status to backend (OPEN=0, IN_USE=1, CLOSE=2)
+  const mapFrontendStatus = (status) => {
+    const statusMap = {
+      "OPEN": 0,
+      "IN_USE": 1,
+      "CLOSE": 2
+    };
+    return statusMap[status] || 0;
+  };
 
   const sizeOptions = [
     { value: "6.5", label: "6.5 foot" },
@@ -104,7 +169,7 @@ const Step3General = ({
     setSelectedTables(checked ? tables.map(table => table.id) : []);
   };
 
-  const handleAddTable = () => {
+  const handleAddTable = async () => {
     const errors = {};
     
     if (!newTable.label.trim()) {
@@ -123,34 +188,85 @@ const Step3General = ({
       return;
     }
 
-    const table = {
-      id: Date.now(),
-      ...newTable,
-      label: newTable.label.trim()
-    };
+    if (!tournamentId) {
+      // If no tournamentId, just add to local state (creating tournament)
+      const table = {
+        id: Date.now(),
+        ...newTable,
+        label: newTable.label.trim()
+      };
+      setTables(prev => [...prev, table]);
+      setNewTable({
+        label: "",
+        size: "",
+        make: "",
+        streamingTable: false,
+        streamingUrl: "",
+        featuredTable: false,
+        status: "OPEN"
+      });
+      setValidationErrors({});
+      setIsAddModalVisible(false);
+      message.success("Table added successfully");
+      return;
+    }
 
-    setTables(prev => [...prev, table]);
-    setNewTable({
-      label: "",
-      size: "",
-      make: "",
-      streamingTable: false,
-      streamingUrl: "",
-      featuredTable: false,
-      status: "OPEN"
-    });
-    setValidationErrors({});
-    setIsAddModalVisible(false);
-    message.success("Table added successfully");
+    // Call backend API if tournament exists
+    try {
+      setLoading(true);
+      const tableData = {
+        label: newTable.label.trim(),
+        manufacturer: newTable.make,
+        sizeFoot: parseFloat(newTable.size),
+        liveStreamUrl: newTable.streamingUrl || null,
+        status: mapFrontendStatus(newTable.status)
+      };
+
+      const response = await tableService.addSingleTable(tournamentId, tableData);
+      
+      // response is already the table object (not response.data) from service
+      const table = {
+        id: response.id || Date.now(),
+        label: response.label || newTable.label.trim(),
+        size: response.sizeFoot?.toString() || newTable.size,
+        make: response.manufacturer || newTable.make,
+        streamingTable: !!response.liveStreamUrl || newTable.streamingTable,
+        streamingUrl: response.liveStreamUrl || newTable.streamingUrl,
+        featuredTable: false,
+        status: response.status !== undefined ? mapBackendStatus(response.status) : newTable.status
+      };
+      
+      setTables(prev => [...prev, table]);
+      setNewTable({
+        label: "",
+        size: "",
+        make: "",
+        streamingTable: false,
+        streamingUrl: "",
+        featuredTable: false,
+        status: "OPEN"
+      });
+      setValidationErrors({});
+      setIsAddModalVisible(false);
+      message.success("Table added successfully");
+    } catch (error) {
+      console.error("Error adding table:", error);
+      message.error(error.response?.data?.message || "Failed to add table");
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const handleCreateMultipleTables = () => {
+  const handleCreateMultipleTables = async () => {
     const { startNumber, endNumber, size, make } = multipleTableData;
     const errors = {};
     
+    // Validate numbers
     if (!startNumber || !endNumber) {
       errors.numbers = "Please enter start and end numbers";
-    } else if (startNumber > endNumber) {
+    } else if (startNumber < 1 || endNumber < 1) {
+      errors.numbers = "Numbers must be greater than 0";
+    } else if (endNumber < startNumber) {
       errors.numbers = "End Number must be greater than or equal to Start Number";
     }
     
@@ -164,6 +280,7 @@ const Step3General = ({
     setMultipleValidationErrors(errors);
 
     if (Object.keys(errors).length > 0) {
+      message.error("Please fix validation errors before creating tables");
       return;
     }
 
@@ -180,30 +297,101 @@ const Step3General = ({
       newTableNumbers.push(i);
     }
 
-    const newTables = [];
-    newTableNumbers.forEach((num, index) => {
-      const table = {
-        id: Date.now() + index, // Ensure unique IDs
-        label: `Table ${num}`,
-        size: size,
-        make: make,
-        streamingTable: false,
-        featuredTable: false,
-        status: "OPEN"
-      };
-      newTables.push(table);
-    });
+    if (!tournamentId) {
+      // If no tournamentId, just add to local state (creating tournament)
+      const newTables = [];
+      newTableNumbers.forEach((num, index) => {
+        const table = {
+          id: Date.now() + index,
+          label: `Table ${num}`,
+          size: size,
+          make: make,
+          streamingTable: false,
+          featuredTable: false,
+          status: "OPEN"
+        };
+        newTables.push(table);
+      });
 
-    setTables(prev => [...prev, ...newTables]);
-    setMultipleTableData({
-      startNumber: 1,
-      endNumber: 1,
-      size: "",
-      make: ""
-    });
-    setMultipleValidationErrors({});
-    setIsAddModalVisible(false);
-    message.success(`${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`);
+      setTables(prev => [...prev, ...newTables]);
+      setMultipleTableData({
+        startNumber: 1,
+        endNumber: 1,
+        size: "",
+        make: ""
+      });
+      setMultipleValidationErrors({});
+      setIsAddModalVisible(false);
+      message.success(`${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`);
+      return;
+    }
+
+    // Call backend API if tournament exists
+    try {
+      setLoading(true);
+      const bulkData = {
+        startNumber,
+        endNumber,
+        manufacturer: make,
+        sizeFoot: parseFloat(size),
+        status: 0 // Open by default
+      };
+
+      const response = await tableService.addMultipleTables(tournamentId, bulkData);
+      
+      // Backend returns object with {addedCount, tables, message}
+      // Extract the tables array from response
+      let tablesData = [];
+      if (Array.isArray(response)) {
+        tablesData = response;
+      } else if (response && Array.isArray(response.tables)) {
+        tablesData = response.tables;
+      } else if (response && typeof response === 'object') {
+        const arrayProp = Object.values(response).find(val => Array.isArray(val));
+        if (arrayProp) {
+          tablesData = arrayProp;
+        }
+      }
+      
+      if (tablesData.length === 0) {
+        message.warning("Tables may have been created. Please refresh to see them.");
+        setIsAddModalVisible(false);
+        setLoading(false);
+        return;
+      }
+      
+      const newTables = tablesData.map(table => ({
+        id: table.id || Date.now() + Math.random(),
+        label: table.label,
+        size: table.sizeFoot?.toString() || size,
+        make: table.manufacturer || make,
+        streamingTable: !!table.liveStreamUrl,
+        streamingUrl: table.liveStreamUrl || "",
+        featuredTable: false,
+        status: table.status !== undefined ? mapBackendStatus(table.status) : "OPEN"
+      }));
+
+      setTables(prev => [...prev, ...newTables]);
+      setMultipleTableData({
+        startNumber: 1,
+        endNumber: 1,
+        size: "",
+        make: ""
+      });
+      setMultipleValidationErrors({});
+      setIsAddModalVisible(false);
+      
+      // Use backend message if available, otherwise use custom message
+      const successMessage = response?.message || 
+        `${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`;
+      message.success(successMessage);
+    } catch (error) {
+      console.error("Error creating tables:", error);
+      console.error("Error details:", error.response?.data);
+      
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleEditTable = (table) => {
@@ -212,44 +400,176 @@ const Step3General = ({
     setIsAddModalVisible(true);
   };
 
-  const handleUpdateTable = () => {
+  const handleUpdateTable = async () => {
     if (!newTable.label.trim()) {
       message.error("Please enter table label");
       return;
     }
 
-    setTables(prev => prev.map(table => 
-      table.id === editingTable.id ? { ...newTable } : table
-    ));
-    setNewTable({
-      label: "",
-      size: "",
-      make: "",
-      streamingTable: false,
-      streamingUrl: "",
-      featuredTable: false,
-      status: "OPEN"
+    if (!tournamentId) {
+      setTables(prev => prev.map(table => 
+        table.id === editingTable.id ? { ...newTable } : table
+      ));
+      setNewTable({
+        label: "",
+        size: "",
+        make: "",
+        streamingTable: false,
+        streamingUrl: "",
+        featuredTable: false,
+        status: "OPEN"
+      });
+      setEditingTable(null);
+      setIsAddModalVisible(false);
+      message.success("Table updated successfully");
+      return;
+    }
+
+    // Call backend API if tournament exists
+    try {
+      setLoading(true);
+      const tableData = {
+        label: newTable.label.trim(),
+        model: newTable.make?.trim() || null,
+        sizeFoot: parseFloat(newTable.size),
+        liveStreamUrl: newTable.streamingUrl?.trim() || null
+      };
+      
+      await tableService.updateTable(tournamentId, editingTable.id, tableData);
+    
+      const updatedTable = {
+        id: editingTable.id,
+        label: newTable.label,
+        size: newTable.size,
+        make: newTable.make,
+        streamingTable: newTable.streamingTable,
+        streamingUrl: newTable.streamingUrl,
+        featuredTable: newTable.featuredTable,
+        status: newTable.status
+      };
+      
+      setTables(prev => prev.map(table => 
+        table.id === editingTable.id ? updatedTable : table
+      ));
+      setNewTable({
+        label: "",
+        size: "",
+        make: "",
+        streamingTable: false,
+        streamingUrl: "",
+        featuredTable: false,
+        status: "OPEN"
+      });
+      setEditingTable(null);
+      setIsAddModalVisible(false);
+      message.success("Table updated successfully");
+    } catch (error) {
+      console.error("Error updating table:", error);
+      console.error("Error response:", error.response?.data);
+      
+      setIsAddModalVisible(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleDeleteTable = async (table) => {
+    const tableLabel = table.label || `Table ${table.id}`;
+    
+    Modal.confirm({
+      title: `Are you sure you want to remove ${tableLabel} from this tournament?`,
+      icon: null,
+      okText: 'OK',
+      cancelText: 'Cancel',
+      okButtonProps: { 
+        style: { 
+          backgroundColor: '#E5B300', 
+          borderColor: '#E5B300',
+          color: '#000'
+        }
+      },
+      cancelButtonProps: {
+        style: {
+          borderColor: '#d9d9d9'
+        }
+      },
+      onOk: async () => {
+        if (!tournamentId) {
+          // If no tournamentId, just delete from local state
+          setTables(prev => prev.filter(t => t.id !== table.id));
+          setSelectedTables(prev => prev.filter(id => id !== table.id));
+          message.success("Table deleted successfully");
+          return;
+        }
+
+        // Call backend API if tournament exists
+        try {
+          setLoading(true);
+          await tableService.deleteTables(tournamentId, [table.id]);
+          setTables(prev => prev.filter(t => t.id !== table.id));
+          setSelectedTables(prev => prev.filter(id => id !== table.id));
+          message.success("Table deleted successfully");
+        } catch (error) {
+          console.error("Error deleting table:", error);
+          message.error(error.response?.data?.message || "Failed to delete table");
+        } finally {
+          setLoading(false);
+        }
+      }
     });
-    setEditingTable(null);
-    setIsAddModalVisible(false);
-    message.success("Table updated successfully");
   };
 
-  const handleDeleteTable = (tableId) => {
-    setTables(prev => prev.filter(table => table.id !== tableId));
-    setSelectedTables(prev => prev.filter(id => id !== tableId));
-    message.success("Table deleted successfully");
-  };
-
-  const handleRemoveSelected = () => {
+  const handleRemoveSelected = async () => {
     if (selectedTables.length === 0) {
       message.warning("Please select tables to remove");
       return;
     }
 
-    setTables(prev => prev.filter(table => !selectedTables.includes(table.id)));
-    setSelectedTables([]);
-    message.success(`${selectedTables.length} table(s) removed successfully`);
+    const tableCount = selectedTables.length;
+    
+    Modal.confirm({
+      title: `Are you sure you want to remove ${tableCount} table${tableCount > 1 ? 's' : ''} from this tournament?`,
+      content: 'Note: This action cannot be undone.',
+      icon: null,
+      okText: 'OK',
+      cancelText: 'Cancel',
+      okButtonProps: { 
+        style: { 
+          backgroundColor: '#E5B300', 
+          borderColor: '#E5B300',
+          color: '#000'
+        }
+      },
+      cancelButtonProps: {
+        style: {
+          borderColor: '#d9d9d9'
+        }
+      },
+      onOk: async () => {
+        if (!tournamentId) {
+          // If no tournamentId, just delete from local state
+          setTables(prev => prev.filter(table => !selectedTables.includes(table.id)));
+          setSelectedTables([]);
+          message.success(`${tableCount} table(s) removed successfully`);
+          return;
+        }
+
+        // Call backend API if tournament exists
+        try {
+          setLoading(true);
+          await tableService.deleteTables(tournamentId, selectedTables);
+          setTables(prev => prev.filter(table => !selectedTables.includes(table.id)));
+          const count = selectedTables.length;
+          setSelectedTables([]);
+          message.success(`${count} table(s) removed successfully`);
+        } catch (error) {
+          console.error("Error deleting tables:", error);
+          message.error(error.response?.data?.message || "Failed to delete tables");
+        } finally {
+          setLoading(false);
+        }
+      }
+    });
   };
 
   const handleNext = () => {
@@ -286,13 +606,15 @@ const Step3General = ({
                 setIsAddModalVisible(true);
               }}
               className="step-form__next-btn"
+              loading={loading}
             >
               Add Table
             </Button>
             <Button
               danger
               onClick={handleRemoveSelected}
-              disabled={selectedTables.length === 0}
+              disabled={selectedTables.length === 0 || loading}
+              loading={loading}
             >
               Remove
             </Button>
@@ -391,7 +713,7 @@ const Step3General = ({
                       </button>
                       <button
                         className="action-btn delete-btn"
-                        onClick={() => handleDeleteTable(table.id)}
+                        onClick={() => handleDeleteTable(table)}
                         title="Delete table"
                       >
                         <DeleteOutlined />
@@ -475,6 +797,7 @@ const Step3General = ({
               ? "Add Table" 
               : "Create Tables"
         }
+        confirmLoading={loading}
         className="step-form__modal"
         width={600}
       >
@@ -722,7 +1045,6 @@ const Step3General = ({
                     <Col span={12}>
                       <label className="form-field__label">Start Number *</label>
                       <InputNumber
-                        min={1}
                         max={999}
                         value={multipleTableData.startNumber}
                         onChange={(value) => setMultipleTableData(prev => ({ ...prev, startNumber: value }))}
@@ -739,7 +1061,6 @@ const Step3General = ({
                     <Col span={12}>
                       <label className="form-field__label">End Number *</label>
                       <InputNumber
-                        min={multipleTableData.startNumber || 1}
                         max={999}
                         value={multipleTableData.endNumber}
                         onChange={(value) => setMultipleTableData(prev => ({ ...prev, endNumber: value }))}
