@@ -205,8 +205,11 @@ export const createTournamentFields = ({
     label: "Rules",
     type: "select",
     placeholder: "Select rules",
+    defaultValue: "wpa", // Set WPA as default
     options: TOURNAMENT_OPTIONS.rules,
     span: 12,
+    tooltip:
+      "WPA: World Pool-Billiard Association | WNT: World Nineball Tour | Custom: Define your own rules",
   },
   {
     name: "breakFormat",
@@ -217,6 +220,8 @@ export const createTournamentFields = ({
     defaultValue: "WinnerBreak",
     options: TOURNAMENT_OPTIONS.breakFormats,
     span: 12,
+    tooltip:
+      "Winner Break: Winner of previous game breaks | Alternate Break: Players alternate breaking",
   },
 
   // Financial fields

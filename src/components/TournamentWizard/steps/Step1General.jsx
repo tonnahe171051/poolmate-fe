@@ -59,15 +59,17 @@ const Step1General = (props) => {
   );
 
   const handleNext = async (stepFormData) => {
-    const dataWithVenueId = {
+    // Ensure rules has a default value if not selected
+    const dataWithDefaults = {
       ...stepFormData,
       venueId: selectedVenueId,
+      rules: stepFormData.rules || "wpa", // Default to WPA if not set
     };
 
-    await calculatePreview(dataWithVenueId);
+    await calculatePreview(dataWithDefaults);
 
     if (props.onNext) {
-      props.onNext(dataWithVenueId);
+      props.onNext(dataWithDefaults);
     }
   };
 
