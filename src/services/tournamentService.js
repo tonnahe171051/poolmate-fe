@@ -38,6 +38,39 @@ const tournamentService = {
     }
   },
 
+  // Get my tournaments (GET /api/Tournaments/my-tournaments)
+  getMyTournaments: async (
+    searchName = null,
+    status = null,
+    pageIndex = 1,
+    pageSize = 10
+  ) => {
+    try {
+      const params = { pageIndex, pageSize };
+      if (searchName) params.searchName = searchName;
+      if (status) params.status = status;
+
+      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
+        params,
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching my tournaments:", error);
+      throw error;
+    }
+  },
+
+  // Delete tournament (DELETE /api/Tournaments/{id})
+  deleteTournament: async (id) => {
+    try {
+      const response = await axiosInstance.delete(`/Tournaments/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting tournament:", error);
+      throw error;
+    }
+  },
+
   // Preview payout (POST /api/Tournaments/payout/preview)
   previewPayout: async (payoutData) => {
     try {
@@ -63,6 +96,7 @@ const tournamentService = {
     }
   },
 
+  // Get public tournaments (GET /api/Tournaments)
   getTournaments: async (
     searchName = null,
     status = null,
@@ -71,20 +105,11 @@ const tournamentService = {
     pageSize = 10
   ) => {
     try {
-      const params = {
-        pageIndex,
-        pageSize,
-      };
-      if (searchName) {
-        params.searchName = searchName;
-      }
-      if (gameType) {
-        params.gameType = gameType;
-      }
+      const params = { pageIndex, pageSize };
+      if (searchName) params.searchName = searchName;
+      if (gameType) params.gameType = gameType;
+      if (status) params.status = status;
 
-      if (status) {
-        params.status = status;
-      }
       const response = await axiosInstance.get("/Tournaments", { params });
       return response.data;
     } catch (error) {

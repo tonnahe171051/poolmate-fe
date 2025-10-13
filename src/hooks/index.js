@@ -5,3 +5,4 @@ export {
   usePayoutTemplates,
   useVenueSearch,
 } from "./queries/useTournamentQueries";
+export { useTournamentList } from "./useTournamentList";
