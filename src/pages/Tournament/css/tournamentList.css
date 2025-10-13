@@ -258,6 +258,10 @@
   border-top: 1px solid #e5e7eb;
 }
 
+.pagination-nav-btn {
+  margin: 0 8px;
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .tournament-search-input {
