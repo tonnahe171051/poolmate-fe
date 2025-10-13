@@ -78,10 +78,6 @@
   border-top: 1px solid #e8e8e8;
 }
 
-.finish-button {
-  background-color: #f39c12;
-  border-color: #f39c12;
-}
 
 .finish-button:hover {
   background-color: #e68a00;
