@@ -8,6 +8,7 @@ import {
   UserAddOutlined,
   UsergroupAddOutlined,
   WarningOutlined,
+  SearchOutlined,
 } from "@ant-design/icons";
 import {
   Button,
@@ -26,6 +27,7 @@ import AddMultiplePlayers from "../modals/AddMultiplePlayers";
 import AddPlayer from "../modals/AddPlayer";
 import LinkPlayerModal from "../modals/LinkPlayerModal";
 import "../stepWizard.css";
+import FargoRatingModal from "../modals/FargoRatingModal";
 
 const Step2AddPlayer = ({
   data,
@@ -49,7 +51,23 @@ const Step2AddPlayer = ({
   const [loading, setLoading] = useState(false);
   const [unlinkingPlayers, setUnlinkingPlayers] = useState({});
   const [deletingPlayers, setDeletingPlayers] = useState({});
+  const [showFargoModal, setShowFargoModal] = useState(false);
+  const handleFargoApply = async (result) => {
+    console.log("Fargo ratings applied:", result);
 
+    // Refresh player list after applying Fargo ratings
+    if (tournamentId) {
+      try {
+        await loadTournamentPlayers();
+        toast.success(
+          `Successfully applied Fargo ratings to ${result.updatedCount} player(s)!`
+        );
+      } catch (error) {
+        console.error("Error refreshing players:", error);
+        toast.error("Failed to refresh player list. Please refresh the page.");
+      }
+    }
+  };
   // Load tournament players on mount
   useEffect(() => {
     if (tournamentId) {
@@ -531,6 +549,13 @@ const Step2AddPlayer = ({
               Add Player <DownOutlined />
             </Button>
           </Dropdown>
+          <Button
+            icon={<SearchOutlined />}
+            onClick={() => setShowFargoModal(true)}
+            disabled={players.length === 0}
+          >
+            Get Fargo Rating
+          </Button>
         </div>
 
         <div style={{ display: "flex", alignItems: "center", gap: "16px" }}>
@@ -662,6 +687,13 @@ const Step2AddPlayer = ({
         onCancel={() => setIsLinkPlayerModalVisible(false)}
         onSuccess={handleLinkPlayerSuccess}
         tournamentId={tournamentId}
+        players={players}
+      />
+      {/* Fargo Rating Modal */}
+      <FargoRatingModal
+        visible={showFargoModal}
+        onCancel={() => setShowFargoModal(false)}
+        onApply={handleFargoApply}
         players={players}
       />
     </div>
