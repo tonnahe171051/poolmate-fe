@@ -14,7 +14,13 @@ import fargoService from "../../../services/fargoService";
 
 const { Text } = Typography;
 
-const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
+const FargoRatingModal = ({
+  visible,
+  onCancel,
+  onApply,
+  players,
+  tournamentId,
+}) => {
   const [searchResults, setSearchResults] = useState([]);
   const [isSearching, setIsSearching] = useState(false);
   const [isApplying, setIsApplying] = useState(false);
@@ -38,7 +44,7 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
         tournamentPlayerId: result.tournamentPlayerId,
         originalName: result.originalName,
         fargoName: result.fargoResult?.fullName || "N/A",
-        fargoId: result.fargoResult?.fargoId || result.fargoResult?.id || "N/A",
+        fargoId: result.fargoResult?.fargoId || "N/A",
         rating: result.fargoResult?.rating || null,
         isFound: result.isFound,
         apply: result.isFound,
@@ -71,6 +77,14 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
       return;
     }
 
+    if (!tournamentId) {
+      Modal.error({
+        title: "Error",
+        content: "Tournament ID is missing. Cannot apply ratings.",
+      });
+      return;
+    }
+
     setIsApplying(true);
     try {
       const applyRequests = searchResults
@@ -81,11 +95,14 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
           apply: true,
         }));
 
-      const result = await fargoService.applyFargoRatings(applyRequests);
+      const result = await fargoService.applyFargoRatings(
+        tournamentId,
+        applyRequests
+      );
 
       Modal.success({
         title: "Success",
-        content: `Successfully applied Fargo ratings to ${result.updatedCount} player(s).`,
+        content: `Successfully applied Fargo ratings to ${result.updatedCount} player(s). All seeds have been recalculated.`,
       });
 
       if (onApply) {

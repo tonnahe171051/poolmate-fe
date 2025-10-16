@@ -22,12 +22,12 @@ const fargoService = {
   },
 
   // Apply selected Fargo ratings to tournament players
-  applyFargoRatings: async (applyRequests) => {
+  applyFargoRatings: async (tournamentId, applyRequests) => {
     try {
-      const response = await axiosInstance.post(
-        "/FargoRating/apply",
-        applyRequests
-      );
+      const response = await axiosInstance.post("/FargoRating/apply", {
+        tournamentId: tournamentId,
+        requests: applyRequests,
+      });
       return response.data;
     } catch (error) {
       console.error("Error applying Fargo ratings:", error);

@@ -350,7 +350,7 @@ const Step2AddPlayer = ({
       width: 150,
       render: (text, record) => (
         <Space>
-          <span style={{ color: "#1890ff", cursor: "pointer" }}>{text}</span>
+          <span>{text}</span>
           {!record.playerId && (
             <Tag color="orange" style={{ fontSize: "10px" }}>
               Unlinked
@@ -695,6 +695,7 @@ const Step2AddPlayer = ({
         onCancel={() => setShowFargoModal(false)}
         onApply={handleFargoApply}
         players={players}
+        tournamentId={tournamentId}
       />
     </div>
   );
