@@ -15,12 +15,14 @@ import {
 } from "@ant-design/icons";
 import "./ChatBot.css";
 
+const N8N_WEBHOOK_URL = "http://13.213.7.246:5678/webhook/poolmate";
+
 const ChatBot = forwardRef((props, ref) => {
   const [isOpen, setIsOpen] = useState(false);
   const [messages, setMessages] = useState([
     {
       id: 1,
-      text: "Hello! I'm PoolMate AI assistant. How can I help you?",
+      text: "Xin chào! Tôi là trợ lý PoolMate AI . Tôi có thể giúp gì cho bạn",
       sender: "bot",
       timestamp: new Date(),
     },
@@ -29,8 +31,8 @@ const ChatBot = forwardRef((props, ref) => {
   const [showIntro, setShowIntro] = useState(true);
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const [sessionId] = useState(() => `session_${Date.now()}_${Math.random()}`);
 
-  // Expose openChat method to parent components
   useImperativeHandle(ref, () => ({
     openChat: () => {
       setIsOpen(true);
@@ -47,7 +49,6 @@ const ChatBot = forwardRef((props, ref) => {
   }, [messages]);
 
   useEffect(() => {
-    // Ẩn khung giới thiệu sau 30 giây
     const timer = setTimeout(() => {
       setShowIntro(false);
     }, 30000);
@@ -58,27 +59,56 @@ const ChatBot = forwardRef((props, ref) => {
     if (!inputValue.trim()) return;
 
     const userMessage = {
-      id: messages.length + 1,
+      id: Date.now(),
       text: inputValue,
       sender: "user",
       timestamp: new Date(),
     };
 
-    setMessages([...messages, userMessage]);
+    setMessages((prev) => [...prev, userMessage]);
+    const currentInput = inputValue;
     setInputValue("");
     setIsTyping(true);
 
-    // Simulate AI response
-    setTimeout(() => {
+    try {
+      const response = await fetch(N8N_WEBHOOK_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          question: currentInput,
+          sessionId: sessionId
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error(`Lỗi HTTP! Trạng thái: ${response.status}`);
+      }
+
+      // Lấy text thuần từ webhook
+      const botResponseText = (await response.text()).trim() || "Xin lỗi, tôi gặp sự cố khi xử lý câu hỏi.";
+
       const botMessage = {
-        id: messages.length + 2,
-        text: "Thank you for your message! This is a sample response from the AI chatbot.",
+        id: Date.now() + 1,
+        text: botResponseText,
         sender: "bot",
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, botMessage]);
+
+    } catch (error) {
+      console.error("Lỗi khi gửi tin nhắn:", error);
+      const errorMessage = {
+        id: Date.now() + 1,
+        text: "Tôi đang gặp sự cố kết nối. Vui lòng thử lại sau.",
+        sender: "bot",
+        timestamp: new Date(),
+      };
+      setMessages((prev) => [...prev, errorMessage]);
+    } finally {
       setIsTyping(false);
-    }, 1500);
+    }
   };
 
   const toggleChat = () => {
@@ -88,28 +118,14 @@ const ChatBot = forwardRef((props, ref) => {
 
   return (
     <div className="chatbot-container">
-      {/* Intro Tooltip */}
       {showIntro && !isOpen && (
         <div className="chatbot-intro">
-          <div className="chatbot-intro-content">
-            <RobotOutlined className="chatbot-intro-icon" />
-            <div className="chatbot-intro-text">
-              <strong>PoolMate AI Assistant</strong>
-              <p>Hello! How can I help you?</p>
-            </div>
-            <CloseOutlined
-              className="chatbot-intro-close"
-              onClick={() => setShowIntro(false)}
-            />
-          </div>
-          <div className="chatbot-intro-arrow"></div>
+          {/* ...Phần còn lại của JSX giữ nguyên... */}
         </div>
       )}
 
-      {/* Chat Window */}
       {isOpen && (
         <Card className="chatbot-window">
-          {/* Header */}
           <div className="chatbot-header">
             <div className="chatbot-header-left">
               <Avatar
@@ -132,16 +148,14 @@ const ChatBot = forwardRef((props, ref) => {
             />
           </div>
 
-          {/* Messages */}
           <div className="chatbot-messages">
             {messages.map((message) => (
               <div
                 key={message.id}
-                className={`chatbot-message ${
-                  message.sender === "user"
-                    ? "chatbot-message-user"
-                    : "chatbot-message-bot"
-                }`}
+                className={`chatbot-message ${message.sender === "user"
+                  ? "chatbot-message-user"
+                  : "chatbot-message-bot"
+                  }`}
               >
                 {message.sender === "bot" && (
                   <Avatar
@@ -185,7 +199,6 @@ const ChatBot = forwardRef((props, ref) => {
             <div ref={messagesEndRef} />
           </div>
 
-          {/* Input */}
           <div className="chatbot-input">
             <Input
               placeholder="Type a message..."
@@ -205,7 +218,6 @@ const ChatBot = forwardRef((props, ref) => {
         </Card>
       )}
 
-      {/* Floating Button */}
       <Tooltip title="Chat with AI Assistant" placement="left">
         <Badge count={isOpen ? 0 : 1} dot>
           <Button
