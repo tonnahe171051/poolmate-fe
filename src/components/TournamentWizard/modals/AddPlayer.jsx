@@ -1,45 +1,235 @@
-import React, { useState } from "react";
-import { Modal, Form, Input, Select, Button, message } from "antd";
+import React, { useState, useEffect } from "react";
+import {
+  Modal,
+  Form,
+  Input,
+  Select,
+  Button,
+  AutoComplete,
+  InputNumber,
+} from "antd";
+import { toast } from "react-toastify";
+import { COUNTRIES } from "../../../constants/countries";
+import { PLAYER_VALIDATION } from "../../../utils/validation";
+import { tournamentPlayerService } from "../../../services";
 
 const { Option } = Select;
 
-const AddPlayer = ({ visible, onCancel, onSubmit }) => {
+const PLAYER_STATUS_OPTIONS = [
+  { value: "Confirmed", label: "Confirmed", color: "#52c41a" },
+  { value: "Unconfirmed", label: "Unconfirmed", color: "#fa8c16" },
+];
+
+const AddPlayer = ({
+  visible,
+  onCancel,
+  onSubmit,
+  tournamentId,
+  editingPlayer = null, // New prop for edit mode
+  mode = "add", // "add" or "edit"
+}) => {
   const [form] = Form.useForm();
   const [loading, setLoading] = useState(false);
+  const [searchingPlayers, setSearchingPlayers] = useState(false);
+  const [playerOptions, setPlayerOptions] = useState([]);
+
+  const isEditMode = mode === "edit" && editingPlayer;
+
+  // Populate form when editing
+  useEffect(() => {
+    if (isEditMode && visible) {
+      form.setFieldsValue({
+        playerId: editingPlayer.playerId || null,
+        displayName: editingPlayer.name || "",
+        nickname: editingPlayer.nickname || "",
+        email: editingPlayer.email !== "N/A" ? editingPlayer.email : "",
+        phone: editingPlayer.phone !== "N/A" ? editingPlayer.phone : "",
+        country: editingPlayer.country !== "N/A" ? editingPlayer.country : "",
+        city: editingPlayer.city || "",
+        skillLevel:
+          editingPlayer.skillLevel !== "N/A"
+            ? editingPlayer.skillLevel
+            : undefined,
+        seed: editingPlayer.seed !== "N/A" ? editingPlayer.seed : undefined,
+        status: editingPlayer.status || "Confirmed",
+      });
+    } else if (!visible) {
+      form.resetFields();
+      setPlayerOptions([]);
+    }
+  }, [visible, isEditMode, editingPlayer, form]);
+
+  const handlePlayerSearch = async (value) => {
+    if (!value || value.trim().length < 2) {
+      setPlayerOptions([]);
+      return;
+    }
+
+    try {
+      setSearchingPlayers(true);
+      const players = await tournamentPlayerService.searchPlayers(value, 10);
+      setPlayerOptions(
+        players.map((player) => ({
+          value: player.id,
+          label: `${player.fullName} (ID: ${player.id})`,
+          player: player,
+        }))
+      );
+    } catch (error) {
+      console.error("Error searching players:", error);
+      const status = error.response?.status;
+      const message = error.response?.data?.message;
+
+      if (status === 401) {
+        toast.error("Session expired. Please login again.");
+      } else if (status === 403) {
+        toast.error("You don't have permission to search players.");
+      } else if (message) {
+        toast.error(message);
+      } else {
+        toast.error("Failed to search players");
+      }
+    } finally {
+      setSearchingPlayers(false);
+    }
+  };
+
+  const handlePlayerSelect = (value, option) => {
+    const player = option.player;
+    if (player) {
+      form.setFieldsValue({
+        playerId: player.id,
+        displayName: player.fullName,
+        email: player.email || "",
+        phone: player.phone || "",
+        country: player.country || "",
+        city: player.city || "",
+        skillLevel: player.skillLevel || undefined,
+      });
+    }
+  };
 
   const handleSubmit = async () => {
     try {
       const values = await form.validateFields();
       setLoading(true);
 
-      // Simulate API call
-      setTimeout(() => {
-        onSubmit(values);
-        form.resetFields();
-        setLoading(false);
-        message.success("Player added successfully!");
-      }, 1000);
+      if (!tournamentId) {
+        toast.error("Tournament ID is missing");
+        return;
+      }
+
+      // Prepare data for API
+      const playerData = {
+        playerId: values.playerId || null,
+        displayName: values.displayName.trim(),
+        nickname: values.nickname?.trim() || null,
+        email: values.email?.trim() || null,
+        phone: values.phone?.trim() || null,
+        country: values.country || null,
+        city: values.city?.trim() || null,
+        skillLevel: values.skillLevel || null,
+        seed: values.seed || null,
+        status: values.status,
+      };
+
+      let result;
+      if (isEditMode) {
+        // Update player
+        result = await tournamentPlayerService.updatePlayer(
+          tournamentId,
+          editingPlayer.id,
+          playerData
+        );
+        toast.success("Player updated successfully!");
+      } else {
+        // Add new player
+        result = await tournamentPlayerService.addPlayer(
+          tournamentId,
+          playerData
+        );
+        toast.success("Player added successfully!");
+      }
+
+      form.resetFields();
+      setPlayerOptions([]);
+      onSubmit(result);
     } catch (error) {
-      console.error("Validation failed:", error);
+      console.error(
+        `Error ${isEditMode ? "updating" : "adding"} player:`,
+        error
+      );
+
+      const status = error.response?.status;
+      const message = error.response?.data?.message;
+
+      if (status === 400) {
+        if (message?.toLowerCase().includes("phone")) {
+          toast.error(
+            "Invalid phone number. Must be 10-15 digits, optional leading '+'."
+          );
+        } else if (message?.toLowerCase().includes("email")) {
+          toast.error("Invalid email address format.");
+        } else if (message?.toLowerCase().includes("full")) {
+          toast.error("Tournament is full. Cannot add more players.");
+        } else if (message?.toLowerCase().includes("already in")) {
+          toast.error("This player is already in the tournament.");
+        } else if (message?.toLowerCase().includes("displayname")) {
+          toast.error("Player name is required and cannot be empty.");
+        } else {
+          toast.error(message || "Invalid player data.");
+        }
+      } else if (status === 401) {
+        toast.error("Session expired. Please login again.");
+      } else if (status === 403) {
+        toast.error(
+          `You don't have permission to ${
+            isEditMode ? "update" : "add"
+          } players in this tournament.`
+        );
+      } else if (status === 404) {
+        if (isEditMode) {
+          toast.error("Tournament player not found.");
+        } else {
+          toast.error("Tournament not found.");
+        }
+      } else if (status === 500) {
+        toast.error("Server error. Please try again later.");
+      } else if (message) {
+        toast.error(message);
+      } else {
+        toast.error(
+          `Failed to ${isEditMode ? "update" : "add"} player. Please try again.`
+        );
+      }
+    } finally {
+      setLoading(false);
     }
   };
 
   const handleCancel = () => {
     form.resetFields();
+    setPlayerOptions([]);
     onCancel();
   };
 
   return (
     <Modal
       title={
-        <div style={{ fontSize: "18px", fontWeight: "600", color: "#35374b" }}>
-          Add New Player
+        <div
+          style={{
+            fontSize: "18px",
+            fontWeight: "600",
+            color: "#35374b",
+          }}
+        >
+          {isEditMode ? "Edit Player" : "Add New Player"}
         </div>
       }
       open={visible}
       onCancel={handleCancel}
       footer={null}
-      width={600}
+      width={700}
       destroyOnClose
       style={{ top: 50 }}
     >
@@ -48,11 +238,33 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
         layout="vertical"
         style={{ marginTop: "24px" }}
         initialValues={{
-          skillLevel: "Beginner",
-          raceTo: "5",
-          seed: "1",
+          skillLevel: undefined,
+          seed: undefined,
+          status: "Confirmed",
         }}
       >
+        {/* Search existing player - Only show in Add mode */}
+        {!isEditMode && (
+          <Form.Item
+            label="Search Existing Player (Optional)"
+            tooltip="Search and select an existing player to auto-fill information"
+          >
+            <AutoComplete
+              onSearch={handlePlayerSearch}
+              onSelect={handlePlayerSelect}
+              loading={searchingPlayers}
+              options={playerOptions}
+              style={{ width: "100%" }}
+            >
+              <Input.Search size="large" placeholder="Search player..." />
+            </AutoComplete>
+          </Form.Item>
+        )}
+
+        <Form.Item name="playerId" hidden>
+          <Input />
+        </Form.Item>
+
         <div
           style={{
             display: "grid",
@@ -61,40 +273,27 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
           }}
         >
           <Form.Item
-            name="name"
+            name="displayName"
             label="Player Name"
-            rules={[{ required: true, message: "Please enter player name" }]}
+            rules={PLAYER_VALIDATION.displayName.rules}
           >
             <Input
               placeholder="Enter player name"
               style={{ height: "40px", borderRadius: "6px" }}
+              maxLength={200}
             />
           </Form.Item>
 
           <Form.Item
-            name="country"
-            label="Country"
-            rules={[{ required: true, message: "Please select country" }]}
+            name="nickname"
+            label="Nickname (Optional)"
+            rules={PLAYER_VALIDATION.nickname.rules}
           >
-            <Select
-              placeholder="Select country"
-              style={{ height: "40px" }}
-              showSearch
-              filterOption={(input, option) =>
-                option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
-              }
-            >
-              <Option value="USA">United States</Option>
-              <Option value="VN">Vietnam</Option>
-              <Option value="JP">Japan</Option>
-              <Option value="KR">South Korea</Option>
-              <Option value="CN">China</Option>
-              <Option value="TH">Thailand</Option>
-              <Option value="SG">Singapore</Option>
-              <Option value="MY">Malaysia</Option>
-              <Option value="PH">Philippines</Option>
-              <Option value="ID">Indonesia</Option>
-            </Select>
+            <Input
+              placeholder="Enter nickname"
+              style={{ height: "40px", borderRadius: "6px" }}
+              maxLength={100}
+            />
           </Form.Item>
         </div>
 
@@ -107,25 +306,60 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
         >
           <Form.Item
             name="email"
-            label="Email"
-            rules={[
-              { required: true, message: "Please enter email" },
-              { type: "email", message: "Please enter valid email" },
-            ]}
+            label="Email (Optional)"
+            rules={PLAYER_VALIDATION.email.rules}
           >
             <Input
               placeholder="Enter email address"
               style={{ height: "40px", borderRadius: "6px" }}
+              type="email"
             />
           </Form.Item>
 
           <Form.Item
             name="phone"
-            label="Phone Number"
-            rules={[{ required: true, message: "Please enter phone number" }]}
+            label="Phone Number (Optional)"
+            rules={[{ validator: PLAYER_VALIDATION.phone.validator }]}
           >
             <Input
-              placeholder="Enter phone number"
+              placeholder="+1234567890 or 1234567890"
+              style={{ height: "40px", borderRadius: "6px" }}
+              maxLength={16}
+            />
+          </Form.Item>
+        </div>
+
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "1fr 1fr",
+            gap: "16px",
+          }}
+        >
+          <Form.Item
+            name="country"
+            label="Country (Optional)"
+            rules={PLAYER_VALIDATION.country.rules}
+          >
+            <Select
+              placeholder="Select country"
+              style={{ height: "40px" }}
+              showSearch
+              filterOption={(input, option) =>
+                option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
+              }
+            >
+              {COUNTRIES.map((country) => (
+                <Option key={country.code} value={country.code}>
+                  {country.name} ({country.code})
+                </Option>
+              ))}
+            </Select>
+          </Form.Item>
+
+          <Form.Item name="city" label="City (Optional)">
+            <Input
+              placeholder="Enter city"
               style={{ height: "40px", borderRadius: "6px" }}
             />
           </Form.Item>
@@ -134,51 +368,69 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
         <div
           style={{
             display: "grid",
-            gridTemplateColumns: "1fr 1fr 1fr",
+            gridTemplateColumns: "1fr 1fr",
             gap: "16px",
           }}
         >
           <Form.Item
             name="seed"
-            label="Seed"
-            rules={[{ required: true, message: "Please enter seed number" }]}
+            label="Seed (Optional)"
+            rules={PLAYER_VALIDATION.seed.rules}
           >
-            <Input
-              placeholder="Seed"
-              type="number"
-              min="1"
-              style={{ height: "40px", borderRadius: "6px" }}
+            <InputNumber
+              placeholder="Enter seed number"
+              style={{ width: "100%", height: "40px", borderRadius: "6px" }}
             />
           </Form.Item>
 
           <Form.Item
             name="skillLevel"
-            label="Skill Level"
-            rules={[{ required: true, message: "Please select skill level" }]}
+            label="Skill Level (Optional)"
+            rules={PLAYER_VALIDATION.skillLevel.rules}
           >
-            <Select placeholder="Select skill level" style={{ height: "40px" }}>
-              <Option value="Beginner">Beginner</Option>
-              <Option value="Intermediate">Intermediate</Option>
-              <Option value="Advanced">Advanced</Option>
-              <Option value="Expert">Expert</Option>
-              <Option value="Professional">Professional</Option>
-            </Select>
-          </Form.Item>
-
-          <Form.Item
-            name="raceTo"
-            label="Race to"
-            rules={[{ required: true, message: "Please select race to" }]}
-          >
-            <Select placeholder="Race to" style={{ height: "40px" }}>
-              <Option value="3">3</Option>
-              <Option value="5">5</Option>
-              <Option value="7">7</Option>
-              <Option value="9">9</Option>
-              <Option value="11">11</Option>
+            <Select
+              placeholder="Select skill level (1-10)"
+              style={{ height: "40px" }}
+            >
+              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => (
+                <Option key={level} value={level}>
+                  Level {level}
+                </Option>
+              ))}
             </Select>
           </Form.Item>
         </div>
+
+        <Form.Item
+          name="status"
+          label="Player Status"
+          rules={[{ required: true, message: "Please select player status" }]}
+          tooltip="Confirmed: Player has confirmed participation. Unconfirmed: Waiting for player confirmation."
+        >
+          <Select placeholder="Select player status" style={{ height: "40px" }}>
+            {PLAYER_STATUS_OPTIONS.map((status) => (
+              <Option key={status.value} value={status.value}>
+                <span
+                  style={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    gap: "8px",
+                  }}
+                >
+                  <span
+                    style={{
+                      width: "8px",
+                      height: "8px",
+                      borderRadius: "50%",
+                      backgroundColor: status.color,
+                    }}
+                  />
+                  {status.label}
+                </span>
+              </Option>
+            ))}
+          </Select>
+        </Form.Item>
 
         <div
           style={{
@@ -186,6 +438,8 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
             justifyContent: "flex-end",
             gap: "12px",
             marginTop: "32px",
+            paddingTop: "16px",
+            borderTop: "1px solid #f0f0f0",
           }}
         >
           <Button
@@ -203,10 +457,10 @@ const AddPlayer = ({ visible, onCancel, onSubmit }) => {
             style={{
               backgroundColor: "#e5b300",
               borderColor: "#e5b300",
-              minWidth: "100px",
+              minWidth: "120px",
             }}
           >
-            Add Player
+            {isEditMode ? "Update Player" : "Add Player"}
           </Button>
         </div>
       </Form>

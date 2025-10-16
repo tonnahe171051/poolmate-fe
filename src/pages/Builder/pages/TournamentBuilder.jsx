@@ -1,127 +1,195 @@
 import React, { useState } from "react";
-import { Button, Table, Tag, Progress, Space } from "antd";
-import { EditOutlined, EyeOutlined, PlusOutlined } from "@ant-design/icons";
-import "../css/tournamentBuilder.css";
+import {
+  Button,
+  Table,
+  Tag,
+  Space,
+  Input,
+  Select,
+  Modal,
+  Spin,
+  Empty,
+} from "antd";
+import {
+  EditOutlined,
+  EyeOutlined,
+  PlusOutlined,
+  DeleteOutlined,
+  ExclamationCircleOutlined,
+  SearchOutlined,
+} from "@ant-design/icons";
 import { useNavigate } from "react-router-dom";
-import TournamentList from "./TournamentList";
+import { useTournamentList } from "../../../hooks/useTournamentList";
+import { formatDate } from "../../../utils/format/format";
+import "../css/tournamentBuilder.css";
+
+const { Search } = Input;
+const { Option } = Select;
+const { confirm } = Modal;
+
+// Status mapping
+const STATUS_CONFIG = {
+  Upcoming: { color: "blue", label: "Upcoming" },
+  InProgress: { color: "green", label: "In Progress" },
+  Completed: { color: "default", label: "Completed" },
+  Cancelled: { color: "red", label: "Cancelled" },
+};
+
+// Game type mapping
+const GAME_TYPE_CONFIG = {
+  EightBall: { label: "8-Ball", color: "blue" },
+  NineBall: { label: "9-Ball", color: "green" },
+  TenBall: { label: "10-Ball", color: "orange" },
+};
+
+// Bracket type mapping
+const BRACKET_TYPE_CONFIG = {
+  SingleElimination: "Single Elimination",
+  DoubleElimination: "Double Elimination",
+  RoundRobin: "Round Robin",
+};
 
 const TournamentBuilder = () => {
   const navigate = useNavigate();
-  // Mock data cho tournaments
+  const {
+    tournaments,
+    totalRecords,
+    currentPage,
+    pageSize,
+    isLoading,
+    handleSearch,
+    handleStatusFilter,
+    handlePageChange,
+    handleDelete,
+    isDeleting,
+  } = useTournamentList();
+
+  const [selectedStatus, setSelectedStatus] = useState(null);
+
+  // Handlers
   const handleCreateTournament = () => {
     navigate("/builder/create");
   };
+
   const handleEditTournament = (id) => {
     navigate(`/builder/edit/${id}`);
   };
-  const [tournaments] = useState([
-    {
-      key: 1,
-      created: "11/11/2022",
-      name: "Fire&Blood",
-      player: 27,
-      type: "Double Elimination",
-      progress: 100,
-      status: "Completed",
-      gameType: "Eight Ball",
-      location: "FPT, Ho Noi",
-    },
-    {
-      key: 2,
-      created: "11/11/2022",
-      name: "Fire&Blood",
-      player: 27,
-      type: "Double Elimination",
-      progress: 100,
-      status: "Completed",
-      gameType: "Eight Ball",
-      location: "FPT, Ho Noi",
-    },
-    {
-      key: 3,
-      created: "11/11/2022",
-      name: "Fire&Blood",
-      player: 27,
-      type: "Double Elimination",
-      progress: 100,
-      status: "Completed",
-      gameType: "Eight Ball",
-      location: "FPT, Ho Noi",
-    },
-  ]);
 
-  // Table columns configuration
+  const handleViewTournament = (id) => {
+    navigate(`/tournaments/${id}`);
+  };
+
+  const showDeleteConfirm = (record) => {
+    confirm({
+      title: "Are you sure you want to delete this tournament?",
+      icon: <ExclamationCircleOutlined />,
+      content: `Tournament: ${record.name}`,
+      okText: "Yes, Delete",
+      okType: "danger",
+      cancelText: "Cancel",
+      onOk() {
+        handleDelete(record.id);
+      },
+    });
+  };
+
+  const onSearch = (value) => {
+    handleSearch(value.trim() || null);
+  };
+
+  const onStatusChange = (value) => {
+    setSelectedStatus(value);
+    handleStatusFilter(value || null);
+  };
+
+  // Table columns
   const columns = [
     {
       title: "Created",
-      dataIndex: "created",
-      key: "created",
-      width: 100,
+      dataIndex: "createdAt",
+      key: "createdAt",
+      width: 120,
+      render: (date) => formatDate(date),
     },
     {
       title: "Name",
       dataIndex: "name",
       key: "name",
-      width: 120,
+      width: 200,
+      ellipsis: true,
     },
     {
-      title: "Player",
-      dataIndex: "player",
-      key: "player",
+      title: "Players",
+      dataIndex: "totalPlayers",
+      key: "totalPlayers",
       width: 80,
       align: "center",
     },
     {
       title: "Type",
-      dataIndex: "type",
-      key: "type",
-      width: 150,
+      dataIndex: "bracketType",
+      key: "bracketType",
+      width: 180,
       render: (type) => (
-        <Tag color="green" style={{ borderRadius: "4px" }}>
-          {type}
+        <Tag color="blue" style={{ borderRadius: "4px" }}>
+          {BRACKET_TYPE_CONFIG[type] || type}
         </Tag>
-      ),
-    },
-    {
-      title: "Progress",
-      dataIndex: "progress",
-      key: "progress",
-      width: 100,
-      render: (progress) => (
-        <Progress
-          percent={progress}
-          size="small"
-          strokeColor="#52c41a"
-          showInfo={false}
-        />
       ),
     },
     {
       title: "Status",
       dataIndex: "status",
       key: "status",
-      width: 100,
-      render: (status) => (
-        <Tag color="green" style={{ borderRadius: "4px" }}>
-          {status}
-        </Tag>
-      ),
+      width: 120,
+      render: (status) => {
+        const config = STATUS_CONFIG[status] || {
+          color: "default",
+          label: status,
+        };
+        return (
+          <Tag color={config.color} style={{ borderRadius: "4px" }}>
+            {config.label}
+          </Tag>
+        );
+      },
     },
     {
       title: "Game Type",
       dataIndex: "gameType",
       key: "gameType",
       width: 100,
+      render: (gameType) => {
+        const config = GAME_TYPE_CONFIG[gameType] || {
+          label: gameType,
+          color: "default",
+        };
+        return (
+          <Tag color={config.color} style={{ borderRadius: "4px" }}>
+            {config.label}
+          </Tag>
+        );
+      },
     },
     {
-      title: "Location",
-      dataIndex: "location",
-      key: "location",
+      title: "Venue",
+      dataIndex: "venue",
+      key: "venue",
+      width: 180,
+      ellipsis: true,
+      render: (venue) => venue?.name || "N/A",
+    },
+    {
+      title: "City",
+      dataIndex: "venue",
+      key: "city",
       width: 120,
+      render: (venue) => venue?.city || "N/A",
     },
     {
       title: "Actions",
       key: "actions",
+      width: 230,
+      fixed: "right",
       render: (_, record) => (
         <Space>
           <Button
@@ -132,8 +200,21 @@ const TournamentBuilder = () => {
           >
             Edit
           </Button>
-          <Button size="small" icon={<EyeOutlined />}>
+          <Button
+            size="small"
+            icon={<EyeOutlined />}
+            onClick={() => handleViewTournament(record.id)}
+          >
             View
+          </Button>
+          <Button
+            danger
+            size="small"
+            icon={<DeleteOutlined />}
+            onClick={() => showDeleteConfirm(record)}
+            loading={isDeleting}
+          >
+            Delete
           </Button>
         </Space>
       ),
@@ -162,17 +243,66 @@ const TournamentBuilder = () => {
 
       {/* Tournaments Table Section */}
       <div className="tournament-table-section">
-        <h2 className="tournament-table__title">My tournaments</h2>
-        <Table
-          columns={columns}
-          dataSource={tournaments}
-          pagination={false}
-          className="tournament-table"
-          size="middle"
-        />
-      </div>
-      <div>
-        <TournamentList />
+        <div className="tournament-table__header">
+          <h2 className="tournament-table__title">My Tournaments</h2>
+
+          {/* Filters */}
+          <div className="tournament-table__filters">
+            <Search
+              placeholder="Search tournaments..."
+              allowClear
+              onSearch={onSearch}
+              style={{ width: 300 }}
+              prefix={<SearchOutlined />}
+            />
+
+            <Select
+              placeholder="Filter by status"
+              allowClear
+              style={{ width: 180 }}
+              onChange={onStatusChange}
+              value={selectedStatus}
+            >
+              <Option value="Upcoming">Upcoming</Option>
+              <Option value="InProgress">In Progress</Option>
+              <Option value="Completed">Completed</Option>
+              <Option value="Cancelled">Cancelled</Option>
+            </Select>
+          </div>
+        </div>
+
+        {/* Table */}
+        <Spin spinning={isLoading}>
+          <Table
+            columns={columns}
+            dataSource={tournaments}
+            rowKey="id"
+            pagination={{
+              current: currentPage,
+              pageSize: pageSize,
+              total: totalRecords,
+              showTotal: (total) => `Total ${total} tournaments`,
+              showSizeChanger: true,
+              pageSizeOptions: ["10", "20", "50", "100"],
+              onChange: handlePageChange,
+            }}
+            locale={{
+              emptyText: (
+                <Empty
+                  description="No tournaments found"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                >
+                  <Button type="primary" onClick={handleCreateTournament}>
+                    Create Your First Tournament
+                  </Button>
+                </Empty>
+              ),
+            }}
+            className="tournament-table"
+            size="middle"
+            scroll={{ x: 1400 }}
+          />
+        </Spin>
       </div>
     </div>
   );

@@ -6,3 +6,4 @@ export {
 } from "./tournamentValidation";
 export * from "./regex";
 export * from "./rules";
+export * from "./playerValidation";

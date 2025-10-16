@@ -26,10 +26,10 @@ import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
-import TournamentList from "./pages/Builder/pages/TournamentList";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 
 import { useRef } from "react";
 
@@ -70,12 +70,14 @@ const AppContent = () => {
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        {/* Tournament List */}
-        <Route path="/builder" element={<TournamentBuilder />} />{" "}
-        {/* Create Wizard */}
-        <Route path="/builder/create" element={<TournamentWizard />} />{" "}
-        {/* Edit Wizard */}
-        <Route path="/builder/edit/:id" element={<TournamentWizard />} />{" "}
+        {/* Tournament Routes */}
+        <Route path="/tournaments" element={<TournamentList />} />
+        <Route path="/tournaments/view/:id" element={<ViewTournament />} />
+        {/* Builder Routes */}
+        <Route path="/builder" element={<TournamentBuilder />} />
+        <Route path="/builder/create" element={<TournamentWizard />} />
+        <Route path="/builder/edit/:id" element={<TournamentWizard />} />
+        {/* Post Route */}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
       {!hideFooter && <PoolmateFooter />}

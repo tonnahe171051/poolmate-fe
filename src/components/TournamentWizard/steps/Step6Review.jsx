@@ -1,8 +1,10 @@
-import React from 'react';
-import { Button, Image } from 'antd';
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, Image, Spin } from "antd";
+import { useMemo } from "react";
+import { tournamentService } from "../../../services";
+import { formatDate } from "../../../utils/format/format";
 import "../stepStyles/Step6Review.css";
 
-// Component con để hiển thị một hàng dữ liệu
 const ReviewRow = ({ label, value }) => (
   <div className="review-row">
     <span className="review-label">{label}</span>
@@ -10,88 +12,225 @@ const ReviewRow = ({ label, value }) => (
   </div>
 );
 
-const Step6Review = ({ formData = {}, onFinish, onClear, onBack }) => {
-  // Dữ liệu cho bảng Settings
-  const settingsData = [
-    { label: 'Name', value: formData.name },
-    { label: 'Description', value: formData.description },
-    { label: 'Start date', value: formData.startDate },
-    { label: 'End date', value: formData.endDate },
-    { label: 'Venue', value: formData.venue },
-    { label: 'Player type', value: formData.playerType },
-    { label: 'Tournament Type', value: formData.tournamentType },
-    { label: 'Game type', value: formData.gameType },
-    { label: 'Winners race to', value: formData.winnersRaceTo },
-    { label: 'Losers race to', value: formData.losersRaceTo },
-    { label: 'Bracket size', value: formData.bracketSize },
-    { label: 'Players', value: formData.players?.length },
-    { label: 'Tables', value: formData.tables?.length },
-    { label: 'Rating system', value: formData.ratingSystem },
-    { label: 'Break format', value: formData.breakFormat },
-    { label: 'Rules', value: formData.rules },
-    { label: 'Entry fee', value: formData.entryFee },
-    { label: 'Tournament director', value: formData.tournamentDirector },
-    { label: 'True double elimination', value: formData.trueDoubleElimination ? 'Yes' : 'No' },
-    { label: 'Access', value: formData.access },
-    { label: 'Flyer', value: formData.flyer?.name || 'Not uploaded' },
-  ];
+// Helper to format enum values (PascalCase -> Title Case)
+const formatEnumValue = (value) => {
+  if (!value) return "N/A";
+  return value
+    .replace(/([A-Z])/g, " $1")
+    .replace(/^./, (str) => str.toUpperCase())
+    .trim();
+};
 
-  // Dữ liệu cho bảng Stats & Time Projections (dữ liệu giả)
-  const statsData = [
-    { label: 'Total Players', value: formData.players?.length },
-    { label: 'Total Tables', value: formData.tables?.length },
-    { label: 'Bracket Size', value: formData.bracketSize },
-    { label: 'Total Rounds', value: '5' },
-    { label: 'Total Matches', value: '31' },
-    { label: 'Total Byes', value: '0' },
-    { label: 'Total Matches Excluding Byes', value: '31' },
-    { label: 'Total Winner Rounds', value: '5' },
-    { label: 'Total Loser Rounds', value: '4' },
-    { label: 'Total Winner Matches', value: '16' },
-    { label: 'Total Winner Matches Excluding Byes', value: '16' },
-    { label: 'Total Loser Matches', value: '15' },
-    { label: 'Total Loser Matches Excluding Byes', value: '15' },
-    { label: 'Total Games', value: 'N/A' },
-    { label: 'Rules', value: formData.rules },
-  ];
+// Helper to format currency
+const formatCurrencyValue = (value) => {
+  if (value === null || value === undefined) return "N/A";
+  if (value === 0) return "Free";
+  return `$${parseFloat(value).toFixed(2)}`;
+};
+
+const Step6Review = ({
+  formData = {},
+  tournamentId,
+  tournamentData: propTournamentData,
+  onFinish,
+  onClear,
+  onBack,
+}) => {
+  // Fetch fresh tournament data from API
+  const {
+    data: apiTournamentData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["tournament", tournamentId],
+    queryFn: () => tournamentService.getTournament(tournamentId),
+    enabled: !!tournamentId,
+    staleTime: 0,
+    retry: 1,
+  });
+
+  // Merge data with priority: API > Props > FormData
+  const data = useMemo(() => {
+    const baseData = apiTournamentData || propTournamentData || {};
+    return {
+      ...formData,
+      ...baseData,
+      venue: baseData.venue || formData.venue || null,
+    };
+  }, [apiTournamentData, propTournamentData, formData]);
+
+  // Settings data
+  const settingsData = useMemo(
+    () => [
+      { label: "Name", value: data.name },
+      {
+        label: "Start date",
+        value: formatDate(data.startUtc || data.startDate),
+      },
+      { label: "End date", value: formatDate(data.endUtc || data.endDate) },
+      { label: "Venue", value: data.venue?.name || "N/A" },
+      { label: "Venue Address", value: data.venue?.address || "N/A" },
+      { label: "Venue City", value: data.venue?.city || "N/A" },
+      { label: "Status", value: formatEnumValue(data.status) || "Upcoming" },
+      { label: "Player type", value: formatEnumValue(data.playerType) },
+      {
+        label: "Bracket Type",
+        value: formatEnumValue(data.bracketType || data.tournamentType),
+      },
+      { label: "Game type", value: formatEnumValue(data.gameType) },
+      {
+        label: "Bracket ordering",
+        value: formatEnumValue(data.bracketOrdering),
+      },
+      { label: "Winners race to", value: data.winnersRaceTo || "N/A" },
+      { label: "Losers race to", value: data.losersRaceTo || "N/A" },
+      { label: "Finals race to", value: data.finalsRaceTo || "N/A" },
+      {
+        label: "Bracket size",
+        value: data.bracketSizeEstimate || data.estimatedBracketSize || "N/A",
+      },
+      { label: "Rules", value: formatEnumValue(data.rule || data.rules) },
+      { label: "Break format", value: formatEnumValue(data.breakFormat) },
+      { label: "Entry fee", value: formatCurrencyValue(data.entryFee) },
+      { label: "Admin fee", value: formatCurrencyValue(data.adminFee) },
+      { label: "Added money", value: formatCurrencyValue(data.addedMoney) },
+      { label: "Payout mode", value: formatEnumValue(data.payoutMode) },
+      { label: "Total prize", value: formatCurrencyValue(data.totalPrize) },
+      { label: "Access", value: data.isPublic ? "Public" : "Private" },
+      {
+        label: "Online registration",
+        value: data.onlineRegistrationEnabled ? "Enabled" : "Disabled",
+      },
+      { label: "Tournament started", value: data.isStarted ? "Yes" : "No" },
+      { label: "Flyer", value: data.flyerUrl ? "Uploaded" : "Not uploaded" },
+      { label: "Created at", value: formatDate(data.createdAt) },
+      { label: "Last updated", value: formatDate(data.updatedAt) },
+    ],
+    [data]
+  );
+
+  // Stats data
+  const statsData = useMemo(
+    () => [
+      {
+        label: "Total Players",
+        value: data.totalPlayers || data.players?.length || 0,
+      },
+      {
+        label: "Total Tables",
+        value: data.totalTables || data.tables?.length || 0,
+      },
+      {
+        label: "Bracket Size",
+        value: data.bracketSizeEstimate || data.estimatedBracketSize || "N/A",
+      },
+      { label: "Total Rounds", value: "N/A" },
+      { label: "Total Matches", value: "N/A" },
+      { label: "Total Byes", value: "N/A" },
+    ],
+    [data]
+  );
+
+  // Loading state
+  if (isLoading) {
+    return (
+      <div
+        className="review-container"
+        style={{
+          display: "flex",
+          justifyContent: "center",
+          alignItems: "center",
+          minHeight: "400px",
+        }}
+      >
+        <Spin size="large" tip="Loading tournament details..." />
+      </div>
+    );
+  }
+
+  // Error state (no fallback data)
+  if (error && !formData?.name && !propTournamentData) {
+    return (
+      <div className="review-container">
+        <Alert
+          message="Error Loading Tournament"
+          description={
+            error.response?.status === 404
+              ? "Tournament not found."
+              : "Failed to load tournament details."
+          }
+          type="error"
+          showIcon
+        />
+        <div className="review-actions" style={{ marginTop: 16 }}>
+          <Button onClick={onBack}>Back</Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="review-container">
       <div className="review-header">
         <p className="step-title">STEP 6</p>
         <h2>Review Tournament Configuration</h2>
+
+        {/* Data source indicator */}
+        {error && (formData?.name || propTournamentData) && (
+          <Alert
+            message="Using cached data"
+            description="Could not load latest data from server. Showing last known data."
+            type="warning"
+            showIcon
+            closable
+            style={{ marginTop: 16 }}
+          />
+        )}
       </div>
 
       <div className="review-grid">
-        {/* Cột Settings */}
+        {/* Settings Column */}
         <div className="review-section">
           <h3>Settings</h3>
           <div className="review-card">
-            {settingsData.map(item => (
-              <ReviewRow key={item.label} label={item.label} value={item.value || 'N/A'} />
+            {settingsData.map((item) => (
+              <ReviewRow
+                key={item.label}
+                label={item.label}
+                value={item.value || "N/A"}
+              />
             ))}
           </div>
         </div>
 
-        {/* Cột Stats & QR Code */}
+        {/* Stats & Flyer Column */}
         <div className="review-column-right">
           <div className="review-section">
             <h3>Stats & Time Projections</h3>
             <div className="review-card">
-              {statsData.map(item => (
-                <ReviewRow key={item.label} label={item.label} value={item.value || 'N/A'} />
+              {statsData.map((item) => (
+                <ReviewRow
+                  key={item.label}
+                  label={item.label}
+                  value={item.value || "N/A"}
+                />
               ))}
             </div>
           </div>
 
           <div className="review-section">
-            <h3>Payment QR Code</h3>
+            <h3>Tournament Flyer</h3>
             <div className="review-card qr-card">
-              {formData.paymentQRCode ? (
-                <Image src={formData.paymentQRCode} width={150} />
+              {data.flyerUrl ? (
+                <Image
+                  src={data.flyerUrl}
+                  width={200}
+                  alt="Tournament Flyer"
+                  fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+                />
               ) : (
                 <div className="qr-placeholder">
-                  <p>No QR Code Generated</p>
+                  <p>No Flyer Uploaded</p>
                 </div>
               )}
             </div>
@@ -102,8 +241,12 @@ const Step6Review = ({ formData = {}, onFinish, onClear, onBack }) => {
       <div className="review-actions">
         <Button onClick={onBack}>Back</Button>
         <div>
-          <Button onClick={onClear} style={{ marginRight: 8 }}>Clear</Button>
-          <Button type="primary" onClick={onFinish} className="finish-button">Finish</Button>
+          <Button onClick={onClear} style={{ marginRight: 8 }}>
+            Clear
+          </Button>
+          <Button type="primary" onClick={onFinish} className="finish-button">
+            Finish
+          </Button>
         </div>
       </div>
     </div>

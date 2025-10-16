@@ -5,3 +5,5 @@ export { default as mediaService } from "./mediaService";
 export { postService } from "./postService";
 export { default as tournamentService } from "./tournamentService";
 export { default as venueService } from "./venueService";
+export { default as tournamentPlayerService } from "./tournamentPlayerService";
+export { default as tableService } from "./tableService";

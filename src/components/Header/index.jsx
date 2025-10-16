@@ -13,7 +13,7 @@ const { Title } = Typography;
 
 const items = [
   { key: "builder", label: <Link to="/builder">Builder</Link> },
-  { key: "community", label: "Community" },
+  { key: "tournament", label: <Link to="/tournaments">Tournaments</Link> },
   { key: "news", label: "News" },
   { key: "about", label: "About" },
 ];
