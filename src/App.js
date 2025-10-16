@@ -30,7 +30,7 @@ import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import Dashboard from "./pages/Admin/pages/Dashboard";
 import ViewTournament from "./pages/Tournament/pages/ViewTournament";
-
+import TournamentList from "./pages/Tournament/pages/TournamentList";
 import { useRef } from "react";
 
 // Tạo QueryClient
