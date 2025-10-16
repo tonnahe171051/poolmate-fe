@@ -127,31 +127,6 @@ const tournamentService = {
     }
   },
 
-  // Get user's tournaments (GET /api/Tournaments/my-tournaments)
-  getMyTournaments: async (
-    searchName = null,
-    status = null,
-    pageIndex = 1,
-    pageSize = 10
-  ) => {
-    try {
-      const params = {
-        pageIndex,
-        pageSize,
-      };
-      if (searchName) params.searchName = searchName;
-      if (status) params.status = status;
-
-      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
-        params,
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching my tournaments:", error);
-      throw error;
-    }
-  },
-
   getDefaultImage: (gameType) => {
     const imageMap = {
       EightBall:

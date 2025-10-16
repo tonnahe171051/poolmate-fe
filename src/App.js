@@ -1,37 +1,36 @@
-import { ConfigProvider, App as AntAppProvider } from "antd";
+import { App as AntAppProvider, ConfigProvider } from "antd";
 import "./App.css";
-import PoolmateHeader from "./components/Header";
-import PoolmateFooter from "./components/Footer";
-import HomePage from "./pages/Home";
-import { Profile, OrganizerDashboard } from "./pages";
 import ChatBot from "./components/ChatBot/ChatBot";
+import PoolmateFooter from "./components/Footer";
+import PoolmateHeader from "./components/Header";
+import { OrganizerDashboard, Profile } from "./pages";
+import HomePage from "./pages/Home";
 
-import { antdTheme } from "./theme/antdTheme";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { useRef } from "react";
 import {
+  Route,
   BrowserRouter as Router,
   Routes,
-  Route,
   useLocation,
 } from "react-router-dom";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { ReactQueryDevtools } from "@tanstack/react-query-devtools";
-import { AuthProvider } from "./contexts/AuthContext";
-import { ProfileProvider } from "./contexts/ProfileContext";
-import LoginPage from "./pages/Auth/Login/LoginPage";
-import RegisterPage from "./pages/Auth/Register/RegisterPage";
-import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
-import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
-import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
-import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import { ToastContainer } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
+import { AuthProvider } from "./contexts/AuthContext";
+import { ProfileProvider } from "./contexts/ProfileContext";
+import Dashboard from "./pages/Admin/pages/Dashboard";
+import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
+import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
+import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
+import LoginPage from "./pages/Auth/Login/LoginPage";
+import RegisterPage from "./pages/Auth/Register/RegisterPage";
+import ResetPasswordPage from "./pages/Auth/ResetPassword/ResetPasswordPage";
 import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import CreatePost from "./pages/Post/pages/CreatePost";
-import Dashboard from "./pages/Admin/pages/Dashboard";
-import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 import TournamentList from "./pages/Tournament/pages/TournamentList";
-import { useRef } from "react";
+import ViewTournament from "./pages/Tournament/pages/ViewTournament";
+import { antdTheme } from "./theme/antdTheme";
 
 // Tạo QueryClient
 const queryClient = new QueryClient({
@@ -98,7 +97,6 @@ function App() {
               </Router>
             </ProfileProvider>
           </AuthProvider>
-          <ReactQueryDevtools initialIsOpen={false} />
           <ToastContainer
             position="top-right"
             autoClose={5000}
