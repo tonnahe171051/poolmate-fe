@@ -1,20 +1,15 @@
-import React, { useState, useEffect } from "react";
+import { SearchOutlined } from "@ant-design/icons";
 import {
-  Modal,
-  Table,
   Button,
   Checkbox,
-  Alert,
-  Spin,
-  Tag,
+  Modal,
   Space,
+  Spin,
+  Table,
+  Tag,
   Typography,
 } from "antd";
-import {
-  SearchOutlined,
-  CheckCircleOutlined,
-  CloseCircleOutlined,
-} from "@ant-design/icons";
+import { useEffect, useState } from "react";
 import fargoService from "../../../services/fargoService";
 
 const { Text } = Typography;
@@ -43,12 +38,10 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
         tournamentPlayerId: result.tournamentPlayerId,
         originalName: result.originalName,
         fargoName: result.fargoResult?.fullName || "N/A",
-        location: result.fargoResult?.location || "N/A",
+        fargoId: result.fargoResult?.fargoId || result.fargoResult?.id || "N/A",
         rating: result.fargoResult?.rating || null,
-        robustness: result.fargoResult?.robustness || "N/A",
-        effectiveRating: result.fargoResult?.effectiveRating || "N/A",
         isFound: result.isFound,
-        apply: result.isFound, // Auto-select found players
+        apply: result.isFound,
         errorMessage: result.errorMessage,
       }));
 
@@ -116,8 +109,9 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
       title: "Apply",
       dataIndex: "apply",
       key: "apply",
-      width: 60,
+      width: 80,
       align: "center",
+      fixed: "left",
       render: (_, record) => (
         <Checkbox
           checked={selectedRows.includes(record.key)}
@@ -133,73 +127,55 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
       ),
     },
     {
-      title: "Original Name",
+      title: "Player Name",
       dataIndex: "originalName",
       key: "originalName",
-      width: 150,
-    },
-    {
-      title: "Status",
-      dataIndex: "isFound",
-      key: "isFound",
-      width: 100,
-      align: "center",
-      render: (isFound) =>
-        isFound ? (
-          <Tag color="success" icon={<CheckCircleOutlined />}>
-            Found
-          </Tag>
-        ) : (
-          <Tag color="error" icon={<CloseCircleOutlined />}>
-            Not Found
-          </Tag>
-        ),
+      width: 200,
+      ellipsis: true,
+      render: (name, record) => (
+        <Text strong style={{ color: record.isFound ? "#000" : "#ff4d4f" }}>
+          {name}
+        </Text>
+      ),
     },
     {
       title: "Fargo Name",
       dataIndex: "fargoName",
       key: "fargoName",
-      width: 150,
+      width: 200,
+      ellipsis: true,
+      render: (name, record) => (
+        <Text style={{ color: record.isFound ? "#000" : "#999" }}>{name}</Text>
+      ),
     },
     {
-      title: "Location",
-      dataIndex: "location",
-      key: "location",
-      width: 120,
+      title: "Fargo ID",
+      dataIndex: "fargoId",
+      key: "fargoId",
+      width: 150,
+      align: "center",
+      render: (id, record) => (
+        <Text code style={{ color: record.isFound ? "#666" : "#999" }}>
+          {id}
+        </Text>
+      ),
     },
     {
       title: "Rating",
       dataIndex: "rating",
       key: "rating",
-      width: 80,
+      width: 120,
       align: "center",
       render: (rating) =>
         rating ? (
-          <Text strong style={{ color: "#1890ff" }}>
+          <Tag color="blue" style={{ fontSize: "16px", fontWeight: "bold" }}>
             {rating}
-          </Text>
+          </Tag>
         ) : (
-          "-"
+          <Text type="secondary">-</Text>
         ),
     },
-    {
-      title: "Robustness",
-      dataIndex: "robustness",
-      key: "robustness",
-      width: 100,
-      align: "center",
-    },
-    {
-      title: "Effective Rating",
-      dataIndex: "effectiveRating",
-      key: "effectiveRating",
-      width: 120,
-      align: "center",
-    },
   ];
-
-  const foundCount = searchResults.filter((r) => r.isFound).length;
-  const notFoundCount = searchResults.length - foundCount;
 
   return (
     <Modal
@@ -211,7 +187,7 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
       }
       open={visible}
       onCancel={onCancel}
-      width={1200}
+      width={900}
       footer={[
         <Button key="cancel" onClick={onCancel}>
           Cancel
@@ -235,42 +211,9 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
         </Button>,
       ]}
     >
-      {/* Summary */}
-      {!isSearching && searchResults.length > 0 && (
-        <Alert
-          message={
-            <Space size="large">
-              <span>
-                <Text strong>Total:</Text> {searchResults.length}
-              </span>
-              <span>
-                <Text strong style={{ color: "#52c41a" }}>
-                  Found:
-                </Text>{" "}
-                {foundCount}
-              </span>
-              <span>
-                <Text strong style={{ color: "#ff4d4f" }}>
-                  Not Found:
-                </Text>{" "}
-                {notFoundCount}
-              </span>
-              <span>
-                <Text strong style={{ color: "#1890ff" }}>
-                  Selected:
-                </Text>{" "}
-                {selectedRows.length}
-              </span>
-            </Space>
-          }
-          type="info"
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
       {/* Loading */}
       {isSearching && (
-        <div style={{ textAlign: "center", padding: "40px 0" }}>
+        <div style={{ textAlign: "center", padding: "60px 0" }}>
           <Spin size="large" tip="Searching Fargo ratings..." />
         </div>
       )}
@@ -281,32 +224,15 @@ const FargoRatingModal = ({ visible, onCancel, onApply, players }) => {
           columns={columns}
           dataSource={searchResults}
           pagination={false}
-          scroll={{ y: 400 }}
-          size="small"
+          scroll={{ y: 450 }}
+          size="middle"
           rowClassName={(record) =>
             !record.isFound ? "fargo-not-found-row" : ""
           }
         />
       )}
 
-      {/* Instructions */}
-      <Alert
-        message="Instructions"
-        description={
-          <ul style={{ margin: 0, paddingLeft: 20 }}>
-            <li>
-              Green "Found" tags indicate successful matches from Fargo database
-            </li>
-            <li>Red "Not Found" tags indicate no match found</li>
-            <li>Select players by checking the boxes to apply their ratings</li>
-            <li>Click "Apply Selected" to update skill levels and seeding</li>
-          </ul>
-        }
-        type="warning"
-        style={{ marginTop: 16 }}
-      />
-
-      <style jsx>{`
+      <style>{`
         .fargo-not-found-row {
           background-color: #fff1f0 !important;
         }
