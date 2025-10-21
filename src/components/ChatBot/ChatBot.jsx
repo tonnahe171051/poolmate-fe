@@ -15,7 +15,7 @@ import {
 } from "@ant-design/icons";
 import "./ChatBot.css";
 
-const N8N_WEBHOOK_URL = "http://13.213.7.246:5678/webhook/poolmate";
+const N8N_WEBHOOK_URL = "https://poolmate-ai.live/webhook/poolmate";
 
 const ChatBot = forwardRef((props, ref) => {
   const [isOpen, setIsOpen] = useState(false);
