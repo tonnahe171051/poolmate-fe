@@ -13,6 +13,8 @@ export const TOURNAMENT_OPTIONS = {
   // Tournament Types = Bracket Types
   tournamentTypes: [
     { value: "single_elimination", label: "Single Elimination" },
+    { value: "double_elimination", label: "Double Elimination" },
+    { value: "round_robin", label: "Round Robin" },
   ],
 
   bracketSizes: [
@@ -21,6 +23,16 @@ export const TOURNAMENT_OPTIONS = {
     { value: "32", label: "32 players" },
     { value: "64", label: "64 players" },
     { value: "128", label: "128 players" },
+  ],
+
+  stageOptions: [
+    { value: "single", label: "Single Stage" },
+    { value: "multi", label: "Multi Stage" },
+  ],
+
+  bracketOrderingOptions: [
+    { value: "random", label: "Random" },
+    { value: "seeded", label: "Seeded" },
   ],
 
   rules: [
@@ -49,6 +61,8 @@ export const ENUM_MAPPINGS = {
 
   bracketType: {
     single_elimination: "SingleElimination",
+    double_elimination: "DoubleElimination",
+    round_robin: "RoundRobin",
   },
 
   gameType: {
@@ -61,5 +75,10 @@ export const ENUM_MAPPINGS = {
     wpa: "WPA",
     wnt: "WNT",
     custom: "Custom",
+  },
+
+  bracketOrdering: {
+    random: "Random",
+    seeded: "Seeded",
   },
 };

@@ -3,6 +3,17 @@ import { TOURNAMENT_OPTIONS } from "../../../constants";
 import { TOURNAMENT_VALIDATION } from "../../../utils/validation";
 import PayoutPreviewSection from "./PayoutPreviewSection";
 
+// Helper function to generate power of 2 options up to a max value
+const generatePowerOf2Options = (maxValue) => {
+  const options = [];
+  let power = 1;
+  while (power < maxValue) {
+    options.push({ value: power, label: `${power} players` });
+    power *= 2;
+  }
+  return options;
+};
+
 export const createTournamentFields = ({
   currentFormData,
   payoutTemplates,
@@ -127,15 +138,53 @@ export const createTournamentFields = ({
     span: 12,
     rules: [{ required: true, message: "Game type is required" }],
   },
+
+  // Multi-stage selection
   {
-    name: "tournamentType",
-    label: "Tournament Type",
+    name: "stageType",
+    label: "Stage Type",
+    type: "radio",
+    defaultValue: "single",
+    options: TOURNAMENT_OPTIONS.stageOptions,
+    span: 24,
+    rules: [{ required: true, message: "Stage type is required" }],
+  },
+
+  // Stage 1 Settings Header
+  {
+    name: "stage1Header",
+    type: "custom",
+    span: 24,
+    render: () => (
+      <div style={{ marginTop: 16, marginBottom: 8 }}>
+        <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+          Stage 1 Settings
+        </h3>
+        <div style={{ height: 1, background: "#d9d9d9", marginTop: 8 }}></div>
+      </div>
+    ),
+  },
+
+  {
+    name: "stage1Type",
+    label: "Stage 1 Bracket Type",
     type: "select",
-    placeholder: "Select tournament type",
+    placeholder: "Select bracket type",
     required: true,
     options: TOURNAMENT_OPTIONS.tournamentTypes,
-    span: 24,
-    rules: [{ required: true, message: "Tournament type is required" }],
+    span: 12,
+    rules: [{ required: true, message: "Bracket type is required" }],
+  },
+  {
+    name: "stage1Ordering",
+    label: "Stage 1 Ordering",
+    type: "select",
+    placeholder: "Select ordering",
+    required: true,
+    defaultValue: "random",
+    options: TOURNAMENT_OPTIONS.bracketOrderingOptions,
+    span: 12,
+    rules: [{ required: true, message: "Ordering is required" }],
   },
 
   // Registration settings
@@ -192,14 +241,77 @@ export const createTournamentFields = ({
   // Tournament details
   {
     name: "estimatedBracketSize",
-    label: "Estimated Bracket Size (Free plan)",
+    label: "Stage 1 Bracket Size",
     type: "select",
     placeholder: "Select bracket size",
     required: true,
     options: TOURNAMENT_OPTIONS.bracketSizes,
-    span: 12,
+    span: currentFormData?.stageType === "multi" ? 12 : 24,
     rules: [{ required: true, message: "Bracket size is required" }],
   },
+  // Players advancing to Stage 2 (only show for multi-stage)
+  ...(currentFormData?.stageType === "multi" &&
+  currentFormData?.estimatedBracketSize
+    ? [
+        {
+          name: "advanceToStage2Count",
+          label: "Players Advancing to Stage 2",
+          type: "select",
+          placeholder: "Select number of players",
+          required: true,
+          options: generatePowerOf2Options(
+            parseInt(currentFormData.estimatedBracketSize)
+          ),
+          span: 12,
+          rules: [
+            { required: true, message: "Advancing players count is required" },
+          ],
+        },
+      ]
+    : []),
+
+  // Stage 2 Settings (only show for multi-stage when advanceToStage2Count is set)
+  ...(currentFormData?.stageType === "multi" &&
+  currentFormData?.advanceToStage2Count
+    ? [
+        {
+          name: "stage2Header",
+          type: "custom",
+          span: 24,
+          render: () => (
+            <div style={{ marginTop: 24, marginBottom: 8 }}>
+              <h3 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+                Stage 2 Settings
+              </h3>
+              <div
+                style={{ height: 1, background: "#d9d9d9", marginTop: 8 }}
+              ></div>
+            </div>
+          ),
+        },
+        {
+          name: "stage2BracketSize",
+          label: "Stage 2 Bracket Size",
+          type: "number",
+          disabled: true,
+          value: currentFormData.advanceToStage2Count,
+          span: 12,
+          suffix: "players",
+        },
+        {
+          name: "stage2Ordering",
+          label: "Stage 2 Ordering",
+          type: "select",
+          placeholder: "Select ordering",
+          required: true,
+          defaultValue: "random",
+          options: TOURNAMENT_OPTIONS.bracketOrderingOptions,
+          span: 12,
+          rules: [{ required: true, message: "Stage 2 ordering is required" }],
+        },
+      ]
+    : []),
+
   {
     name: "rules",
     label: "Rules",
@@ -233,7 +345,7 @@ export const createTournamentFields = ({
     required: currentFormData?.payoutStructure !== "custom",
     span: 8,
     min: 0,
-    prefix: "$",
+    prefix: "₫",
     precision: 2,
     rules: [{ validator: TOURNAMENT_VALIDATION.fees.entryFee.validator }],
   },
@@ -244,7 +356,7 @@ export const createTournamentFields = ({
     placeholder: "Enter admin fee",
     span: 8,
     min: 0,
-    prefix: "$",
+    prefix: "₫",
     precision: 2,
     rules: [{ validator: TOURNAMENT_VALIDATION.fees.adminFee.validator }],
   },
@@ -255,7 +367,7 @@ export const createTournamentFields = ({
     placeholder: "Enter added money",
     span: 8,
     min: 0,
-    prefix: "$",
+    prefix: "₫",
     precision: 2,
     rules: [{ validator: TOURNAMENT_VALIDATION.fees.addedMoney.validator }],
   },
@@ -286,7 +398,7 @@ export const createTournamentFields = ({
     placeholder: "Enter total prize amount",
     span: 12,
     min: 0,
-    prefix: "$",
+    prefix: "₫",
     precision: 2,
     style: {
       display: currentFormData?.payoutStructure === "custom" ? "block" : "none",

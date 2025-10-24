@@ -25,6 +25,8 @@ const formatDate = (date) => {
 
 // Helper: Build tournament update payload
 const buildUpdatePayload = (formData) => {
+  const isMultiStage = formData.stageType === "multi";
+
   const payload = {
     name: formData.name?.trim(),
     description: formData.description?.trim(),
@@ -38,15 +40,26 @@ const buildUpdatePayload = (formData) => {
 
     // Map enums
     playerType: mapEnumValue("playerType", formData.playerType),
-    bracketType: mapEnumValue("bracketType", formData.tournamentType),
     gameType: mapEnumValue("gameType", formData.gameType),
     rule: mapEnumValue("ruleType", formData.rules),
+    breakFormat: formData.breakFormat,
 
-    bracketOrdering: "Random",
+    // Multi-stage settings
+    isMultiStage: isMultiStage,
+    stage1Type: mapEnumValue("bracketType", formData.stage1Type),
+    stage1Ordering: mapEnumValue(
+      "bracketOrdering",
+      formData.stage1Ordering || "random"
+    ),
+    bracketType: mapEnumValue("bracketType", formData.stage1Type),
+    bracketOrdering: mapEnumValue(
+      "bracketOrdering",
+      formData.stage1Ordering || "random"
+    ),
+
     winnersRaceTo: parseInt(formData.winnersRaceTo) || undefined,
     losersRaceTo: parseInt(formData.losersRaceTo) || undefined,
     finalsRaceTo: parseInt(formData.finalsRaceTo) || undefined,
-    breakFormat: formData.breakFormat,
 
     entryFee: formData.entryFee ? parseFloat(formData.entryFee) : undefined,
     adminFee: formData.adminFee ? parseFloat(formData.adminFee) : undefined,
@@ -65,6 +78,16 @@ const buildUpdatePayload = (formData) => {
         : undefined,
   };
 
+  // Add multi-stage specific fields
+  if (isMultiStage) {
+    payload.advanceToStage2Count =
+      parseInt(formData.advanceToStage2Count) || undefined;
+    payload.stage2Ordering = mapEnumValue(
+      "bracketOrdering",
+      formData.stage2Ordering || "random"
+    );
+  }
+
   // Remove undefined values
   Object.keys(payload).forEach(
     (key) => payload[key] === undefined && delete payload[key]
@@ -73,44 +96,78 @@ const buildUpdatePayload = (formData) => {
 };
 
 // Helper: Build tournament create payload
-const buildCreatePayload = (formData) => ({
-  name: formData.name?.trim() || "Untitled Tournament",
-  startUtc: formatDate(formData.startDate),
-  endUtc: formatDate(formData.endDate),
-  venueId: parseInt(formData.venueId) || null,
-  isPublic: formData.enableOnlineRegistration === "yes",
-  onlineRegistrationEnabled: formData.enableOnlineRegistration === "yes",
-  bracketSizeEstimate: parseInt(formData.estimatedBracketSize) || 8,
+const buildCreatePayload = (formData) => {
+  const isMultiStage = formData.stageType === "multi";
 
-  playerType: mapEnumValue("playerType", formData.playerType, "Singles"),
-  bracketType: mapEnumValue(
-    "bracketType",
-    formData.tournamentType,
-    "SingleElimination"
-  ),
-  gameType: mapEnumValue("gameType", formData.gameType, "EightBall"),
-  rule: mapEnumValue("ruleType", formData.rules, "WPA"),
+  const payload = {
+    name: formData.name?.trim() || "Untitled Tournament",
+    startUtc: formatDate(formData.startDate),
+    endUtc: formatDate(formData.endDate),
+    venueId: parseInt(formData.venueId) || null,
+    isPublic: formData.enableOnlineRegistration === "yes",
+    onlineRegistrationEnabled: formData.enableOnlineRegistration === "yes",
+    bracketSizeEstimate: parseInt(formData.estimatedBracketSize) || 8,
 
-  bracketOrdering: "Random",
-  winnersRaceTo: parseInt(formData.winnersRaceTo) || null,
-  losersRaceTo: parseInt(formData.losersRaceTo) || null,
-  finalsRaceTo: parseInt(formData.finalsRaceTo) || null,
-  breakFormat: formData.breakFormat || "WinnerBreak",
+    playerType: mapEnumValue("playerType", formData.playerType, "Singles"),
+    gameType: mapEnumValue("gameType", formData.gameType, "NineBall"),
+    rule: mapEnumValue("ruleType", formData.rules, "WPA"),
+    breakFormat: formData.breakFormat || "WinnerBreak",
 
-  entryFee: formData.entryFee ? parseFloat(formData.entryFee) : null,
-  adminFee: formData.adminFee ? parseFloat(formData.adminFee) : null,
-  addedMoney: formData.addedMoney ? parseFloat(formData.addedMoney) : null,
+    // Multi-stage settings
+    isMultiStage: isMultiStage,
+    stage1Type: mapEnumValue(
+      "bracketType",
+      formData.stage1Type,
+      "DoubleElimination"
+    ),
+    stage1Ordering: mapEnumValue(
+      "bracketOrdering",
+      formData.stage1Ordering || "random",
+      "Random"
+    ),
+    bracketType: mapEnumValue(
+      "bracketType",
+      formData.stage1Type,
+      "DoubleElimination"
+    ),
+    bracketOrdering: mapEnumValue(
+      "bracketOrdering",
+      formData.stage1Ordering || "random",
+      "Random"
+    ),
 
-  payoutMode: formData.payoutStructure === "custom" ? "Custom" : "Template",
-  payoutTemplateId:
-    formData.payoutStructure === "custom"
-      ? null
-      : parseInt(formData.payoutStructure) || null,
-  totalPrize:
-    formData.payoutStructure === "custom" && formData.totalPrize
-      ? parseFloat(formData.totalPrize)
-      : null,
-});
+    winnersRaceTo: parseInt(formData.winnersRaceTo) || null,
+    losersRaceTo: parseInt(formData.losersRaceTo) || null,
+    finalsRaceTo: parseInt(formData.finalsRaceTo) || null,
+
+    entryFee: formData.entryFee ? parseFloat(formData.entryFee) : null,
+    adminFee: formData.adminFee ? parseFloat(formData.adminFee) : null,
+    addedMoney: formData.addedMoney ? parseFloat(formData.addedMoney) : null,
+
+    payoutMode: formData.payoutStructure === "custom" ? "Custom" : "Template",
+    payoutTemplateId:
+      formData.payoutStructure === "custom"
+        ? null
+        : parseInt(formData.payoutStructure) || null,
+    totalPrize:
+      formData.payoutStructure === "custom" && formData.totalPrize
+        ? parseFloat(formData.totalPrize)
+        : null,
+  };
+
+  // Add multi-stage specific fields
+  if (isMultiStage) {
+    payload.advanceToStage2Count =
+      parseInt(formData.advanceToStage2Count) || null;
+    payload.stage2Ordering = mapEnumValue(
+      "bracketOrdering",
+      formData.stage2Ordering || "random",
+      "Random"
+    );
+  }
+
+  return payload;
+};
 
 const StepWizard = ({
   steps,
