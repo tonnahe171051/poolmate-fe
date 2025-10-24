@@ -14,6 +14,8 @@ const StepForm = ({
   layout = "vertical",
   isLoading = false,
   onChange,
+  children,
+  customActions,
 }) => {
   const [formData, setFormData] = useState({});
   const [validationErrors, setValidationErrors] = useState({});
@@ -139,57 +141,65 @@ const StepForm = ({
     <div className="step-form">
       <h2 className="step-form__title">{title}</h2>
 
-      <div className="step-form__fields">
-        <Row gutter={[16, 16]}>
-          {fields.map((field) => (
-            <Col
-              key={field.name}
-              span={field.span || (layout === "horizontal" ? 12 : 24)}
+      {/* Custom children content (for Step 4) */}
+      {children ? (
+        <div className="step-form__content">{children}</div>
+      ) : (
+        <div className="step-form__fields">
+          <Row gutter={[16, 16]}>
+            {fields.map((field) => (
+              <Col
+                key={field.name}
+                span={field.span || (layout === "horizontal" ? 12 : 24)}
+              >
+                <FormField
+                  field={field}
+                  value={formData[field.name]}
+                  onChange={handleFieldChange}
+                  className={field.className}
+                  error={validationErrors[field.name]}
+                />
+              </Col>
+            ))}
+          </Row>
+        </div>
+      )}
+
+      {/* Custom actions or default actions */}
+      {customActions || (
+        <div className="step-form__actions">
+          <div className="step-form__actions-left">
+            {!isFirstStep && (
+              <Button onClick={onBack} size="large">
+                Back
+              </Button>
+            )}
+          </div>
+
+          <div className="step-form__actions-right">
+            <Button
+              onClick={handleClear}
+              size="large"
+              style={{ marginRight: 16 }}
             >
-              <FormField
-                field={field}
-                value={formData[field.name]}
-                onChange={handleFieldChange}
-                className={field.className}
-                error={validationErrors[field.name]}
-              />
-            </Col>
-          ))}
-        </Row>
-      </div>
-
-      <div className="step-form__actions">
-        <div className="step-form__actions-left">
-          {!isFirstStep && (
-            <Button onClick={onBack} size="large">
-              Back
+              Clear
             </Button>
-          )}
-        </div>
 
-        <div className="step-form__actions-right">
-          <Button
-            onClick={handleClear}
-            size="large"
-            style={{ marginRight: 16 }}
-          >
-            Clear
-          </Button>
-
-          <Button
-            type="primary"
-            onClick={handleNext}
-            size="large"
-            disabled={isLoading}
-            loading={isLoading}
-            className="step-form__next-btn"
-          >
-            {isLastStep
-              ? "Create Tournament"
-              : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`}
-          </Button>
+            <Button
+              type="primary"
+              onClick={handleNext}
+              size="large"
+              disabled={isLoading}
+              loading={isLoading}
+              className="step-form__next-btn"
+            >
+              {isLastStep
+                ? "Create Tournament"
+                : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`}
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

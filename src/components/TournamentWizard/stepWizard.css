@@ -202,6 +202,17 @@
   padding-right: 8px;
 }
 
+/* Step Form Content - for custom children (Step 4) */
+.step-form__content {
+  flex: 1;
+  margin-bottom: 20px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  max-height: calc(100vh - 300px);
+  padding-right: 8px;
+  padding-bottom: 20px;
+}
+
 .step-form__actions {
   display: flex;
   justify-content: space-between;
@@ -312,27 +323,32 @@
 }
 
 /* Custom Scrollbar Styles */
-.step-form__fields::-webkit-scrollbar {
+.step-form__fields::-webkit-scrollbar,
+.step-form__content::-webkit-scrollbar {
   width: 6px;
 }
 
-.step-form__fields::-webkit-scrollbar-track {
+.step-form__fields::-webkit-scrollbar-track,
+.step-form__content::-webkit-scrollbar-track {
   background: #f1f1f1;
   border-radius: 3px;
 }
 
-.step-form__fields::-webkit-scrollbar-thumb {
+.step-form__fields::-webkit-scrollbar-thumb,
+.step-form__content::-webkit-scrollbar-thumb {
   background: #c1c1c1;
   border-radius: 3px;
   transition: background 0.3s ease;
 }
 
-.step-form__fields::-webkit-scrollbar-thumb:hover {
+.step-form__fields::-webkit-scrollbar-thumb:hover,
+.step-form__content::-webkit-scrollbar-thumb:hover {
   background: #a8a8a8;
 }
 
 /* Firefox scrollbar */
-.step-form__fields {
+.step-form__fields,
+.step-form__content {
   scrollbar-width: thin;
   scrollbar-color: #c1c1c1 #f1f1f1;
 }
