@@ -14,7 +14,6 @@ export const TOURNAMENT_OPTIONS = {
   tournamentTypes: [
     { value: "single_elimination", label: "Single Elimination" },
     { value: "double_elimination", label: "Double Elimination" },
-    { value: "round_robin", label: "Round Robin" },
   ],
 
   bracketSizes: [
