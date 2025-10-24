@@ -62,7 +62,6 @@ export const ENUM_MAPPINGS = {
   bracketType: {
     single_elimination: "SingleElimination",
     double_elimination: "DoubleElimination",
-    round_robin: "RoundRobin",
   },
 
   gameType: {
