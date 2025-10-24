@@ -232,69 +232,6 @@ export const BracketPreviewSection = ({
               />
             </div>
           </Card>
-
-          {/* Match List for Reference */}
-          <Card size="small" title="Match Details">
-            <div style={{ overflowX: "auto", padding: "16px 0" }}>
-              {bracketData.stage1.rounds.map((round, roundIndex) => (
-                <div key={roundIndex} style={{ marginBottom: 24 }}>
-                  <Text
-                    strong
-                    style={{ fontSize: 14, marginBottom: 12, display: "block" }}
-                  >
-                    Round {round.roundNo}
-                  </Text>
-                  <Space
-                    direction="vertical"
-                    size={12}
-                    style={{ width: "100%" }}
-                  >
-                    {round.matches?.map((match, matchIndex) => (
-                      <Card
-                        key={matchIndex}
-                        size="small"
-                        style={{
-                          background: "#fafafa",
-                          border: "1px solid #e0e0e0",
-                        }}
-                      >
-                        <Row gutter={16} align="middle">
-                          <Col span={1}>
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              #{match.positionInRound}
-                            </Text>
-                          </Col>
-                          <Col span={10}>
-                            <Space size={4}>
-                              {match.p1Seed && (
-                                <Tag color="blue">{match.p1Seed}</Tag>
-                              )}
-                              <Text strong={!!match.p1Name}>
-                                {match.p1Name || "TBD"}
-                              </Text>
-                            </Space>
-                          </Col>
-                          <Col span={2} style={{ textAlign: "center" }}>
-                            <Text type="secondary">vs</Text>
-                          </Col>
-                          <Col span={10}>
-                            <Space size={4}>
-                              {match.p2Seed && (
-                                <Tag color="blue">{match.p2Seed}</Tag>
-                              )}
-                              <Text strong={!!match.p2Name}>
-                                {match.p2Name || "TBD"}
-                              </Text>
-                            </Space>
-                          </Col>
-                        </Row>
-                      </Card>
-                    ))}
-                  </Space>
-                </div>
-              ))}
-            </div>
-          </Card>
         </>
       ) : (
         !bracketData.hasRounds && (
