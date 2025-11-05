@@ -19,6 +19,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ProfileProvider } from "./contexts/ProfileContext";
 import Dashboard from "./pages/Admin/pages/Dashboard";
+import ManageUsers from "./pages/Admin/pages/ManageUsers";
 import ChangePasswordPage from "./pages/Auth/ChangePassword/ChangePasswordPage";
 import ConfirmEmailPage from "./pages/Auth/ConfirmEmail/ConfirmEmailPage";
 import ForgotPasswordPage from "./pages/Auth/ForgotPassword/ForgotPasswordPage";
@@ -57,6 +58,7 @@ const AppContent = () => {
         <Route path="/profile" element={<Profile />} />
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/admin/users" element={<ManageUsers />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />

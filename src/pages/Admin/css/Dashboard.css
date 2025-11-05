@@ -10,6 +10,16 @@
   margin-bottom: 24px;
 }
 
+.dashboard-header > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.stat-card {
+  border-radius: 8px;
+}
+
 .stat-card .ant-card-body {
   padding: 20px;
 }
@@ -21,14 +31,20 @@
 
 .stat-body {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
+  flex-direction: column;
+  gap: 8px;
   margin-top: 8px;
 }
 
 .stat-value {
   margin: 0 !important;
   font-weight: 600 !important;
+}
+
+.stat-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
 
 .stat-percentage {
@@ -92,3 +108,4 @@
 .legend-dot.last-year {
   background-color: #a0a0a0;
 }
+
