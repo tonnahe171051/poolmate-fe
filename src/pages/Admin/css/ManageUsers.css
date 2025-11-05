@@ -1,0 +1,74 @@
+.manage-users {
+  padding: 24px;
+  background-color: #f9fafb;
+  min-height: 100vh;
+}
+
+.manage-users-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 24px;
+}
+
+.manage-users-header h4 {
+  margin: 0;
+}
+
+.filters-card {
+  margin-bottom: 24px;
+  border-radius: 8px;
+}
+
+.table-card {
+  border-radius: 8px;
+}
+
+.table-card .ant-table-wrapper {
+  overflow-x: auto;
+}
+
+/* User Detail Modal */
+.user-detail-modal {
+  padding: 16px 0;
+}
+
+.user-detail-header {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.user-detail-info {
+  flex: 1;
+}
+
+/* Table custom styles */
+.ant-table-tbody > tr > td {
+  vertical-align: middle;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .manage-users {
+    padding: 16px;
+  }
+
+  .manage-users-header {
+    flex-direction: column;
+    gap: 16px;
+    align-items: flex-start;
+  }
+
+  .manage-users-header button {
+    width: 100%;
+  }
+
+  .user-detail-header {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+  }
+}

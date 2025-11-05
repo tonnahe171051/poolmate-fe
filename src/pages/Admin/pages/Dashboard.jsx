@@ -1,6 +1,9 @@
-import { Card, Col, Row, Typography, Select } from 'antd';
+import { useEffect, useState } from 'react';
+import { Card, Col, Row, Typography, Select, Spin, message } from 'antd';
 import { ArrowUpOutlined, ArrowDownOutlined } from '@ant-design/icons';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { XAxis, YAxis, Tooltip, ResponsiveContainer, Area, AreaChart } from 'recharts';
+import { adminService } from '../../../services';
+import AdminLayout from '../components/AdminLayout';
 import '../css/Dashboard.css';
 
 const { Title, Text } = Typography;
@@ -28,15 +31,22 @@ const tournamentsData = [
 ];
 
 
-const StatCard = ({ title, value, percentage, isPositive }) => (
+const StatCard = ({ title, value, percentage, isPositive, subtitle }) => (
   <Card className="stat-card">
     <Text className="stat-title">{title}</Text>
     <div className="stat-body">
       <Title level={2} className="stat-value">{value}</Title>
-      <span className={`stat-percentage ${isPositive ? 'positive' : 'negative'}`}>
-        {isPositive ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
-        {percentage}%
-      </span>
+      <div className="stat-footer">
+        <span className={`stat-percentage ${isPositive ? 'positive' : 'negative'}`}>
+          {isPositive ? <ArrowUpOutlined /> : <ArrowDownOutlined />}
+          {Math.abs(percentage)}%
+        </span>
+        {subtitle && (
+          <Text type="secondary" style={{ fontSize: '12px' }}>
+            {subtitle}
+          </Text>
+        )}
+      </div>
     </div>
   </Card>
 );
@@ -75,29 +85,95 @@ const ChartCard = ({ title, data }) => (
 
 
 const Dashboard = () => {
-  return (
-    <div className="admin-dashboard">
-      <div className="dashboard-header">
-        <Title level={4}>Overview</Title>
-        <Select defaultValue="today">
-          <Option value="today">Today</Option>
-          <Option value="week">This Week</Option>
-          <Option value="month">This Month</Option>
-        </Select>
-      </div>
+  const [loading, setLoading] = useState(true);
+  const [stats, setStats] = useState({
+    totalUsers: 0,
+    lastMonthUsers: 0,
+    usersChange: 0,
+    totalTournaments: 0,
+    lastMonthTournaments: 0,
+    tournamentsChange: 0,
+    totalVenues: 0,
+    lastMonthVenues: 0,
+    venuesChange: 0
+  });
 
+  useEffect(() => {
+    fetchDashboardData();
+  }, []);
+
+  const fetchDashboardData = async () => {
+    try {
+      setLoading(true);
+      // Gọi API summary thực tế (requires Admin role)
+      const data = await adminService.getQuickSummary();
+      
+      console.log('[Dashboard] Backend response:', data);
+      
+      setStats({
+        totalUsers: data.totalUsers || 0,
+        lastMonthUsers: 0,
+        usersChange: 0,
+        totalTournaments: data.totalTournaments || 0,
+        lastMonthTournaments: 0,
+        tournamentsChange: 0,
+        totalVenues: data.totalVenues || 0,
+        lastMonthVenues: 0,
+        venuesChange: 0
+      });
+      
+      message.success('Dashboard loaded successfully');
+    } catch (error) {
+      console.error("Failed to load dashboard:", error);
+      message.error('Failed to load dashboard data');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <AdminLayout>
+      <div className="admin-dashboard">
+        <div className="dashboard-header">
+          <Title level={4}>Overview</Title>
+          <Select defaultValue="today">
+            <Option value="today">Today</Option>
+            <Option value="week">This Week</Option>
+            <Option value="month">This Month</Option>
+          </Select>
+        </div>
+
+      {/* Main Stats Cards */}
       <Row gutter={[24, 24]}>
-        <Col xs={24} sm={12} md={6}>
-          <StatCard title="Total Users" value="7,265" percentage={11.01} isPositive={true} />
+        <Col xs={24} sm={12} lg={8}>
+          <StatCard 
+            title="Total Users" 
+            value={loading ? <Spin size="small" /> : stats.totalUsers.toLocaleString()} 
+            percentage={stats.usersChange} 
+            isPositive={stats.usersChange >= 0} 
+            loading={loading}
+            subtitle={`${stats.lastMonthUsers} last month`}
+          />
         </Col>
-        <Col xs={24} sm={12} md={6}>
-          <StatCard title="Total Tournaments" value="3,671" percentage={-0.03} isPositive={false} />
+        <Col xs={24} sm={12} lg={8}>
+          <StatCard 
+            title="Total Tournaments" 
+            value={loading ? <Spin size="small" /> : stats.totalTournaments.toLocaleString()} 
+            percentage={stats.tournamentsChange} 
+            isPositive={stats.tournamentsChange >= 0} 
+            loading={loading}
+            subtitle={`${stats.lastMonthTournaments} last month`}
+          />
         </Col>
-        <Col xs={24} sm={12} md={6}>
-          <StatCard title="New Users" value="156" percentage={15.03} isPositive={true} />
-        </Col>
-        <Col xs={24} sm={12} md={6}>
-          <StatCard title="Active Users" value="2,318" percentage={6.08} isPositive={true} />
+        <Col xs={24} sm={12} lg={8}>
+          <StatCard 
+            title="Total Venues" 
+            value={loading ? <Spin size="small" /> : stats.totalVenues.toLocaleString()} 
+            percentage={stats.venuesChange} 
+            isPositive={stats.venuesChange >= 0} 
+            loading={loading}
+            subtitle={`${stats.lastMonthVenues} last month`}
+          />
         </Col>
       </Row>
 
@@ -112,7 +188,8 @@ const Dashboard = () => {
             <ChartCard title="Tournaments" data={tournamentsData} />
         </Col>
       </Row>
-    </div>
+      </div>
+    </AdminLayout>
   );
 };
 
