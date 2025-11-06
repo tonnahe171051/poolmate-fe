@@ -3,6 +3,22 @@ import { rest } from "msw";
 const BASE_URL = "https://localhost:7127/api";
 
 export const handlers = [
+  // ==================== AUTH ====================
+
+  // POST /api/Auth/login
+  rest.post(`${BASE_URL}/Auth/login`, (req, res, ctx) => {
+    return res(
+      ctx.status(200),
+      ctx.json({
+        token: "mock-jwt-token",
+        userId: "123",
+        userName: "testuser",
+        userEmail: "test@example.com",
+        roles: ["User"],
+      })
+    );
+  }),
+
   // ==================== TOURNAMENTS ====================
 
   // GET /api/Tournaments/{id}
