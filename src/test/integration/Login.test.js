@@ -5,7 +5,7 @@ import { rest } from "msw";
 import { setupServer } from "msw/node";
 import { renderWithProviders } from "../helpers/test-utils";
 import LoginPage from "../../pages/Auth/Login/LoginPage";
-import { AuthProvider } from "../contexts/AuthContext";
+import { AuthProvider } from "../../contexts/AuthContext";
 import { toast } from "react-toastify";
 
 // Mock react-toastify
