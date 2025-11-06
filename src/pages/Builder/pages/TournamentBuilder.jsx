@@ -46,7 +46,6 @@ const GAME_TYPE_CONFIG = {
 const BRACKET_TYPE_CONFIG = {
   SingleElimination: "Single Elimination",
   DoubleElimination: "Double Elimination",
-  RoundRobin: "Round Robin",
 };
 
 const TournamentBuilder = () => {

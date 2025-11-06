@@ -1,31 +1,57 @@
 # Hướng dẫn sử dụng thư mục `src/test`
 
-Tập hợp các helper và mocks dùng cho unit/integration test. Mục tiêu: tất cả các file test helper và mock đặt chung để dễ bảo trì.
+Tập hợp các helper và mocks dùng cho unit/integration test. Mục tiêu: tất cả các file test helper và mock đặt chung theo cấu trúc rõ ràng để dễ bảo trì.
 
-Các file chính:
+## Cấu trúc thư mục
 
-- `test-utils.js`
-  - Chứa `renderWithProviders` và `createTestQueryClient`.
-  - Dùng để render component trong test với các provider cần thiết (React Query, Router).
-  - Xuất lại tất cả từ `@testing-library/react` để thuận tiện.
+```
+src/test/
+├── helpers/                    # Các helper và utilities
+│   ├── test-utils.js          # renderWithProviders, createTestQueryClient
+│   └── test-helpers.js        # fillFormField, clickButton, wait helpers
+├── mocks/                     # MSW mocks cho API
+│   ├── handlers.js            # HTTP request handlers
+│   └── server.js              # MSW server setup
+├── integration/               # Integration tests
+│   ├── SimpleLoginForm.integration.test.js
+│   └── TournamentList.integration.test.js
+├── unit/                      # Unit tests
+│   └── Counter.unit.test.js
+├── README.md                  # File này
+└── INTEGRATION_TEST_PLAN.md   # Lộ trình viết integration tests
+```
 
-- `test-helpers.js`
-  - Các helper nhỏ: `fillFormField`, `clickButton`, `waitForLoadingToFinish`, `waitForElement`.
-  - Dùng kết hợp với `@testing-library/user-event` và `screen`.
+## Các file chính:
 
-- `mocks/handlers.js` và `mocks/server.js`
-  - `handlers.js` chứa danh sách route mock (dùng `msw` mới - `http` API).
-  - `server.js` khởi tạo MSW server bằng `setupServer(...handlers)` và export `server`.
+### `helpers/test-utils.js`
+- Chứa `renderWithProviders` và `createTestQueryClient`
+- Dùng để render component trong test với các provider cần thiết (React Query, Router)
+- Xuất lại tất cả từ `@testing-library/react` để thuận tiện
 
-Gợi ý dùng:
+### `helpers/test-helpers.js`
+- Các helper nhỏ: `fillFormField`, `clickButton`, `waitForLoadingToFinish`, `waitForElement`
+- Dùng kết hợp với `@testing-library/user-event` và `screen`
 
-- Trong test đơn vị hay tích hợp, import helper:
+### `mocks/handlers.js` và `mocks/server.js`
+- `handlers.js` chứa danh sách route mock (dùng `msw` mới - `http` API)
+- `server.js` khởi tạo MSW server bằng `setupServer(...handlers)` và export `server`
 
-  - import { renderWithProviders, screen } from '../../test/test-utils';
-  - import { fillFormField } from '../../test/test-helpers';
+## Cách sử dụng:
 
-- `src/setupTests.js` đã được cập nhật để import `server` từ `./test/mocks/server` và thiết lập lifecycle (listen/reset/close).
+### Integration Tests
+```javascript
+import { renderWithProviders } from '../helpers/test-utils';
+import { fillFormField, clickButton } from '../helpers/test-helpers';
+import { server } from '../mocks/server';
+```
 
-Lưu ý tương thích:
+### Unit Tests
+```javascript
+import { render, screen } from '@testing-library/react';
+// Không cần providers cho unit tests đơn giản
+```
 
-- Để giữ backward-compatibility, thư mục cũ `src/test-utils` vẫn tồn tại nhưng chỉ chứa các re-export đến `src/test`. Bạn nên cập nhật các import trong codebase sang `src/test` dần dần.
+## Ví dụ cụ thể:
+
+Xem các file trong `integration/` và `unit/` để tham khảo cách viết test.
+
