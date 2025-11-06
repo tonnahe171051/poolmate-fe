@@ -1,12 +1,12 @@
-import React from 'react';
-import { render, screen } from '@testing-library/react';
+import React from "react";
+import { render, screen } from "@testing-library/react";
 
 // Đây là test đơn giản nhất - không cần MSW
 const HelloWorld = () => <h1>Hello World</h1>;
 
-describe('Hello World Simple Test', () => {
-  test('renders hello world', () => {
+describe("Hello World Simple Test", () => {
+  test("renders hello world", () => {
     render(<HelloWorld />);
-    expect(screen.getByText('Hello World')).toBeInTheDocument();
+    expect(screen.getByText("Hello World")).toBeInTheDocument();
   });
 });
