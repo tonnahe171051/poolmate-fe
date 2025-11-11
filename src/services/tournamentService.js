@@ -151,14 +151,34 @@ const tournamentService = {
     }
   },
   // Create bracket (POST /api/Tournaments/{id}/bracket/create)
-  createBracket: async (id) => {
+  createBracket: async (tournamentId, data = null) => {
     try {
+      const config = {
+        headers: { "Content-Type": "application/json" },
+      };
+
       const response = await axiosInstance.post(
-        `/Tournaments/${id}/bracket/create`
+        `/Tournaments/${tournamentId}/bracket/create`,
+        data,
+        config
       );
       return response.data;
     } catch (error) {
       console.error("Error creating bracket:", error);
+      console.error("Request data:", data);
+      throw error;
+    }
+  },
+
+  // Get tournament players (GET /api/Tournaments/{id}/players)
+  getTournamentPlayers: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/players`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching tournament players:", error);
       throw error;
     }
   },

@@ -44,18 +44,30 @@ const buildUpdatePayload = (formData) => {
     rule: mapEnumValue("ruleType", formData.rules),
     breakFormat: formData.breakFormat,
 
-    // Multi-stage settings
+    // Multi-stage settings (matching backend UpdateAsync logic)
     isMultiStage: isMultiStage,
+
+    // Stage1 settings (Priority: Stage1Type > BracketType for multi, only BracketType for single)
     stage1Type: mapEnumValue("bracketType", formData.stage1Type),
+    bracketType: mapEnumValue("bracketType", formData.stage1Type),
+
+    // Stage1 ordering (Priority: Stage1Ordering > BracketOrdering for multi, only BracketOrdering for single)
     stage1Ordering: mapEnumValue(
       "bracketOrdering",
       formData.stage1Ordering || "random"
     ),
-    bracketType: mapEnumValue("bracketType", formData.stage1Type),
     bracketOrdering: mapEnumValue(
       "bracketOrdering",
       formData.stage1Ordering || "random"
     ),
+
+    // Stage2 settings (only for multi-stage, will be ignored by backend for single-stage)
+    advanceToStage2Count: isMultiStage
+      ? parseInt(formData.advanceToStage2Count) || undefined
+      : undefined,
+    stage2Ordering: isMultiStage
+      ? mapEnumValue("bracketOrdering", formData.stage2Ordering || "random")
+      : undefined,
 
     winnersRaceTo: parseInt(formData.winnersRaceTo) || undefined,
     losersRaceTo: parseInt(formData.losersRaceTo) || undefined,
@@ -78,16 +90,6 @@ const buildUpdatePayload = (formData) => {
         : undefined,
   };
 
-  // Add multi-stage specific fields
-  if (isMultiStage) {
-    payload.advanceToStage2Count =
-      parseInt(formData.advanceToStage2Count) || undefined;
-    payload.stage2Ordering = mapEnumValue(
-      "bracketOrdering",
-      formData.stage2Ordering || "random"
-    );
-  }
-
   // Remove undefined values
   Object.keys(payload).forEach(
     (key) => payload[key] === undefined && delete payload[key]
@@ -98,6 +100,23 @@ const buildUpdatePayload = (formData) => {
 // Helper: Build tournament create payload
 const buildCreatePayload = (formData) => {
   const isMultiStage = formData.stageType === "multi";
+
+  // Determine bracket settings based on stage type (matching backend logic)
+  const bracketType = mapEnumValue(
+    "bracketType",
+    formData.stage1Type,
+    "DoubleElimination"
+  );
+  const bracketOrdering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage1Ordering || "random",
+    "Random"
+  );
+  const stage2Ordering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage2Ordering || "random",
+    "Random"
+  );
 
   const payload = {
     name: formData.name?.trim() || "Untitled Tournament",
@@ -113,28 +132,17 @@ const buildCreatePayload = (formData) => {
     rule: mapEnumValue("ruleType", formData.rules, "WPA"),
     breakFormat: formData.breakFormat || "WinnerBreak",
 
-    // Multi-stage settings
+    // Multi-stage settings (matching backend CreateAsync logic)
     isMultiStage: isMultiStage,
-    stage1Type: mapEnumValue(
-      "bracketType",
-      formData.stage1Type,
-      "DoubleElimination"
-    ),
-    stage1Ordering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random",
-      "Random"
-    ),
-    bracketType: mapEnumValue(
-      "bracketType",
-      formData.stage1Type,
-      "DoubleElimination"
-    ),
-    bracketOrdering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random",
-      "Random"
-    ),
+    advanceToStage2Count: isMultiStage
+      ? parseInt(formData.advanceToStage2Count) || null
+      : null,
+    stage1Ordering: bracketOrdering, // Sync with BracketOrdering
+    stage2Ordering: stage2Ordering,
+
+    // Bracket settings (synced with Stage1)
+    bracketType: bracketType,
+    bracketOrdering: bracketOrdering,
 
     winnersRaceTo: parseInt(formData.winnersRaceTo) || null,
     losersRaceTo: parseInt(formData.losersRaceTo) || null,
@@ -154,17 +162,6 @@ const buildCreatePayload = (formData) => {
         ? parseFloat(formData.totalPrize)
         : null,
   };
-
-  // Add multi-stage specific fields
-  if (isMultiStage) {
-    payload.advanceToStage2Count =
-      parseInt(formData.advanceToStage2Count) || null;
-    payload.stage2Ordering = mapEnumValue(
-      "bracketOrdering",
-      formData.stage2Ordering || "random",
-      "Random"
-    );
-  }
 
   return payload;
 };

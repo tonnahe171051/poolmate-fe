@@ -10,6 +10,7 @@ import {
   Tag,
   Typography,
 } from "antd";
+import { ReloadOutlined } from "@ant-design/icons";
 import ViewBracket from "../../Bracket/ViewBracket";
 
 const { Text } = Typography;
@@ -21,11 +22,13 @@ export const BracketPreviewSection = ({
   currentTournamentData,
   isGenerating,
   onGenerateBracket,
+  showGenerateButton = true,
+  bracketCreationMode = null,
+  onAssignPlayer,
 }) => {
   if (!bracketData) return null;
 
   // Calculate dynamic height for ViewBracket based on number of rounds
-  // Each round needs approximately 150px height
   const totalRounds = bracketData.stage1?.totalRounds || 1;
   const bracketHeight = Math.max(500, totalRounds * 150);
 
@@ -34,15 +37,24 @@ export const BracketPreviewSection = ({
       {/* Success message if bracket already generated */}
       {bracketData.hasRounds && (
         <Alert
-          message="Bracket Generated Successfully"
-          description="The tournament bracket has been generated. You can review the matches below."
+          message={
+            bracketCreationMode === "empty"
+              ? "Empty Bracket Created"
+              : "Bracket Generated Successfully"
+          }
+          description={
+            bracketCreationMode === "empty"
+              ? "The empty bracket structure has been created. Assign players from the left panel."
+              : "The tournament bracket has been generated with random player assignments."
+          }
           type="success"
           showIcon
           closable
+          style={{ marginBottom: 16 }}
         />
       )}
 
-      {/* Validation Errors - Only show if bracket not generated yet */}
+      {/* Validation Errors */}
       {!bracketData.hasRounds && bracketData.validationErrors?.length > 0 && (
         <Alert
           message="Validation Errors"
@@ -56,19 +68,31 @@ export const BracketPreviewSection = ({
           type="warning"
           showIcon
           closable
+          style={{ marginBottom: 16 }}
         />
       )}
 
       {/* Tournament Info Card */}
-      <Card size="small">
+      <Card size="small" style={{ marginBottom: 16 }}>
         <Row gutter={[16, 16]}>
           <Col span={24}>
             <Space direction="vertical" size={8} style={{ width: "100%" }}>
-              <Text strong style={{ fontSize: 16 }}>
-                {bracketData.tournamentName ||
-                  currentTournamentData?.name ||
-                  "Tournament"}
-              </Text>
+              <Space style={{ width: "100%", justifyContent: "space-between" }}>
+                <Text strong style={{ fontSize: 16 }}>
+                  {bracketData.tournamentName ||
+                    currentTournamentData?.name ||
+                    "Tournament"}
+                </Text>
+                {bracketCreationMode && (
+                  <Tag
+                    color={bracketCreationMode === "empty" ? "blue" : "green"}
+                  >
+                    {bracketCreationMode === "empty"
+                      ? "Empty Bracket"
+                      : "Random Bracket"}
+                  </Tag>
+                )}
+              </Space>
               <Space size={16} wrap>
                 <Text type="secondary">
                   <strong>Total Players:</strong>{" "}
@@ -106,6 +130,7 @@ export const BracketPreviewSection = ({
               <Tag color="blue">{bracketData.stage1.bracketType}</Tag>
             </Space>
           }
+          style={{ marginBottom: 16 }}
         >
           <Row gutter={[16, 8]}>
             <Col span={12}>
@@ -153,6 +178,7 @@ export const BracketPreviewSection = ({
               <Tag color="green">{bracketData.stage2.bracketType}</Tag>
             </Space>
           }
+          style={{ marginBottom: 16 }}
         >
           <Row gutter={[16, 8]}>
             <Col span={12}>
@@ -171,17 +197,13 @@ export const BracketPreviewSection = ({
               <Text type="secondary">Total Matches: </Text>
               <Text strong>{bracketData.stage2.totalMatches}</Text>
             </Col>
-            <Col span={12}>
-              <Text type="secondary">Byes: </Text>
-              <Text strong>{bracketData.stage2.byeCount}</Text>
-            </Col>
           </Row>
         </Card>
       )}
 
-      {/* Generate Bracket Section - Only show if bracket not generated yet */}
-      {!bracketData.hasRounds && (
-        <Card size="small">
+      {/* Generate Bracket Section - Only show if explicitly enabled */}
+      {showGenerateButton && !bracketData.hasRounds && (
+        <Card size="small" style={{ marginBottom: 16 }}>
           <Row gutter={[16, 16]} align="middle">
             <Col flex="auto">
               <Space direction="vertical" size={4}>
@@ -208,31 +230,48 @@ export const BracketPreviewSection = ({
         </Card>
       )}
 
-      {/* Bracket Visualization - Show when rounds data is available */}
+      {/* Bracket Visualization */}
       {bracketData.hasRounds && bracketData.stage1?.rounds ? (
-        <>
-          {/* ViewBracket Component */}
-          <Card size="small" title="Bracket Visualization">
-            <div
-              style={{
-                minHeight: bracketHeight,
-                padding: "16px 0",
-                overflow: "auto",
-              }}
-            >
-              <ViewBracket
-                mode={bracketMode}
-                players={playersForBracket}
-                bracketSize={bracketData.stage1.bracketSize}
-                seedMethod={
-                  bracketData.stage1.ordering === "Random"
-                    ? "random"
-                    : "sequential"
-                }
-              />
-            </div>
-          </Card>
-        </>
+        <Card
+          size="small"
+          title={
+            <Space style={{ width: "100%", justifyContent: "space-between" }}>
+              <span>Bracket Visualization</span>
+              {bracketCreationMode === "empty" && (
+                <Button
+                  type="text"
+                  size="small"
+                  icon={<ReloadOutlined />}
+                  onClick={() => window.location.reload()}
+                >
+                  Reset Bracket
+                </Button>
+              )}
+            </Space>
+          }
+        >
+          <div
+            style={{
+              minHeight: bracketHeight,
+              padding: "16px 0",
+              overflow: "auto",
+            }}
+          >
+            <ViewBracket
+              mode={bracketMode}
+              players={playersForBracket}
+              bracketSize={bracketData.stage1.bracketSize}
+              seedMethod={
+                bracketData.stage1.ordering === "Random"
+                  ? "random"
+                  : "sequential"
+              }
+              empty={bracketCreationMode === "empty"}
+              onAssignPlayer={onAssignPlayer}
+              isInteractive={bracketCreationMode === "empty"}
+            />
+          </div>
+        </Card>
       ) : (
         !bracketData.hasRounds && (
           <div
@@ -252,7 +291,7 @@ export const BracketPreviewSection = ({
                 Bracket Visualization
               </Text>
               <Text type="secondary" style={{ fontSize: 12 }}>
-                Generate bracket to view the draw
+                Create bracket to view the draw
               </Text>
             </Space>
           </div>

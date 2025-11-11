@@ -59,11 +59,27 @@ const Step1General = (props) => {
   );
 
   const handleNext = async (stepFormData) => {
+    const isMultiStage = stepFormData.stageType === "multi";
+
     // Ensure rules has a default value if not selected
     const dataWithDefaults = {
       ...stepFormData,
       venueId: selectedVenueId,
       rules: stepFormData.rules || "wpa", // Default to WPA if not set
+
+      // Handle multi-stage vs single-stage logic per backend requirements
+      isMultiStage: isMultiStage,
+
+      // For single-stage: Clear stage2 fields
+      advanceToStage2Count: isMultiStage
+        ? stepFormData.advanceToStage2Count
+        : undefined,
+      stage2Ordering: isMultiStage
+        ? stepFormData.stage2Ordering || "random"
+        : undefined,
+
+      // Ensure stage1Ordering has default
+      stage1Ordering: stepFormData.stage1Ordering || "random",
     };
 
     await calculatePreview(dataWithDefaults);
