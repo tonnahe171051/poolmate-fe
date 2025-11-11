@@ -127,6 +127,24 @@ const tournamentService = {
     }
   },
 
+  // Get tournament detail/overview by ID (GET /api/Tournaments/{id})
+  // This returns comprehensive tournament information for overview page
+  getTournamentDetail: async (id) => {
+    try {
+      const response = await axiosInstance.get(`/Tournaments/${id}`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching tournament detail:", error);
+      
+      if (error.response) {
+        console.error("Response status:", error.response.status);
+        console.error("Response data:", error.response.data);
+      }
+      
+      throw error;
+    }
+  },
+
   getDefaultImage: (gameType) => {
     const imageMap = {
       EightBall:

@@ -24,3 +24,6 @@ export const useVenueSearch = (searchText) => {
     },
   });
 };
+
+// Export useTournamentDetail from its own file
+export { default as useTournamentDetail } from "./useTournamentDetail";
