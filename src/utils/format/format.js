@@ -12,9 +12,9 @@ const formatDate = (dateString) => {
 
 const formatCurrency = (amount) => {
   if (typeof amount !== "number") return "N/A";
-  return new Intl.NumberFormat("en-US", {
+  return new Intl.NumberFormat("vi-VN", {
     style: "currency",
-    currency: "USD",
+    currency: "VND",
   }).format(amount);
 };
 

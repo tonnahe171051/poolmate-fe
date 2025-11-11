@@ -44,28 +44,6 @@ const tournamentService = {
     }
   },
 
-  // Get my tournaments (GET /api/Tournaments/my-tournaments)
-  getMyTournaments: async (
-    searchName = null,
-    status = null,
-    pageIndex = 1,
-    pageSize = 10
-  ) => {
-    try {
-      const params = { pageIndex, pageSize };
-      if (searchName) params.searchName = searchName;
-      if (status) params.status = status;
-
-      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
-        params,
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching my tournaments:", error);
-      throw error;
-    }
-  },
-
   // Delete tournament (DELETE /api/Tournaments/{id})
   deleteTournament: async (id) => {
     try {
@@ -155,6 +133,52 @@ const tournamentService = {
         "https://digitalpool.com/static/media/tournament-thumb-10ball.3f195aa5eecec9e4379f.png",
     };
     return imageMap[gameType] || imageMap.EightBall;
+  },
+
+  // Preview bracket (GET /api/Tournaments/{id}/bracket/preview)
+  previewBracket: async (id) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${id}/bracket/preview`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error previewing bracket:", error);
+      throw error;
+    }
+  },
+  // Get my tournaments (GET /api/Tournaments/my-tournaments)
+  getMyTournaments: async (
+    searchName = null,
+    status = null,
+    pageIndex = 1,
+    pageSize = 10
+  ) => {
+    try {
+      const params = { pageIndex, pageSize };
+      if (searchName) params.searchName = searchName;
+      if (status) params.status = status;
+
+      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
+        params,
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching my tournaments:", error);
+      throw error;
+    }
+  },
+  // Create bracket (POST /api/Tournaments/{id}/bracket/create)
+  createBracket: async (id) => {
+    try {
+      const response = await axiosInstance.post(
+        `/Tournaments/${id}/bracket/create`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error creating bracket:", error);
+      throw error;
+    }
   },
 };
 

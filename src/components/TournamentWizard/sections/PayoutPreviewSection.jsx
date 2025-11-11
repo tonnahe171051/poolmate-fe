@@ -5,6 +5,13 @@ const PayoutPreviewSection = ({
   payoutPreview,
   currentFormData,
 }) => {
+  const formatVND = (amount) => {
+    return new Intl.NumberFormat("vi-VN", {
+      style: "currency",
+      currency: "VND",
+    }).format(amount || 0);
+  };
+
   return (
     <div
       style={{
@@ -20,20 +27,23 @@ const PayoutPreviewSection = ({
       ) : payoutPreview ? (
         <div>
           <p>
-            <strong>Total Prize Pool:</strong> ${payoutPreview.total || 0}
+            <strong>Total Prize Pool:</strong> {formatVND(payoutPreview.total)}
           </p>
           <p>
             <strong>Players:</strong> {payoutPreview.players || 0}
           </p>
           <p>
-            <strong>Entry Fee × Players:</strong> $
-            {(currentFormData?.entryFee || 0) * (payoutPreview.players || 0)}
+            <strong>Entry Fee × Players:</strong>{" "}
+            {formatVND(
+              (currentFormData?.entryFee || 0) * (payoutPreview.players || 0)
+            )}
           </p>
           <p>
-            <strong>Added Money:</strong> ${currentFormData?.addedMoney || 0}
+            <strong>Added Money:</strong>{" "}
+            {formatVND(currentFormData?.addedMoney)}
           </p>
           <p>
-            <strong>Admin Fee:</strong> -${currentFormData?.adminFee || 0}
+            <strong>Admin Fee:</strong> -{formatVND(currentFormData?.adminFee)}
           </p>
           {payoutPreview.breakdown && payoutPreview.breakdown.length > 0 && (
             <div>
@@ -41,7 +51,8 @@ const PayoutPreviewSection = ({
               <ul>
                 {payoutPreview.breakdown.map((payout, index) => (
                   <li key={index}>
-                    Rank {payout.rank}: ${payout.amount} ({payout.percent}%)
+                    Rank {payout.rank}: {formatVND(payout.amount)} (
+                    {payout.percent}%)
                   </li>
                 ))}
               </ul>
