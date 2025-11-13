@@ -10,6 +10,7 @@ import {
 import { Alert } from "antd";
 import { antdTheme } from "../../theme/antdTheme";
 import { useDrop } from "react-dnd";
+import CountryFlag from "../common/CountryFlag";
 
 const ViewBracket = ({
   mode = "single",
@@ -239,13 +240,29 @@ const ViewBracket = ({
   const InteractiveMatch = (props) => {
     const { match, ...restProps } = props;
 
+    // MOVED: Enhance match participants FIRST (before any conditional logic)
+    const enhancedMatch = useMemo(() => {
+      if (!match || !match.participants) return match;
+
+      return {
+        ...match,
+        participants: match.participants.map((participant) => {
+          if (!participant) return participant;
+
+          // Find player data to get country
+          const playerData = seededPlayers.find((p) => p.id === participant.id);
+
+          return {
+            ...participant,
+            country: playerData?.country || participant.country,
+          };
+        }),
+      };
+    }, [match]);
+
     // Check if this match is droppable (only first round in single, or first round of upper bracket in double)
     const isDroppable = useMemo(() => {
       if (!isInteractive || !match?.id) return false;
-
-      // Parse match ID to determine if it's first round
-      // Format: "r0-m0" for single elimination
-      // Format: "LB-R1-M1" for losers bracket (should NOT be droppable)
 
       // Don't allow drops in losers bracket
       if (match.id.startsWith("LB-") || match.id.startsWith("grand-finals")) {
@@ -321,7 +338,7 @@ const ViewBracket = ({
       [match?.id, isDroppable, onAssignPlayer]
     );
 
-    // Add safety check AFTER hooks
+    // Add safety check AFTER all hooks
     if (!match || !match.participants) {
       console.warn("Invalid match data:", match);
       return null;
@@ -329,14 +346,14 @@ const ViewBracket = ({
 
     // If not interactive, render normal match
     if (!isInteractive) {
-      return <Match {...restProps} match={match} />;
+      return <Match {...restProps} match={enhancedMatch} />;
     }
 
     // If not droppable (losers bracket or later rounds), render normal match with visual indicator
     if (!isDroppable) {
       return (
         <div style={{ position: "relative", opacity: 0.6 }}>
-          <Match {...restProps} match={match} />
+          <Match {...restProps} match={enhancedMatch} />
         </div>
       );
     }
@@ -413,8 +430,25 @@ const ViewBracket = ({
           title="Drop zone active"
         />
 
-        {/* Actual match component */}
-        <Match {...restProps} match={match} />
+        {/* Actual match component with enhanced data */}
+        <Match
+          {...restProps}
+          match={enhancedMatch}
+          // Custom participant renderer to show flags
+          renderParticipant={(participant) => (
+            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+              {participant.country && (
+                <CountryFlag
+                  countryCode={participant.country}
+                  size="small"
+                  showTooltip={false}
+                  style={{ marginRight: 4 }}
+                />
+              )}
+              <span>{participant.name}</span>
+            </div>
+          )}
+        />
       </div>
     );
   };

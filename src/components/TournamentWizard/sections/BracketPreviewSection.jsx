@@ -16,9 +16,10 @@ import {
   UserOutlined,
   CloseCircleOutlined,
 } from "@ant-design/icons";
-import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { DndProvider, useDrag } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import ViewBracket from "../../Bracket/ViewBracket";
+import CountryFlag from "../../common/CountryFlag";
 
 const { Text } = Typography;
 
@@ -44,13 +45,27 @@ const DraggablePlayer = ({ player }) => {
         borderRadius: 4,
         backgroundColor: "#fff",
         transition: "all 0.2s",
+        display: "flex",
+        alignItems: "center",
+        gap: 8,
       }}
     >
-      <Space>
-        <UserOutlined />
-        <Text strong>{player.displayName}</Text>
-        {player.seed && <Tag color="blue">Seed {player.seed}</Tag>}
-      </Space>
+      <UserOutlined style={{ color: "#8c8c8c" }} />
+
+      {player.country && (
+        <CountryFlag
+          countryCode={player.country}
+          size="small"
+          showTooltip={true}
+        />
+      )}
+
+      <Text strong style={{ flex: 1 }}>
+        {player.displayName}
+      </Text>
+
+      {player.seed && <Tag color="blue">Seed {player.seed}</Tag>}
+      {player.fargoRating && <Tag color="orange">FR: {player.fargoRating}</Tag>}
     </div>
   );
 };
