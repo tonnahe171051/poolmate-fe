@@ -9,6 +9,7 @@ import {
 } from "@g-loot/react-tournament-brackets";
 import { Alert } from "antd";
 import { antdTheme } from "../../theme/antdTheme";
+import { useDrop } from "react-dnd";
 
 const ViewBracket = ({
   mode = "single",
@@ -63,19 +64,38 @@ const ViewBracket = ({
   };
 
   const seededPlayers = useMemo(() => {
-    const base = (players || []).map((p, idx) => ({
-      id: p?.id ?? String(idx + 1),
-      name: p?.name ?? `Player ${idx + 1}`,
-      seed: p?.seed ?? idx + 1,
-      country: p?.country ?? null,
-    }));
+    console.log(" ViewBracket - Creating seededPlayers:", {
+      playersInput: players,
+      playersCount: players.length,
+      isEmpty: empty,
+    });
+
+    const base = (players || []).map((p, idx) => {
+      const player = {
+        id: p?.id ?? String(idx + 1),
+        name: p?.name ?? `Player ${idx + 1}`,
+        seed: p?.seed ?? idx + 1,
+        country: p?.country ?? null,
+      };
+      console.log(`  Player ${idx}:`, player);
+      return player;
+    });
+
+    console.log("seededPlayers created:", base);
     return base;
-  }, [players]);
+  }, [players, empty]); // Add empty to dependencies
 
   // Build Single Elimination matches
   const singleMatches = useMemo(() => {
     try {
       const count = seededPlayers.length;
+
+      console.log("🏗️ Building bracket matches:", {
+        isEmpty: empty,
+        bracketSize,
+        playersCount: count,
+        seededPlayers,
+      });
 
       // Validate and normalize bracketSize
       let validBracketSize = bracketSize;
@@ -99,12 +119,35 @@ const ViewBracket = ({
         return [];
       }
 
+      // Build participants array
       const participants = [];
       if (empty) {
+        // For empty/manual mode, populate with assigned players
+        console.log(" Building empty bracket with assignments...");
         for (let i = 0; i < brSize; i++) {
-          participants.push({ id: `empty-${i}`, name: "TBD" });
+          // Find player assigned to this slot (seed matches slot + 1)
+          const assignedPlayer = seededPlayers.find((p) => p.seed === i + 1);
+
+          if (assignedPlayer) {
+            console.log(`   Slot ${i} (Seed ${i + 1}): ${assignedPlayer.name}`);
+            participants.push({
+              id: assignedPlayer.id,
+              name: assignedPlayer.name,
+              seed: assignedPlayer.seed,
+              country: assignedPlayer.country,
+            });
+          } else {
+            console.log(`  ⚪ Slot ${i} (Seed ${i + 1}): TBD`);
+            participants.push({
+              id: `empty-${i}`,
+              name: "TBD",
+              seed: i + 1,
+            });
+          }
         }
       } else {
+        // For preview mode, use players sequentially
+        console.log("📝 Building preview bracket...");
         for (let i = 0; i < brSize; i++) {
           if (i < count) {
             participants.push(seededPlayers[i]);
@@ -113,6 +156,8 @@ const ViewBracket = ({
           }
         }
       }
+
+      console.log("👥 Final participants array:", participants);
 
       const rounds = Math.log2(brSize);
 
@@ -131,8 +176,12 @@ const ViewBracket = ({
         for (let m = 0; m < matchCount; m++) {
           const matchId = `r${r}-m${m}`;
           if (r === 0) {
+            // First round - use participants
             const p1 = participants[m * 2] || { id: "tbd", name: "TBD" };
             const p2 = participants[m * 2 + 1] || { id: "tbd", name: "TBD" };
+
+            console.log(`Match ${matchId}: ${p1.name} vs ${p2.name}`);
+
             roundMatches.push({
               id: matchId,
               name: `Round ${r + 1} - Match ${m + 1}`,
@@ -159,6 +208,7 @@ const ViewBracket = ({
                 r < rounds - 1 ? `r${r + 1}-m${Math.floor(m / 2)}` : null,
             });
           } else {
+            // Subsequent rounds - TBD
             roundMatches.push({
               id: matchId,
               name: `Round ${r + 1} - Match ${m + 1}`,
@@ -177,47 +227,193 @@ const ViewBracket = ({
         allRounds.push(roundMatches);
       }
 
+      console.log("Bracket matches built successfully");
       return allRounds;
     } catch (error) {
-      console.error("Error building single matches:", error);
+      console.error(" Error building single matches:", error);
       return [];
     }
   }, [seededPlayers, bracketSize, empty]);
 
-  // Custom Match Component for interactive mode
+  // Custom Match Component for interactive mode with Drop functionality
   const InteractiveMatch = (props) => {
     const { match, ...restProps } = props;
 
-    // Add safety check
+    // Check if this match is droppable (only first round in single, or first round of upper bracket in double)
+    const isDroppable = useMemo(() => {
+      if (!isInteractive || !match?.id) return false;
+
+      // Parse match ID to determine if it's first round
+      // Format: "r0-m0" for single elimination
+      // Format: "LB-R1-M1" for losers bracket (should NOT be droppable)
+
+      // Don't allow drops in losers bracket
+      if (match.id.startsWith("LB-") || match.id.startsWith("grand-finals")) {
+        return false;
+      }
+
+      // Only allow drops in round 0 (first round)
+      const roundMatch = match.id.match(/^r(\d+)-m\d+$/);
+      if (roundMatch) {
+        const roundNumber = parseInt(roundMatch[1]);
+        return roundNumber === 0; // Only first round
+      }
+
+      return false;
+    }, [match?.id, isInteractive]);
+
+    // Setup drop zones - but only if droppable
+    const [{ isOver: isOverP1 }, dropP1] = useDrop(
+      () => ({
+        accept: "PLAYER",
+        canDrop: () => isDroppable,
+        drop: (item) => {
+          if (!isDroppable) {
+            console.warn("⚠️ Cannot drop in this match:", match.id);
+            return;
+          }
+
+          if (onAssignPlayer && match?.id) {
+            const matchIndex = parseInt(match.id.split("-m")[1]);
+            const slotPosition = matchIndex * 2;
+            console.log("🎯 Dropping player in top slot:", {
+              matchId: match.id,
+              matchIndex,
+              slotPosition,
+              playerId: item.player.id,
+            });
+            onAssignPlayer(slotPosition, item.player.id);
+          }
+        },
+        collect: (monitor) => ({
+          isOver: monitor.isOver() && monitor.canDrop(),
+        }),
+      }),
+      [match?.id, isDroppable, onAssignPlayer]
+    );
+
+    const [{ isOver: isOverP2 }, dropP2] = useDrop(
+      () => ({
+        accept: "PLAYER",
+        canDrop: () => isDroppable,
+        drop: (item) => {
+          if (!isDroppable) {
+            console.warn("⚠️ Cannot drop in this match:", match.id);
+            return;
+          }
+
+          if (onAssignPlayer && match?.id) {
+            const matchIndex = parseInt(match.id.split("-m")[1]);
+            const slotPosition = matchIndex * 2 + 1;
+            console.log("🎯 Dropping player in bottom slot:", {
+              matchId: match.id,
+              matchIndex,
+              slotPosition,
+              playerId: item.player.id,
+            });
+            onAssignPlayer(slotPosition, item.player.id);
+          }
+        },
+        collect: (monitor) => ({
+          isOver: monitor.isOver() && monitor.canDrop(),
+        }),
+      }),
+      [match?.id, isDroppable, onAssignPlayer]
+    );
+
+    // Add safety check AFTER hooks
     if (!match || !match.participants) {
       console.warn("Invalid match data:", match);
       return null;
     }
 
-    const handleMatchClick = () => {
-      if (isInteractive && onAssignPlayer) {
-        onAssignPlayer(match.id);
-      }
-    };
+    // If not interactive, render normal match
+    if (!isInteractive) {
+      return <Match {...restProps} match={match} />;
+    }
 
+    // If not droppable (losers bracket or later rounds), render normal match with visual indicator
+    if (!isDroppable) {
+      return (
+        <div style={{ position: "relative", opacity: 0.6 }}>
+          <Match {...restProps} match={match} />
+        </div>
+      );
+    }
+
+    // Render interactive match with drop zones (only for droppable matches)
     return (
-      <div
-        onClick={handleMatchClick}
-        style={{
-          cursor: isInteractive ? "pointer" : "default",
-          transition: "all 0.2s",
-        }}
-        onMouseEnter={(e) => {
-          if (isInteractive) {
-            e.currentTarget.style.transform = "scale(1.02)";
-          }
-        }}
-        onMouseLeave={(e) => {
-          if (isInteractive) {
-            e.currentTarget.style.transform = "scale(1)";
-          }
-        }}
-      >
+      <div style={{ position: "relative" }}>
+        {/* Drop zone for participant 1 */}
+        <div
+          ref={dropP1}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "50%",
+            backgroundColor:
+              isOverP1 && isDroppable
+                ? "rgba(24, 144, 255, 0.15)"
+                : "transparent",
+            border:
+              isOverP1 && isDroppable
+                ? "2px dashed #1890ff"
+                : "2px dashed transparent",
+            borderRadius: "4px 4px 0 0",
+            zIndex: isOverP1 ? 10 : 1,
+            pointerEvents: "auto",
+            transition: "all 0.2s",
+            cursor: isDroppable ? "copy" : "not-allowed",
+          }}
+          title="Drop player here"
+        />
+
+        {/* Drop zone for participant 2 */}
+        <div
+          ref={dropP2}
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            width: "100%",
+            height: "50%",
+            backgroundColor:
+              isOverP2 && isDroppable
+                ? "rgba(24, 144, 255, 0.15)"
+                : "transparent",
+            border:
+              isOverP2 && isDroppable
+                ? "2px dashed #1890ff"
+                : "2px dashed transparent",
+            borderRadius: "0 0 4px 4px",
+            zIndex: isOverP2 ? 10 : 1,
+            pointerEvents: "auto",
+            transition: "all 0.2s",
+            cursor: isDroppable ? "copy" : "not-allowed",
+          }}
+          title="Drop player here"
+        />
+
+        {/* Visual indicator that this match is droppable */}
+        <div
+          style={{
+            position: "absolute",
+            top: -8,
+            right: -8,
+            width: 16,
+            height: 16,
+            borderRadius: "50%",
+            backgroundColor: "#52c41a",
+            border: "2px solid white",
+            zIndex: 5,
+            pointerEvents: "none",
+          }}
+          title="Drop zone active"
+        />
+
+        {/* Actual match component */}
         <Match {...restProps} match={match} />
       </div>
     );
@@ -317,11 +513,7 @@ const ViewBracket = ({
         );
 
         upperRoundMatches.forEach((upperMatch, idx) => {
-          // Minor rounds in losers bracket receive losers from upper bracket
-          // Each upper round feeds into a specific minor round in losers bracket
-          const targetLowerRoundStart = ur * 2; // Which minor round to target
-
-          // Calculate the actual index in the flattened lower array
+          const targetLowerRoundStart = ur * 2;
           let targetIndex = 0;
           for (let i = 0; i < targetLowerRoundStart; i++) {
             const isMinor = i % 2 === 0;
@@ -331,8 +523,6 @@ const ViewBracket = ({
               : Math.pow(2, totalRounds - 2 - round);
             targetIndex += count;
           }
-
-          // Add the match index within that round
           targetIndex += idx;
 
           if (lower[targetIndex]) {

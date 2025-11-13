@@ -123,22 +123,45 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Handle manual player assignment
   const handleAssignPlayer = (slotPosition, tpId) => {
+    console.log("Assigning player:", { slotPosition, tpId });
+
     setManualAssignments((prev) => {
       const existing = prev.find((a) => a.slotPosition === slotPosition);
+
+      // Check if player already assigned elsewhere
+      const alreadyAssigned = prev.find((a) => a.tpId === tpId);
+      if (alreadyAssigned) {
+        console.warn(
+          "⚠️ Player already assigned at slot",
+          alreadyAssigned.slotPosition
+        );
+        message.warning("Player already assigned to another slot");
+        return prev;
+      }
+
       if (existing) {
+        // Update existing slot
+        console.log("Updating slot", slotPosition);
         return prev.map((a) =>
           a.slotPosition === slotPosition ? { slotPosition, tpId } : a
         );
       }
+
+      // Add new assignment
+      console.log("Adding new slot", slotPosition);
       return [...prev, { slotPosition, tpId }];
     });
+
+    message.success("Player assigned successfully");
   };
 
   // Handle remove player assignment
   const handleRemoveAssignment = (slotPosition) => {
+    console.log("Removing assignment at slot", slotPosition);
     setManualAssignments((prev) =>
       prev.filter((a) => a.slotPosition !== slotPosition)
     );
+    message.success("Player removed");
   };
 
   // Handle create bracket (called on Next button)
