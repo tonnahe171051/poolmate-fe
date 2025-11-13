@@ -25,7 +25,7 @@ const Step1General = (props) => {
     handleVenueCancel,
     handleVenueOk,
     calculatePreview,
-  } = useTournamentForm();
+  } = useTournamentForm(props.data); // Pass initial data here
 
   const fields = useMemo(
     () =>
@@ -59,16 +59,19 @@ const Step1General = (props) => {
   );
 
   const handleNext = async (stepFormData) => {
-    const isMultiStage = stepFormData.stageType === "multi";
+    // Determine stage type from form data or backend data
+    const isMultiStage =
+      stepFormData.stageType === "multi" || stepFormData.isMultiStage === true;
 
     // Ensure rules has a default value if not selected
     const dataWithDefaults = {
       ...stepFormData,
-      venueId: selectedVenueId,
-      rules: stepFormData.rules || "wpa", // Default to WPA if not set
+      venueId: selectedVenueId || stepFormData.venueId, // FIX 1: Preserve venueId
+      rules: stepFormData.rules || "wpa",
 
-      // Handle multi-stage vs single-stage logic per backend requirements
+      // Handle multi-stage vs single-stage logic
       isMultiStage: isMultiStage,
+      stageType: isMultiStage ? "multi" : "single",
 
       // For single-stage: Clear stage2 fields
       advanceToStage2Count: isMultiStage
@@ -79,7 +82,8 @@ const Step1General = (props) => {
         : undefined,
 
       // Ensure stage1Ordering has default
-      stage1Ordering: stepFormData.stage1Ordering || "random",
+      stage1Ordering:
+        stepFormData.stage1Ordering || stepFormData.bracketOrdering || "random",
     };
 
     await calculatePreview(dataWithDefaults);

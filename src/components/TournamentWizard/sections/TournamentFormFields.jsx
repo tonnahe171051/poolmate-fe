@@ -317,7 +317,7 @@ export const createTournamentFields = ({
     label: "Rules",
     type: "select",
     placeholder: "Select rules",
-    defaultValue: "wpa", // Set WPA as default
+    defaultValue: "wpa",
     options: TOURNAMENT_OPTIONS.rules,
     span: 12,
     tooltip:
