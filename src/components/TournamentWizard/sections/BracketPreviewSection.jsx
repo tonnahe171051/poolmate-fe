@@ -1,302 +1,412 @@
-import React from "react";
+import React, { useMemo } from "react";
 import {
   Alert,
   Button,
   Card,
   Col,
-  Divider,
+  List,
   Row,
   Space,
   Tag,
   Typography,
+  Empty,
 } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import {
+  ReloadOutlined,
+  UserOutlined,
+  CloseCircleOutlined,
+} from "@ant-design/icons";
+import { DndProvider, useDrag, useDrop } from "react-dnd";
+import { HTML5Backend } from "react-dnd-html5-backend";
 import ViewBracket from "../../Bracket/ViewBracket";
 
 const { Text } = Typography;
+
+// Draggable Player Item
+const DraggablePlayer = ({ player }) => {
+  const [{ isDragging }, drag] = useDrag(() => ({
+    type: "PLAYER",
+    item: { player },
+    collect: (monitor) => ({
+      isDragging: monitor.isDragging(),
+    }),
+  }));
+
+  return (
+    <div
+      ref={drag}
+      style={{
+        opacity: isDragging ? 0.5 : 1,
+        cursor: "move",
+        padding: "8px 12px",
+        marginBottom: 8,
+        border: "1px solid #d9d9d9",
+        borderRadius: 4,
+        backgroundColor: "#fff",
+        transition: "all 0.2s",
+      }}
+    >
+      <Space>
+        <UserOutlined />
+        <Text strong>{player.displayName}</Text>
+        {player.seed && <Tag color="blue">Seed {player.seed}</Tag>}
+      </Space>
+    </div>
+  );
+};
 
 export const BracketPreviewSection = ({
   bracketData,
   playersForBracket,
   bracketMode,
   currentTournamentData,
-  isGenerating,
-  onGenerateBracket,
-  showGenerateButton = true,
-  bracketCreationMode = null,
+  tournamentPlayers = [],
+  bracketGenerationMode,
+  manualAssignments = [],
   onAssignPlayer,
+  onRemoveAssignment,
+  onRegenerateRandom,
+  isRegenerating,
 }) => {
-  if (!bracketData) return null;
+  // Transform preview data to ViewBracket format
+  const transformedPlayers = useMemo(() => {
+    if (bracketGenerationMode === "empty") {
+      // For manual mode, use manual assignments
+      return manualAssignments
+        .map((assignment) => {
+          const player = tournamentPlayers.find(
+            (p) => p.id === assignment.tpId
+          );
+          return player
+            ? {
+                id: player.id,
+                name: player.displayName,
+                seed: assignment.slotPosition + 1,
+                country: player.country,
+              }
+            : null;
+        })
+        .filter(Boolean);
+    }
+
+    if (!bracketData?.stage1?.rounds?.[0]?.matches) return [];
+
+    const players = [];
+    const addedPlayers = new Set();
+
+    // Extract unique players from first round matches
+    bracketData.stage1.rounds[0].matches.forEach((match, idx) => {
+      // Add player 1
+      if (
+        match.p1Name &&
+        match.p1Name !== "TBD" &&
+        !addedPlayers.has(match.p1Name)
+      ) {
+        players.push({
+          id: match.p1Seed || `p${players.length + 1}`,
+          name: match.p1Name,
+          seed: match.p1Seed,
+          country: match.p1Country,
+          fargoRating: match.p1FargoRating,
+        });
+        addedPlayers.add(match.p1Name);
+      }
+
+      // Add player 2
+      if (
+        match.p2Name &&
+        match.p2Name !== "TBD" &&
+        !addedPlayers.has(match.p2Name)
+      ) {
+        players.push({
+          id: match.p2Seed || `p${players.length + 1}`,
+          name: match.p2Name,
+          seed: match.p2Seed,
+          country: match.p2Country,
+          fargoRating: match.p2FargoRating,
+        });
+        addedPlayers.add(match.p2Name);
+      }
+    });
+
+    return players;
+  }, [
+    bracketData,
+    bracketGenerationMode,
+    manualAssignments,
+    tournamentPlayers,
+  ]);
+
+  // Calculate available players (not yet assigned)
+  const availablePlayers = useMemo(() => {
+    if (bracketGenerationMode !== "empty") return [];
+
+    const assignedPlayerIds = manualAssignments.map((a) => a.tpId);
+    return tournamentPlayers.filter((p) => !assignedPlayerIds.includes(p.id));
+  }, [tournamentPlayers, manualAssignments, bracketGenerationMode]);
+
+  // Calculate bracket size for empty mode
+  const calculatedBracketSize = useMemo(() => {
+    if (bracketGenerationMode === "empty") {
+      // Use tournament's bracket size estimate or player count
+      const totalPlayers =
+        currentTournamentData?.totalPlayers ||
+        currentTournamentData?.bracketSizeEstimate ||
+        tournamentPlayers.length ||
+        4; // Minimum 4
+
+      // Ensure at least 2 players
+      const validPlayerCount = Math.max(2, totalPlayers);
+
+      // Round up to next power of 2
+      const powerOf2 = Math.pow(2, Math.ceil(Math.log2(validPlayerCount)));
+
+      // Ensure minimum of 4 for a valid bracket
+      const finalSize = Math.max(4, powerOf2);
+
+      console.log("Calculated bracket size:", {
+        totalPlayers,
+        validPlayerCount,
+        powerOf2,
+        finalSize,
+      });
+
+      return finalSize;
+    }
+
+    const size = bracketData?.stage1?.bracketSize || 8;
+    return Math.max(4, size); // Ensure minimum of 4
+  }, [
+    bracketGenerationMode,
+    currentTournamentData,
+    tournamentPlayers,
+    bracketData,
+  ]);
 
   // Calculate dynamic height for ViewBracket based on number of rounds
-  const totalRounds = bracketData.stage1?.totalRounds || 1;
+  const totalRounds = useMemo(() => {
+    if (bracketGenerationMode === "empty") {
+      const rounds = Math.log2(calculatedBracketSize);
+      return Number.isFinite(rounds) && rounds > 0 ? rounds : 2;
+    }
+    return bracketData?.stage1?.totalRounds || 2;
+  }, [bracketGenerationMode, calculatedBracketSize, bracketData]);
+
   const bracketHeight = Math.max(500, totalRounds * 150);
 
+  // Determine bracket mode from data
+  const effectiveBracketMode = useMemo(() => {
+    if (bracketMode) return bracketMode;
+
+    const type =
+      bracketData?.stage1?.type ||
+      currentTournamentData?.bracketType ||
+      "SingleElimination";
+
+    return type.toLowerCase().includes("double") ? "double" : "single";
+  }, [bracketData, currentTournamentData, bracketMode]);
+
+  // Check for no data
+  if (!bracketData && bracketGenerationMode !== "empty") {
+    return (
+      <Alert
+        message="No Bracket Data"
+        description="Unable to generate bracket preview."
+        type="warning"
+        showIcon
+      />
+    );
+  }
+
   return (
-    <>
-      {/* Success message if bracket already generated */}
-      {bracketData.hasRounds && (
-        <Alert
-          message={
-            bracketCreationMode === "empty"
-              ? "Empty Bracket Created"
-              : "Bracket Generated Successfully"
-          }
-          description={
-            bracketCreationMode === "empty"
-              ? "The empty bracket structure has been created. Assign players from the left panel."
-              : "The tournament bracket has been generated with random player assignments."
-          }
-          type="success"
-          showIcon
-          closable
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
-      {/* Validation Errors */}
-      {!bracketData.hasRounds && bracketData.validationErrors?.length > 0 && (
-        <Alert
-          message="Validation Errors"
-          description={
-            <ul style={{ margin: 0, paddingLeft: 20 }}>
-              {bracketData.validationErrors.map((error, index) => (
-                <li key={index}>{error}</li>
-              ))}
-            </ul>
-          }
-          type="warning"
-          showIcon
-          closable
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
-      {/* Tournament Info Card */}
-      <Card size="small" style={{ marginBottom: 16 }}>
-        <Row gutter={[16, 16]}>
-          <Col span={24}>
-            <Space direction="vertical" size={8} style={{ width: "100%" }}>
-              <Space style={{ width: "100%", justifyContent: "space-between" }}>
-                <Text strong style={{ fontSize: 16 }}>
-                  {bracketData.tournamentName ||
-                    currentTournamentData?.name ||
-                    "Tournament"}
-                </Text>
-                {bracketCreationMode && (
-                  <Tag
-                    color={bracketCreationMode === "empty" ? "blue" : "green"}
-                  >
-                    {bracketCreationMode === "empty"
-                      ? "Empty Bracket"
-                      : "Random Bracket"}
-                  </Tag>
-                )}
-              </Space>
-              <Space size={16} wrap>
-                <Text type="secondary">
-                  <strong>Total Players:</strong>{" "}
-                  {bracketData.totalPlayers || 0}
-                </Text>
-                <Text type="secondary">
-                  <strong>Type:</strong>{" "}
-                  {bracketData.isMultiStage ? "Multi Stage" : "Single Stage"}
-                </Text>
-                {currentTournamentData?.bracketType && (
-                  <Text type="secondary">
-                    <strong>Bracket:</strong>{" "}
-                    {currentTournamentData.bracketType}
-                  </Text>
-                )}
-                {currentTournamentData?.bracketSizeEstimate && (
-                  <Text type="secondary">
-                    <strong>Size:</strong>{" "}
-                    {currentTournamentData.bracketSizeEstimate} players
-                  </Text>
-                )}
-              </Space>
-            </Space>
-          </Col>
-        </Row>
-      </Card>
-
-      {/* Stage 1 Info */}
-      {bracketData.stage1 && (
-        <Card
-          size="small"
-          title={
-            <Space>
-              <span>Stage 1</span>
-              <Tag color="blue">{bracketData.stage1.bracketType}</Tag>
-            </Space>
-          }
-          style={{ marginBottom: 16 }}
-        >
-          <Row gutter={[16, 8]}>
-            <Col span={12}>
-              <Text type="secondary">Bracket Size: </Text>
-              <Text strong>{bracketData.stage1.bracketSize}</Text>
-            </Col>
-            {bracketData.stage1.totalRounds > 0 && (
-              <Col span={12}>
-                <Text type="secondary">Total Rounds: </Text>
-                <Text strong>{bracketData.stage1.totalRounds}</Text>
-              </Col>
-            )}
-            {bracketData.stage1.totalMatches > 0 && (
-              <Col span={12}>
-                <Text type="secondary">Total Matches: </Text>
-                <Text strong>{bracketData.stage1.totalMatches}</Text>
-              </Col>
-            )}
-            {bracketData.stage1.byeCount > 0 && (
-              <Col span={12}>
-                <Text type="secondary">Byes: </Text>
-                <Text strong>{bracketData.stage1.byeCount}</Text>
-              </Col>
-            )}
-          </Row>
-
-          {bracketData.stage1.players?.length > 0 && (
-            <>
-              <Divider style={{ margin: "12px 0" }} />
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                Players in Stage 1: {bracketData.stage1.players.length}
-              </Text>
-            </>
-          )}
-        </Card>
-      )}
-
-      {/* Stage 2 Info (if multi-stage) */}
-      {bracketData.stage2 && (
-        <Card
-          size="small"
-          title={
-            <Space>
-              <span>Stage 2</span>
-              <Tag color="green">{bracketData.stage2.bracketType}</Tag>
-            </Space>
-          }
-          style={{ marginBottom: 16 }}
-        >
-          <Row gutter={[16, 8]}>
-            <Col span={12}>
-              <Text type="secondary">Bracket Size: </Text>
-              <Text strong>{bracketData.stage2.bracketSize}</Text>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary">Advancing From Stage 1: </Text>
-              <Text strong>{bracketData.stage2.advancingFrom}</Text>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary">Total Rounds: </Text>
-              <Text strong>{bracketData.stage2.totalRounds}</Text>
-            </Col>
-            <Col span={12}>
-              <Text type="secondary">Total Matches: </Text>
-              <Text strong>{bracketData.stage2.totalMatches}</Text>
-            </Col>
-          </Row>
-        </Card>
-      )}
-
-      {/* Generate Bracket Section - Only show if explicitly enabled */}
-      {showGenerateButton && !bracketData.hasRounds && (
-        <Card size="small" style={{ marginBottom: 16 }}>
-          <Row gutter={[16, 16]} align="middle">
-            <Col flex="auto">
-              <Space direction="vertical" size={4}>
-                <Text strong>Generate Tournament Bracket</Text>
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  {bracketData.canGenerate
-                    ? "All requirements met. You can generate the bracket now."
-                    : "Please fix validation errors before generating bracket."}
-                </Text>
-              </Space>
-            </Col>
-            <Col>
-              <Button
-                type="primary"
-                size="large"
-                onClick={onGenerateBracket}
-                disabled={!bracketData.canGenerate || isGenerating}
-                loading={isGenerating}
-              >
-                {isGenerating ? "Generating..." : "Generate Bracket"}
-              </Button>
-            </Col>
-          </Row>
-        </Card>
-      )}
-
-      {/* Bracket Visualization */}
-      {bracketData.hasRounds && bracketData.stage1?.rounds ? (
-        <Card
-          size="small"
-          title={
-            <Space style={{ width: "100%", justifyContent: "space-between" }}>
-              <span>Bracket Visualization</span>
-              {bracketCreationMode === "empty" && (
-                <Button
-                  type="text"
-                  size="small"
-                  icon={<ReloadOutlined />}
-                  onClick={() => window.location.reload()}
+    <DndProvider backend={HTML5Backend}>
+      <Row gutter={16}>
+        {/* Bracket Visualization */}
+        <Col xs={24} lg={bracketGenerationMode === "empty" ? 18 : 24}>
+          <Space direction="vertical" size={16} style={{ width: "100%" }}>
+            {/* Regenerate Button for Random Mode */}
+            {bracketGenerationMode === "random" && (
+              <Card size="small">
+                <Space
+                  style={{ width: "100%", justifyContent: "space-between" }}
                 >
-                  Reset Bracket
-                </Button>
+                  <Text>
+                    <strong>Random Bracket Generated</strong> - Not satisfied?
+                  </Text>
+                  <Button
+                    icon={<ReloadOutlined />}
+                    onClick={onRegenerateRandom}
+                    loading={isRegenerating}
+                  >
+                    Regenerate
+                  </Button>
+                </Space>
+              </Card>
+            )}
+
+            {/* Manual Mode Instructions */}
+            {bracketGenerationMode === "empty" && (
+              <Alert
+                message="Manual Assignment Mode"
+                description={
+                  <Space direction="vertical" size={4}>
+                    <Text>
+                      Drag players from the right panel into bracket slots to
+                      assign them.
+                    </Text>
+                    <Text type="secondary">
+                      Bracket Size: {calculatedBracketSize} players | Total
+                      Rounds: {totalRounds}
+                    </Text>
+                  </Space>
+                }
+                type="info"
+                showIcon
+              />
+            )}
+
+            {/* Bracket Visualization */}
+            <Card
+              size="small"
+              title="Bracket Structure"
+              bodyStyle={{
+                padding: 16,
+                minHeight: bracketHeight,
+                overflow: "auto",
+              }}
+            >
+              {calculatedBracketSize >= 2 ? (
+                <ViewBracket
+                  mode={effectiveBracketMode}
+                  players={transformedPlayers}
+                  seedMethod={
+                    bracketData?.stage1?.ordering?.toLowerCase() || "random"
+                  }
+                  doubleFinals={effectiveBracketMode === "double"}
+                  bracketSize={calculatedBracketSize}
+                  empty={bracketGenerationMode === "empty"}
+                  isInteractive={bracketGenerationMode === "empty"}
+                  onAssignPlayer={onAssignPlayer}
+                />
+              ) : (
+                <Alert
+                  message="Invalid Bracket Size"
+                  description={`Cannot generate bracket with size ${calculatedBracketSize}. Need at least 2 players.`}
+                  type="error"
+                  showIcon
+                />
               )}
-            </Space>
-          }
-        >
-          <div
-            style={{
-              minHeight: bracketHeight,
-              padding: "16px 0",
-              overflow: "auto",
-            }}
-          >
-            <ViewBracket
-              mode={bracketMode}
-              players={playersForBracket}
-              bracketSize={bracketData.stage1.bracketSize}
-              seedMethod={
-                bracketData.stage1.ordering === "Random"
-                  ? "random"
-                  : "sequential"
-              }
-              empty={bracketCreationMode === "empty"}
-              onAssignPlayer={onAssignPlayer}
-              isInteractive={bracketCreationMode === "empty"}
-            />
-          </div>
-        </Card>
-      ) : (
-        !bracketData.hasRounds && (
-          <div
-            style={{
-              height: 400,
-              width: "100%",
-              border: "1px solid #f0f0f0",
-              borderRadius: 8,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              background: "#fafafa",
-            }}
-          >
-            <Space direction="vertical" align="center" size={8}>
-              <Text type="secondary" style={{ fontSize: 16 }}>
-                Bracket Visualization
-              </Text>
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                Create bracket to view the draw
-              </Text>
-            </Space>
-          </div>
-        )
-      )}
-    </>
+            </Card>
+
+            {/* Stage 2 Preview (if multi-stage) */}
+            {bracketData?.isMultiStage && bracketData?.stage2 && (
+              <Alert
+                message="Stage 2 Preview"
+                description="Stage 2 bracket will be generated after Stage 1 is completed based on the advancing players."
+                type="info"
+                showIcon
+              />
+            )}
+          </Space>
+        </Col>
+
+        {/* Player List Panel - Only for Manual Mode */}
+        {bracketGenerationMode === "empty" && (
+          <Col xs={24} lg={6}>
+            <Card
+              title="Available Players"
+              size="small"
+              extra={<Tag color="blue">{availablePlayers.length} left</Tag>}
+              style={{ position: "sticky", top: 16 }}
+              bodyStyle={{ maxHeight: 600, overflowY: "auto" }}
+            >
+              {availablePlayers.length > 0 ? (
+                <List
+                  dataSource={availablePlayers}
+                  renderItem={(player) => (
+                    <DraggablePlayer key={player.id} player={player} />
+                  )}
+                />
+              ) : tournamentPlayers.length === 0 ? (
+                <Empty
+                  description="No players in tournament"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              ) : (
+                <Empty
+                  description="All players assigned"
+                  image={Empty.PRESENTED_IMAGE_SIMPLE}
+                />
+              )}
+
+              {/* Assigned Players Count */}
+              {manualAssignments.length > 0 && (
+                <Card
+                  size="small"
+                  title="Assigned"
+                  style={{ marginTop: 16 }}
+                  bodyStyle={{ padding: 8 }}
+                >
+                  <Space
+                    direction="vertical"
+                    size={4}
+                    style={{ width: "100%" }}
+                  >
+                    {manualAssignments.map((assignment) => {
+                      const player = tournamentPlayers.find(
+                        (p) => p.id === assignment.tpId
+                      );
+                      return player ? (
+                        <Space
+                          key={assignment.slotPosition}
+                          style={{
+                            width: "100%",
+                            justifyContent: "space-between",
+                          }}
+                        >
+                          <Text>
+                            Slot {assignment.slotPosition + 1}:{" "}
+                            {player.displayName}
+                          </Text>
+                          <Button
+                            type="text"
+                            size="small"
+                            danger
+                            icon={<CloseCircleOutlined />}
+                            onClick={() =>
+                              onRemoveAssignment(assignment.slotPosition)
+                            }
+                          />
+                        </Space>
+                      ) : null;
+                    })}
+                  </Space>
+                </Card>
+              )}
+
+              {/* Tournament Info */}
+              <Card
+                size="small"
+                title="Tournament Info"
+                style={{ marginTop: 16 }}
+                bodyStyle={{ padding: 8 }}
+              >
+                <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Text type="secondary">
+                    Total Players: {tournamentPlayers.length}
+                  </Text>
+                  <Text type="secondary">
+                    Bracket Size: {calculatedBracketSize}
+                  </Text>
+                  <Text type="secondary">
+                    Assigned: {manualAssignments.length}/{calculatedBracketSize}
+                  </Text>
+                </Space>
+              </Card>
+            </Card>
+          </Col>
+        )}
+      </Row>
+    </DndProvider>
   );
 };

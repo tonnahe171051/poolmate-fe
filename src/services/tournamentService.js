@@ -2,6 +2,27 @@ import axiosInstance from "./axiosConfig";
 
 // Tournament Service for handling tournament-related API calls
 const tournamentService = {
+  // Get my tournaments (GET /api/Tournaments/my-tournaments)
+  getMyTournaments: async (
+    searchName = null,
+    status = null,
+    pageIndex = 1,
+    pageSize = 10
+  ) => {
+    try {
+      const params = { pageIndex, pageSize };
+      if (searchName) params.searchName = searchName;
+      if (status) params.status = status;
+
+      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
+        params,
+      });
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching my tournaments:", error);
+      throw error;
+    }
+  },
   // Create new tournament (POST /api/Tournaments)
   createTournament: async (tournamentData) => {
     try {
@@ -117,6 +138,17 @@ const tournamentService = {
     return imageMap[gameType] || imageMap.EightBall;
   },
 
+  // Get existing bracket (GET /api/Tournaments/{id}/bracket)
+  getBracket: async (id) => {
+    try {
+      const response = await axiosInstance.get(`/Tournaments/${id}/bracket`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching bracket:", error);
+      throw error;
+    }
+  },
+
   // Preview bracket (GET /api/Tournaments/{id}/bracket/preview)
   previewBracket: async (id) => {
     try {
@@ -153,19 +185,19 @@ const tournamentService = {
   // Create bracket (POST /api/Tournaments/{id}/bracket/create)
   createBracket: async (tournamentId, data = null) => {
     try {
+      const payload = data || { type: "Automatic" };
       const config = {
         headers: { "Content-Type": "application/json" },
       };
 
       const response = await axiosInstance.post(
         `/Tournaments/${tournamentId}/bracket/create`,
-        data,
+        payload,
         config
       );
       return response.data;
     } catch (error) {
       console.error("Error creating bracket:", error);
-      console.error("Request data:", data);
       throw error;
     }
   },
