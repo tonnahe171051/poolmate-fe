@@ -94,17 +94,46 @@ const TournamentWizard = () => {
           description: tournamentData.description,
           startDate: tournamentData.startUtc,
           endDate: tournamentData.endUtc,
+
+          // FIX 1: Venue mapping - thêm venue name vào autocomplete
           venueId: tournamentData.venue?.id,
-          venue: tournamentData.venue,
+          venue: tournamentData.venue?.name, // Mapping venue name cho autocomplete
 
           // Settings
           enableOnlineRegistration: tournamentData.isPublic ? "yes" : "no",
           estimatedBracketSize: tournamentData.bracketSizeEstimate,
-          playerType: tournamentData.playerType?.toLowerCase(),
-          tournamentType: tournamentData.bracketType?.toLowerCase(),
-          gameType: tournamentData.gameType?.toLowerCase(),
-          rules: tournamentData.rule?.toLowerCase(),
 
+          // FIX 2: Player type mapping - chuyển từ PascalCase sang lowercase
+          playerType: tournamentData.playerType?.toLowerCase(), // "Singles" -> "singles"
+
+          // FIX 2 & 3: Multi-stage settings - Map đúng stageType và stage1Type
+          stageType: tournamentData.isMultiStage ? "multi" : "single",
+          isMultiStage: tournamentData.isMultiStage,
+          advanceToStage2Count: tournamentData.advanceToStage2Count,
+
+          // FIX 3: Stage 1 settings - Map bracketType từ "DoubleElimination" -> "doubleelimination"
+          stage1Type: tournamentData.bracketType
+            ?.replace(/([A-Z])/g, (match) => match.toLowerCase())
+            .replace(/\s+/g, ""), // "DoubleElimination" -> "doubleelimination"
+
+          stage1Ordering:
+            tournamentData.stage1Ordering?.toLowerCase() ||
+            tournamentData.bracketOrdering?.toLowerCase() ||
+            "random",
+
+          // FIX 2: Stage 2 settings - chỉ set khi isMultiStage = true
+          stage2Ordering: tournamentData.isMultiStage
+            ? tournamentData.stage2Ordering?.toLowerCase() || "random"
+            : undefined,
+
+          // Game settings
+          gameType: tournamentData.gameType
+            ?.replace(/([A-Z])/g, (match) => match.toLowerCase())
+            .replace(/\s+/g, ""), // "EightBall" -> "eightball"
+
+          rules: tournamentData.rule?.toLowerCase(), // "WPA" -> "wpa"
+
+          // Race settings
           winnersRaceTo: tournamentData.winnersRaceTo,
           losersRaceTo: tournamentData.losersRaceTo,
           finalsRaceTo: tournamentData.finalsRaceTo,
@@ -124,6 +153,10 @@ const TournamentWizard = () => {
 
           // Flyer
           flyerUrl: tournamentData.flyerUrl,
+
+          // Stats
+          totalPlayers: tournamentData.totalPlayers,
+          totalTables: tournamentData.totalTables,
         }
       : {};
 

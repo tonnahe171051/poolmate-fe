@@ -25,7 +25,17 @@ const formatDate = (date) => {
 
 // Helper: Build tournament update payload
 const buildUpdatePayload = (formData) => {
-  const isMultiStage = formData.stageType === "multi";
+  const isMultiStage =
+    formData.stageType === "multi" || formData.isMultiStage === true;
+
+  const stage1Ordering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage1Ordering || "random"
+  );
+  const stage2Ordering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage2Ordering || "random"
+  );
 
   const payload = {
     name: formData.name?.trim(),
@@ -44,18 +54,19 @@ const buildUpdatePayload = (formData) => {
     rule: mapEnumValue("ruleType", formData.rules),
     breakFormat: formData.breakFormat,
 
-    // Multi-stage settings
+    // Multi-stage settings - UPDATED
     isMultiStage: isMultiStage,
-    stage1Type: mapEnumValue("bracketType", formData.stage1Type),
-    stage1Ordering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random"
-    ),
+    advanceToStage2Count: isMultiStage
+      ? parseInt(formData.advanceToStage2Count) || undefined
+      : undefined,
+
+    // Stage ordering - UPDATED
+    stage1Ordering: stage1Ordering,
+    stage2Ordering: isMultiStage ? stage2Ordering : undefined,
+
+    // Bracket settings - UPDATED
     bracketType: mapEnumValue("bracketType", formData.stage1Type),
-    bracketOrdering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random"
-    ),
+    bracketOrdering: stage1Ordering, // Sync with stage1Ordering
 
     winnersRaceTo: parseInt(formData.winnersRaceTo) || undefined,
     losersRaceTo: parseInt(formData.losersRaceTo) || undefined,
@@ -78,16 +89,6 @@ const buildUpdatePayload = (formData) => {
         : undefined,
   };
 
-  // Add multi-stage specific fields
-  if (isMultiStage) {
-    payload.advanceToStage2Count =
-      parseInt(formData.advanceToStage2Count) || undefined;
-    payload.stage2Ordering = mapEnumValue(
-      "bracketOrdering",
-      formData.stage2Ordering || "random"
-    );
-  }
-
   // Remove undefined values
   Object.keys(payload).forEach(
     (key) => payload[key] === undefined && delete payload[key]
@@ -97,10 +98,29 @@ const buildUpdatePayload = (formData) => {
 
 // Helper: Build tournament create payload
 const buildCreatePayload = (formData) => {
-  const isMultiStage = formData.stageType === "multi";
+  const isMultiStage =
+    formData.stageType === "multi" || formData.isMultiStage === true;
+
+  // Determine bracket settings based on stage type
+  const bracketType = mapEnumValue(
+    "bracketType",
+    formData.stage1Type,
+    "DoubleElimination"
+  );
+  const stage1Ordering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage1Ordering || "random",
+    "Random"
+  );
+  const stage2Ordering = mapEnumValue(
+    "bracketOrdering",
+    formData.stage2Ordering || "random",
+    "Random"
+  );
 
   const payload = {
     name: formData.name?.trim() || "Untitled Tournament",
+    description: formData.description?.trim(),
     startUtc: formatDate(formData.startDate),
     endUtc: formatDate(formData.endDate),
     venueId: parseInt(formData.venueId) || null,
@@ -113,28 +133,19 @@ const buildCreatePayload = (formData) => {
     rule: mapEnumValue("ruleType", formData.rules, "WPA"),
     breakFormat: formData.breakFormat || "WinnerBreak",
 
-    // Multi-stage settings
+    // Multi-stage settings - UPDATED to match backend schema
     isMultiStage: isMultiStage,
-    stage1Type: mapEnumValue(
-      "bracketType",
-      formData.stage1Type,
-      "DoubleElimination"
-    ),
-    stage1Ordering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random",
-      "Random"
-    ),
-    bracketType: mapEnumValue(
-      "bracketType",
-      formData.stage1Type,
-      "DoubleElimination"
-    ),
-    bracketOrdering: mapEnumValue(
-      "bracketOrdering",
-      formData.stage1Ordering || "random",
-      "Random"
-    ),
+    advanceToStage2Count: isMultiStage
+      ? parseInt(formData.advanceToStage2Count) || null
+      : null,
+
+    // Stage ordering - UPDATED
+    stage1Ordering: stage1Ordering,
+    stage2Ordering: isMultiStage ? stage2Ordering : null,
+
+    // Bracket settings (synced with Stage1) - UPDATED
+    bracketType: bracketType,
+    bracketOrdering: stage1Ordering, // Sync with stage1Ordering
 
     winnersRaceTo: parseInt(formData.winnersRaceTo) || null,
     losersRaceTo: parseInt(formData.losersRaceTo) || null,
@@ -154,17 +165,6 @@ const buildCreatePayload = (formData) => {
         ? parseFloat(formData.totalPrize)
         : null,
   };
-
-  // Add multi-stage specific fields
-  if (isMultiStage) {
-    payload.advanceToStage2Count =
-      parseInt(formData.advanceToStage2Count) || null;
-    payload.stage2Ordering = mapEnumValue(
-      "bracketOrdering",
-      formData.stage2Ordering || "random",
-      "Random"
-    );
-  }
 
   return payload;
 };

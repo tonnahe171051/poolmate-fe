@@ -12,8 +12,8 @@ export const TOURNAMENT_OPTIONS = {
 
   // Tournament Types = Bracket Types
   tournamentTypes: [
-    { value: "single_elimination", label: "Single Elimination" },
-    { value: "double_elimination", label: "Double Elimination" },
+    { value: "singleelimination", label: "Single Elimination" },
+    { value: "doubleelimination", label: "Double Elimination" },
   ],
 
   bracketSizes: [
@@ -59,8 +59,8 @@ export const ENUM_MAPPINGS = {
   },
 
   bracketType: {
-    single_elimination: "SingleElimination",
-    double_elimination: "DoubleElimination",
+    singleelimination: "SingleElimination",
+    doubleelimination: "DoubleElimination",
   },
 
   gameType: {

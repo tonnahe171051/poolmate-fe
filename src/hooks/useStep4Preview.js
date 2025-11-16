@@ -1,220 +1,316 @@
-import { useMemo } from "react";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useState, useMemo } from "react";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
-import { tournamentService } from "../services";
+import tournamentService from "../services/tournamentService";
 
 export const useStep4Preview = (tournamentId, tournamentData) => {
-  // Fetch tournament data to get latest totalPlayers count
-  const { data: latestTournamentData, isLoading: isLoadingTournament } =
+  const queryClient = useQueryClient();
+  const [previewMode, setPreviewMode] = useState(null); // null | 'preview' | 'created'
+  const [bracketGenerationMode, setBracketGenerationMode] = useState(null); // null | 'empty' | 'random'
+  const [manualAssignments, setManualAssignments] = useState([]); // For manual player assignments
+
+  // Fetch tournament details
+  const { data: currentTournamentData, isLoading: isLoadingTournament } =
     useQuery({
       queryKey: ["tournament", tournamentId],
       queryFn: () => tournamentService.getTournament(tournamentId),
       enabled: !!tournamentId,
-      staleTime: 30000, // Cache for 30 seconds
+      staleTime: 30 * 1000,
     });
 
-  // Use latest tournament data from API, fallback to prop
-  const currentTournamentData = latestTournamentData || tournamentData;
+  // Check if bracket already exists
+  // UPDATED: Handle 404/400 errors gracefully without showing error messages
+  const { data: existingBracket, isLoading: isLoadingExistingBracket } =
+    useQuery({
+      queryKey: ["bracket", tournamentId],
+      queryFn: async () => {
+        try {
+          return await tournamentService.getBracket(tournamentId);
+        } catch (error) {
+          // If bracket doesn't exist (404 or 400), return null instead of throwing
+          if (
+            error.response?.status === 404 ||
+            error.response?.status === 400
+          ) {
+            console.log("ℹ️ Bracket not found for tournament", tournamentId);
+            return null;
+          }
+          // For other errors, throw to trigger error state
+          throw error;
+        }
+      },
+      enabled: !!tournamentId,
+      retry: false,
+      staleTime: 0,
+      // Don't show error toast for 404/400
+      meta: {
+        errorMessage: null,
+      },
+    });
 
-  // Fetch bracket preview from API
+  // Fetch bracket preview (for preview mode)
   const {
     data: bracketPreview,
     isLoading: isLoadingPreview,
     error: previewError,
     refetch: refetchPreview,
   } = useQuery({
-    queryKey: ["bracket-preview", tournamentId],
+    queryKey: ["bracketPreview", tournamentId],
     queryFn: () => tournamentService.previewBracket(tournamentId),
-    enabled: !!tournamentId,
+    enabled: !!tournamentId && !existingBracket && previewMode === "preview",
+    retry: false,
     staleTime: 0,
-    retry: 1,
   });
 
-  // Create bracket mutation
+  // Fetch tournament players
+  const { data: tournamentPlayers = [] } = useQuery({
+    queryKey: ["tournamentPlayers", tournamentId],
+    queryFn: () => tournamentService.getTournamentPlayers(tournamentId),
+    enabled: !!tournamentId,
+  });
+
+  // Create bracket mutation - Only called on Next button
   const createBracketMutation = useMutation({
-    mutationFn: () => tournamentService.createBracket(tournamentId),
+    mutationFn: async ({ tournamentId, type, manualAssignments }) => {
+      console.log("🎯 Creating bracket with type:", type);
+
+      const payload = {
+        type: type, // "Automatic" for random, "Manual" for manual assignments
+        manualAssignments: type === "Manual" ? manualAssignments : undefined,
+      };
+
+      console.log("📤 Sending request to create bracket...", payload);
+      const response = await tournamentService.createBracket(
+        tournamentId,
+        payload
+      );
+      console.log("✅ Bracket created successfully:", response);
+      return response;
+    },
     onSuccess: () => {
       message.success("Bracket created successfully!");
-      refetchPreview();
+      setPreviewMode("created");
+      queryClient.invalidateQueries(["bracket", tournamentId]);
+      queryClient.invalidateQueries(["tournament", tournamentId]);
     },
     onError: (error) => {
-      console.error("Error creating bracket:", error);
+      console.error("❌ Create bracket error:", error);
+      console.error("Response data:", error.response?.data);
+
       const errorMessage =
         error.response?.data?.message ||
-        "Failed to create bracket. Please try again.";
+        error.response?.data?.title ||
+        "Failed to create bracket";
+
       message.error(errorMessage);
     },
   });
 
-  // Format bracket data from API response
-  const bracketData = useMemo(() => {
-    if (!bracketPreview) return null;
+  // Handle preview bracket with mode selection
+  const handlePreviewBracket = (mode) => {
+    setBracketGenerationMode(mode);
+    setPreviewMode("preview");
+    if (mode === "random") {
+      refetchPreview();
+    }
+  };
 
-    // Check if this is the actual bracket structure (with rounds)
-    const hasActualBracket = bracketPreview.stage1?.rounds !== undefined;
+  // Handle regenerate random bracket
+  const handleRegenerateRandom = () => {
+    refetchPreview();
+    message.info("Regenerating bracket...");
+  };
 
-    if (hasActualBracket) {
-      // API returned full bracket structure with rounds and matches
-      const stage1 = bracketPreview.stage1;
-      const totalMatches =
-        stage1.rounds?.reduce(
-          (sum, round) => sum + (round.matches?.length || 0),
-          0
-        ) || 0;
+  // Handle manual player assignment
+  const handleAssignPlayer = (slotPosition, tpId) => {
+    console.log("Assigning player:", { slotPosition, tpId });
 
-      return {
-        tournamentName: currentTournamentData?.name || "Tournament",
-        totalPlayers: currentTournamentData?.totalPlayers || 0,
-        isMultiStage: bracketPreview.isMultiStage || false,
-        stage1: {
-          bracketType: stage1.type || "SingleElimination",
-          bracketSize: stage1.bracketSize,
-          totalRounds: stage1.rounds?.length || 0,
-          totalMatches: totalMatches,
-          byeCount: 0,
-          rounds: stage1.rounds || [],
-          ordering: stage1.ordering,
-        },
-        stage2: bracketPreview.stage2
-          ? {
-              bracketType: bracketPreview.stage2.type,
-              bracketSize: bracketPreview.stage2.bracketSize,
-              totalRounds: bracketPreview.stage2.rounds?.length || 0,
-              totalMatches:
-                bracketPreview.stage2.rounds?.reduce(
-                  (sum, round) => sum + (round.matches?.length || 0),
-                  0
-                ) || 0,
-              rounds: bracketPreview.stage2.rounds || [],
-            }
-          : null,
-        canGenerate: false,
-        validationErrors: [],
-        hasRounds: true,
-      };
+    setManualAssignments((prev) => {
+      const existing = prev.find((a) => a.slotPosition === slotPosition);
+
+      // Check if player already assigned elsewhere
+      const alreadyAssigned = prev.find((a) => a.tpId === tpId);
+      if (alreadyAssigned) {
+        console.warn(
+          "⚠️ Player already assigned at slot",
+          alreadyAssigned.slotPosition
+        );
+        message.warning("Player already assigned to another slot");
+        return prev;
+      }
+
+      if (existing) {
+        // Update existing slot
+        console.log("Updating slot", slotPosition);
+        return prev.map((a) =>
+          a.slotPosition === slotPosition ? { slotPosition, tpId } : a
+        );
+      }
+
+      // Add new assignment
+      console.log("Adding new slot", slotPosition);
+      return [...prev, { slotPosition, tpId }];
+    });
+
+    message.success("Player assigned successfully");
+  };
+
+  // Handle remove player assignment
+  const handleRemoveAssignment = (slotPosition) => {
+    console.log("Removing assignment at slot", slotPosition);
+    setManualAssignments((prev) =>
+      prev.filter((a) => a.slotPosition !== slotPosition)
+    );
+    message.success("Player removed");
+  };
+
+  // Handle create bracket (called on Next button)
+  const handleCreateBracket = async () => {
+    if (!tournamentId) {
+      message.error("Tournament ID is required");
+      return false;
     }
 
-    // Handle preview format (with totalRounds/totalMatches but no rounds yet)
-    const isPreviewFormat = bracketPreview.stage1?.totalRounds !== undefined;
-
-    if (isPreviewFormat) {
-      return {
-        tournamentName: bracketPreview.tournamentName,
-        totalPlayers: bracketPreview.totalPlayers,
-        isMultiStage: bracketPreview.isMultiStage,
-        stage1: bracketPreview.stage1
-          ? {
-              bracketType: bracketPreview.stage1.bracketType,
-              bracketSize: bracketPreview.stage1.bracketSize,
-              totalRounds: bracketPreview.stage1.totalRounds,
-              totalMatches: bracketPreview.stage1.totalMatches,
-              byeCount: bracketPreview.stage1.byeCount,
-              players: bracketPreview.stage1.players || [],
-            }
-          : null,
-        stage2: bracketPreview.stage2
-          ? {
-              bracketType: bracketPreview.stage2.bracketType,
-              bracketSize: bracketPreview.stage2.bracketSize,
-              totalRounds: bracketPreview.stage2.totalRounds,
-              totalMatches: bracketPreview.stage2.totalMatches,
-              byeCount: bracketPreview.stage2.byeCount,
-              advancingFrom: bracketPreview.stage2.advancingFrom,
-            }
-          : null,
-        canGenerate: bracketPreview.canGenerate,
-        validationErrors: bracketPreview.validationErrors || [],
-        hasRounds: false,
-      };
-    } else {
-      // Old format - flat structure (fallback)
-      return {
-        tournamentName: currentTournamentData?.name || "Tournament",
-        totalPlayers: currentTournamentData?.totalPlayers || 0,
-        isMultiStage: false,
-        stage1: {
-          bracketType:
-            currentTournamentData?.bracketType || "SingleElimination",
-          bracketSize: currentTournamentData?.bracketSizeEstimate || 8,
-          totalRounds: 0,
-          totalMatches: 0,
-          byeCount: 0,
-          players: [],
-        },
-        stage2: null,
-        canGenerate: (currentTournamentData?.totalPlayers || 0) >= 2,
-        validationErrors:
-          (currentTournamentData?.totalPlayers || 0) < 2
-            ? ["At least 2 players required to generate bracket"]
-            : [],
-        hasRounds: false,
-      };
+    if (!currentTournamentData) {
+      message.error("Tournament data not loaded");
+      return false;
     }
-  }, [bracketPreview, currentTournamentData]);
 
-  // Extract players from Round 1 matches for ViewBracket
+    try {
+      const type = bracketGenerationMode === "empty" ? "Manual" : "Automatic";
+      await createBracketMutation.mutateAsync({
+        tournamentId,
+        type,
+        manualAssignments: type === "Manual" ? manualAssignments : undefined,
+      });
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
+  const handleRefresh = () => {
+    setPreviewMode(null);
+    setBracketGenerationMode(null);
+    setManualAssignments([]);
+    refetchPreview();
+    queryClient.invalidateQueries(["bracket", tournamentId]);
+    queryClient.invalidateQueries(["tournament", tournamentId]);
+  };
+
+  // Check if bracket already exists
+  // UPDATED: Check for null instead of just checking existence
+  const hasBracket = useMemo(() => {
+    return (
+      existingBracket &&
+      existingBracket !== null &&
+      existingBracket.stages &&
+      existingBracket.stages.length > 0
+    );
+  }, [existingBracket]);
+
+  // Compute bracket mode (single/double)
+  const bracketModeComputed = useMemo(() => {
+    const bracketType =
+      currentTournamentData?.bracketType ||
+      bracketPreview?.stage1?.type ||
+      existingBracket?.stages?.[0]?.type ||
+      "SingleElimination";
+
+    return bracketType.toLowerCase().includes("double") ? "double" : "single";
+  }, [currentTournamentData, bracketPreview, existingBracket]);
+
+  // Prepare players for bracket visualization from preview
   const playersForBracket = useMemo(() => {
-    if (!bracketData?.hasRounds || !bracketData?.stage1?.rounds) return [];
+    if (bracketGenerationMode === "empty") {
+      // Return empty slots for manual mode
+      return [];
+    }
 
-    const round1 = bracketData.stage1.rounds.find((r) => r.roundNo === 1);
-    if (!round1 || !round1.matches) return [];
+    if (!bracketPreview?.stage1?.rounds?.[0]?.matches) return [];
 
     const players = [];
-    round1.matches.forEach((match) => {
+    bracketPreview.stage1.rounds[0].matches.forEach((match) => {
       if (match.p1Name && match.p1Name !== "TBD") {
         players.push({
           id: `p1-${match.positionInRound}`,
           name: match.p1Name,
+          seed: match.p1Seed,
+          country: match.p1Country,
         });
       }
       if (match.p2Name && match.p2Name !== "TBD") {
         players.push({
           id: `p2-${match.positionInRound}`,
           name: match.p2Name,
+          seed: match.p2Seed,
+          country: match.p2Country,
         });
       }
     });
 
     return players;
-  }, [bracketData]);
+  }, [bracketPreview, bracketGenerationMode]);
 
-  // Determine bracket mode for ViewBracket
-  const bracketMode = useMemo(() => {
-    const type = bracketData?.stage1?.bracketType || "SingleElimination";
-    if (type === "DoubleElimination") return "double";
-    return "single";
-  }, [bracketData]);
+  // Transform preview data to bracket data format
+  const bracketDataFromPreview = useMemo(() => {
+    if (!bracketPreview) return null;
 
-  const handleGenerateBracket = () => {
-    if (!tournamentId) {
-      message.warning("Tournament ID is required to generate bracket.");
-      return;
-    }
-
-    if (bracketData?.validationErrors?.length > 0) {
-      message.warning(
-        "Please fix validation errors before generating bracket."
-      );
-      return;
-    }
-
-    createBracketMutation.mutate();
-  };
-
-  const handleRefresh = () => {
-    refetchPreview();
-  };
+    return {
+      tournamentId: bracketPreview.tournamentId,
+      isMultiStage: bracketPreview.isMultiStage,
+      hasRounds: bracketPreview.stage1?.rounds?.length > 0,
+      canGenerate: true,
+      validationErrors: [],
+      stage1: {
+        type: bracketPreview.stage1?.type,
+        ordering: bracketPreview.stage1?.ordering,
+        bracketSize: bracketPreview.stage1?.bracketSize,
+        totalRounds: bracketPreview.stage1?.rounds?.length || 0,
+        totalMatches:
+          bracketPreview.stage1?.rounds?.reduce(
+            (sum, round) => sum + round.matches.length,
+            0
+          ) || 0,
+        rounds: bracketPreview.stage1?.rounds,
+      },
+      stage2: bracketPreview.stage2
+        ? {
+            type: bracketPreview.stage2?.type,
+            ordering: bracketPreview.stage2?.ordering,
+            bracketSize: bracketPreview.stage2?.bracketSize,
+            totalRounds: bracketPreview.stage2?.rounds?.length || 0,
+            totalMatches:
+              bracketPreview.stage2?.rounds?.reduce(
+                (sum, round) => sum + round.matches.length,
+                0
+              ) || 0,
+          }
+        : null,
+    };
+  }, [bracketPreview]);
 
   return {
     currentTournamentData,
-    bracketData,
+    bracketData: bracketDataFromPreview,
+    existingBracket,
+    hasBracket,
     playersForBracket,
-    bracketMode,
+    bracketMode: bracketModeComputed,
     isLoadingPreview,
     isLoadingTournament,
+    isLoadingExistingBracket,
     previewError,
-    isGenerating: createBracketMutation.isPending,
-    handleGenerateBracket,
+    isCreating: createBracketMutation.isPending,
+    previewMode,
+    bracketGenerationMode,
+    manualAssignments,
+    handlePreviewBracket,
+    handleRegenerateRandom,
+    handleAssignPlayer,
+    handleRemoveAssignment,
+    handleCreateBracket,
     handleRefresh,
+    tournamentPlayers,
   };
 };

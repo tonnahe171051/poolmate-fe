@@ -37,8 +37,36 @@ import { antdTheme } from "./theme/antdTheme";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      retry: 1,
+      retry: (failureCount, error) => {
+        // Don't retry on 404/400 for bracket endpoints
+        if (
+          error?.response?.config?.url?.includes("/bracket") &&
+          (error?.response?.status === 404 || error?.response?.status === 400)
+        ) {
+          return false;
+        }
+        // Retry up to 1 time for other errors
+        return failureCount < 1;
+      },
+      refetchOnWindowFocus: false,
       staleTime: 5 * 60 * 1000, // 5 minutes
+      onError: (error) => {
+        // Only log non-bracket 404/400 errors
+        const url = error?.response?.config?.url || "";
+        if (
+          !(
+            url.includes("/bracket") &&
+            (error?.response?.status === 404 || error?.response?.status === 400)
+          )
+        ) {
+          console.error("Query error:", error);
+        }
+      },
+    },
+    mutations: {
+      onError: (error) => {
+        console.error("Mutation error:", error);
+      },
     },
   },
 });

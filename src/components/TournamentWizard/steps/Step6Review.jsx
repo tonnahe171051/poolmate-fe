@@ -78,10 +78,29 @@ const Step6Review = ({
         value: formatEnumValue(data.bracketType || data.tournamentType),
       },
       { label: "Game type", value: formatEnumValue(data.gameType) },
+
+      // Multi-stage info - UPDATED
       {
-        label: "Bracket ordering",
-        value: formatEnumValue(data.bracketOrdering),
+        label: "Stage Type",
+        value: data.isMultiStage ? "Multi Stage" : "Single Stage",
       },
+      {
+        label: "Stage 1 Ordering",
+        value: formatEnumValue(data.stage1Ordering || data.bracketOrdering),
+      },
+      ...(data.isMultiStage
+        ? [
+            {
+              label: "Advance to Stage 2",
+              value: `${data.advanceToStage2Count || 0} players`,
+            },
+            {
+              label: "Stage 2 Ordering",
+              value: formatEnumValue(data.stage2Ordering),
+            },
+          ]
+        : []),
+
       { label: "Winners race to", value: data.winnersRaceTo || "N/A" },
       { label: "Losers race to", value: data.losersRaceTo || "N/A" },
       { label: "Finals race to", value: data.finalsRaceTo || "N/A" },
@@ -109,24 +128,17 @@ const Step6Review = ({
     [data]
   );
 
-  // Stats data
+  // Stats data - UPDATED
   const statsData = useMemo(
     () => [
       {
         label: "Total Players",
-        value: data.totalPlayers || data.players?.length || 0,
+        value: data.totalPlayers || 0,
       },
       {
         label: "Total Tables",
-        value: data.totalTables || data.tables?.length || 0,
+        value: data.totalTables || 0,
       },
-      {
-        label: "Bracket Size",
-        value: data.bracketSizeEstimate || data.estimatedBracketSize || "N/A",
-      },
-      { label: "Total Rounds", value: "N/A" },
-      { label: "Total Matches", value: "N/A" },
-      { label: "Total Byes", value: "N/A" },
     ],
     [data]
   );
