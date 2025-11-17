@@ -23,6 +23,19 @@ export const useTournamentDetail = (tournamentId) => {
       setError(null);
       
       const data = await tournamentService.getTournamentDetail(tournamentId);
+      console.log("🔍 Tournament Detail API Response:", data);
+      console.log("📊 Tournament Fields:", {
+        status: data.status,
+        playerType: data.playerType,
+        bracketType: data.bracketType,
+        gameType: data.gameType,
+        bracketOrdering: data.bracketOrdering,
+        rule: data.rule,
+        breakFormat: data.breakFormat,
+        onlineRegistrationEnabled: data.onlineRegistrationEnabled,
+        totalPlayers: data.totalPlayers,
+        playersList: data.playersList,
+      });
       setTournament(data);
     } catch (err) {
       console.error("Error fetching tournament detail:", err);

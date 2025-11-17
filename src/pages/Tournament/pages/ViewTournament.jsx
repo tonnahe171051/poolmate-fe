@@ -128,7 +128,10 @@ const ViewTournament = () => {
             {activeTab === "bracket" ? (
               <TournamentBracket tournament={tournament} />
             ) : activeTab === "overview" ? (
-              <TournamentOverview tournament={tournament} />
+              <TournamentOverview 
+                tournament={tournament} 
+                onSwitchToPlayers={() => setActiveTab("players")}
+              />
             ) : activeTab === "livescores" ? (
               <LiveScores tournament={tournament} />
             ) : activeTab === "players" ? (

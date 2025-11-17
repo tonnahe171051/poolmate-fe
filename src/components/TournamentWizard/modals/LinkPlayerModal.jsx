@@ -29,7 +29,7 @@ const LinkPlayerModal = ({
   onCancel,
   onSuccess,
   tournamentId,
-  players,
+  players = [], // Add default empty array
 }) => {
   const [activeTab, setActiveTab] = useState("unlinked");
   const [searchResults, setSearchResults] = useState([]);

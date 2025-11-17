@@ -1,9 +1,29 @@
 import React from "react";
 import { Table, Tag } from "antd";
+import { useTournamentPlayers } from "../../../hooks/queries/useTournamentPlayers";
+import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/Players.css";
 
-const Players = ({ tournamentData }) => {
-  const { playersList = [], totalPlayers = 0 } = tournamentData;
+const Players = ({ tournament }) => {
+  // Handle both prop names for backward compatibility
+  const tournamentData = tournament || {};
+  const tournamentId = tournamentData?.id;
+  
+  // Fetch players list from dedicated endpoint
+  const { players, loading } = useTournamentPlayers(tournamentId);
+  
+  // Use fetched players if available, fallback to tournament.playersList
+  const playersList = players.length > 0 ? players : (tournamentData.playersList || []);
+  const totalPlayers = tournamentData.totalPlayers || playersList.length;
+
+  // Debug: Log players data
+  console.log("👥 Players Component Data:", {
+    playersFromHook: players,
+    playersFromTournament: tournamentData.playersList,
+    finalPlayersList: playersList,
+    totalPlayers,
+    firstPlayer: playersList[0]
+  });
 
   const columns = [
     {
@@ -14,21 +34,18 @@ const Players = ({ tournamentData }) => {
     },
     {
       title: "Name",
-      dataIndex: "name",
-      key: "name",
+      dataIndex: "displayName", // Changed from "name" to "displayName" to match API
+      key: "displayName",
       render: (text, record) => (
         <div className="player-name-cell">
           {record.country && (
-            <img
-              src={`https://flagcdn.com/w20/${record.country.toLowerCase()}.png`}
-              alt={record.country}
-              className="country-flag"
-              onError={(e) => {
-                e.target.style.display = "none";
-              }}
+            <CountryFlag
+              countryCode={record.country}
+              size="small"
+              showTooltip={true}
             />
           )}
-          <span>{text}</span>
+          <span>{text || "-"}</span>
         </div>
       ),
     },
@@ -67,7 +84,7 @@ const Players = ({ tournamentData }) => {
       render: (status) => {
         const isConfirmed = status?.toLowerCase() === "confirmed";
         return (
-          <Tag color={isConfirmed ? "blue" : "default"}>
+          <Tag color={isConfirmed ? "orange" : "default"}>
             {status?.toUpperCase() || "-"}
           </Tag>
         );
@@ -91,6 +108,7 @@ const Players = ({ tournamentData }) => {
         rowKey="id"
         pagination={false}
         className="players-table"
+        loading={loading}
       />
     </div>
   );

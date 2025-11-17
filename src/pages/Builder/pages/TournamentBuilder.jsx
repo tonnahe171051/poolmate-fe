@@ -75,7 +75,7 @@ const TournamentBuilder = () => {
   };
 
   const handleViewTournament = (id) => {
-    navigate(`/tournaments/${id}`);
+    navigate(`/builder/${id}/dashboard`);
   };
 
   const showDeleteConfirm = (record) => {

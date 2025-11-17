@@ -70,6 +70,22 @@ const tableService = {
   },
 
   /**
+   * Xóa một bàn đơn lẻ
+   * DELETE /api/tournaments/{tournamentId}/tables/{tableId}
+   */
+  deleteTable: async (tournamentId, tableId) => {
+    try {
+      const response = await axiosInstance.delete(
+        `/Tournaments/${tournamentId}/tables/${tableId}`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error deleting table:", error);
+      throw error;
+    }
+  },
+
+  /**
    * Xóa nhiều bàn (bulk delete)
    * DELETE /api/tournaments/{tournamentId}/tables
    */

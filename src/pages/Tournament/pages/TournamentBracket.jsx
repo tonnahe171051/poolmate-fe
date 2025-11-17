@@ -1,10 +1,12 @@
 import React, { useState } from "react";
-import ReactCountryFlag from "react-country-flag";
 import { LeftOutlined } from "@ant-design/icons";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
+import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/tournamentBracket.css";
 
-const TournamentBracket = ({ tournamentData }) => {
+const TournamentBracket = ({ tournament, tournamentData }) => {
+  // Handle both prop names for backward compatibility
+  const data = tournament || tournamentData || {};
   const [showBracket, setShowBracket] = useState(false);
 
   return (
@@ -23,11 +25,11 @@ const TournamentBracket = ({ tournamentData }) => {
           <div className="bracket-fullscreen-content">
             <ViewBracket
               mode="double"
-              players={tournamentData.results.map((r, idx) => ({
+              players={data.results?.map((r, idx) => ({
                 id: idx + 1,
                 name: r.name
-              }))}
-              bracketSize={tournamentData.bracketSize ? parseInt(tournamentData.bracketSize) : 16}
+              })) || []}
+              bracketSize={data.bracketSize ? parseInt(data.bracketSize) : (data.bracketSizeEstimate || 16)}
               empty={false}
             />
           </div>
@@ -57,56 +59,62 @@ const TournamentBracket = ({ tournamentData }) => {
 
             {/* Matches List */}
             <div className="matches-list">
-              {tournamentData.matches.map((match, index) => (
-                <article key={match.id} className="match-item">
-                  {/* Table ID */}
-                  <div className="match-table-id">{match.id}</div>
+              {data.matches?.length > 0 ? (
+                data.matches.map((match, index) => (
+                  <article key={match.id} className="match-item">
+                    {/* Table ID */}
+                    <div className="match-table-id">{match.id}</div>
 
-                  {/* Match Card */}
-                  <div className="match-card-new">
-                    {/* Player 1 */}
-                    <div className="match-player left">
-                      <ReactCountryFlag 
-                        countryCode={match.player1.country} 
-                        svg
-                        className="player-flag"
-                      />
-                      <div className={`player-name ${match.player1.score < match.player2.score ? 'muted' : ''}`}>
-                        {match.player1.name}
+                    {/* Match Card */}
+                    <div className="match-card-new">
+                      {/* Player 1 */}
+                      <div className="match-player left">
+                        <CountryFlag 
+                          countryCode={match.player1.country} 
+                          size="small"
+                          showTooltip={false}
+                        />
+                        <div className={`player-name ${match.player1.score < match.player2.score ? 'muted' : ''}`}>
+                          {match.player1.name}
+                        </div>
+                      </div>
+
+                      {/* Score Display */}
+                      <div className="match-score">
+                        <span className={match.player1.score > match.player2.score ? 'winning' : ''}>
+                          {match.player1.score}
+                        </span>
+                        <span className="score-separator">:</span>
+                        <span className={match.player2.score > match.player1.score ? 'winning' : ''}>
+                          {match.player2.score}
+                        </span>
+                      </div>
+
+                      {/* Player 2 */}
+                      <div className="match-player right">
+                        <CountryFlag 
+                          countryCode={match.player2.country} 
+                          size="small"
+                          showTooltip={false}
+                        />
+                        <div className={`player-name ${match.player2.score < match.player1.score ? 'muted' : ''}`}>
+                          {match.player2.name}
+                        </div>
                       </div>
                     </div>
 
-                    {/* Score */}
-                    <div className="match-score">
-                      <div className={`score-num ${match.player1.score > match.player2.score ? 'win' : ''}`}>
-                        {match.player1.score}
-                      </div>
-                      <div className="score-vs">VS</div>
-                      <div className={`score-num ${match.player2.score > match.player1.score ? 'win' : ''}`}>
-                        {match.player2.score}
-                      </div>
+                    {/* Match Meta */}
+                    <div className="match-meta">
+                      <div className="meta-time">{match.time || 'Oct 8, 11:00h'}</div>
+                      <div className="meta-tags">{match.tags || `#${index + 1} / W#129 / L#256`}</div>
                     </div>
-
-                    {/* Player 2 */}
-                    <div className="match-player right">
-                      <ReactCountryFlag 
-                        countryCode={match.player2.country} 
-                        svg
-                        className="player-flag"
-                      />
-                      <div className={`player-name ${match.player2.score < match.player1.score ? 'muted' : ''}`}>
-                        {match.player2.name}
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Match Meta */}
-                  <div className="match-meta">
-                    <div className="meta-time">{match.time || 'Oct 8, 11:00h'}</div>
-                    <div className="meta-tags">{match.tags || `#${index + 1} / W#129 / L#256`}</div>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                ))
+              ) : (
+                <div className="no-matches">
+                  <p>No matches available yet</p>
+                </div>
+              )}
             </div>
           </div>
         </div>

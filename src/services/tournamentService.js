@@ -144,6 +144,17 @@ const tournamentService = {
     }
   },
 
+  // Get tournament players (GET /api/Tournaments/{id}/players)
+  getTournamentPlayers: async (id) => {
+    try {
+      const response = await axiosInstance.get(`/Tournaments/${id}/players`);
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching tournament players:", error);
+      throw error;
+    }
+  },
+
   getDefaultImage: (gameType) => {
     const imageMap = {
       EightBall:

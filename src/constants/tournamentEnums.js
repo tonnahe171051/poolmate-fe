@@ -102,32 +102,106 @@ export const BracketOrderingLabels = {
   [BracketOrdering.RANDOM]: "Random",
 };
 
-// Helper functions to get labels
-export const getStatusLabel = (status) => TournamentStatusLabels[status] || "Unknown";
-export const getPlayerTypeLabel = (type) => PlayerTypeLabels[type] || "Unknown";
-export const getBracketTypeLabel = (type) => BracketTypeLabels[type] || "Unknown";
-export const getGameTypeLabel = (type) => GameTypeLabels[type] || "Unknown";
-export const getRuleLabel = (rule) => RuleLabels[rule] || "Unknown";
-export const getBreakFormatLabel = (format) => BreakFormatLabels[format] || "Unknown";
-export const getPayoutModeLabel = (mode) => PayoutModeLabels[mode] || "Unknown";
-export const getBracketOrderingLabel = (ordering) => BracketOrderingLabels[ordering] || "Unknown";
+// Helper functions to get labels (handles both string and number values from backend)
+export const getStatusLabel = (status) => {
+  if (status === null || status === undefined) return "Unknown";
+  // If already a string, return it
+  if (typeof status === "string") return status;
+  // Otherwise map from number
+  return TournamentStatusLabels[status] || "Unknown";
+};
 
-// Status color helper for UI
+export const getPlayerTypeLabel = (type) => {
+  if (type === null || type === undefined) return "Unknown";
+  // If already a string, return it
+  if (typeof type === "string") return type;
+  // Otherwise map from number
+  return PlayerTypeLabels[type] || "Unknown";
+};
+
+export const getBracketTypeLabel = (type) => {
+  if (type === null || type === undefined) return "Unknown";
+  // If already a string, return formatted string
+  if (typeof type === "string") {
+    // Convert "SingleElimination" to "Single Elimination"
+    return type.replace(/([A-Z])/g, ' $1').trim();
+  }
+  // Otherwise map from number
+  return BracketTypeLabels[type] || "Unknown";
+};
+
+export const getGameTypeLabel = (type) => {
+  if (type === null || type === undefined) return "Unknown";
+  // If already a string, format it nicely
+  if (typeof type === "string") {
+    // "EightBall" -> "8-Ball", "NineBall" -> "9-Ball"
+    const gameTypeMap = {
+      "EightBall": "8-Ball",
+      "NineBall": "9-Ball", 
+      "TenBall": "10-Ball",
+      "StraightPool": "Straight Pool"
+    };
+    return gameTypeMap[type] || type;
+  }
+  // Otherwise map from number
+  return GameTypeLabels[type] || "Unknown";
+};
+
+export const getRuleLabel = (rule) => {
+  if (rule === null || rule === undefined) return "Unknown";
+  // If already a string, return it (WPA, APA, etc.)
+  if (typeof rule === "string") return rule;
+  // Otherwise map from number
+  return RuleLabels[rule] || "Unknown";
+};
+
+export const getBreakFormatLabel = (format) => {
+  if (format === null || format === undefined) return "Unknown";
+  // If already a string, format it nicely
+  if (typeof format === "string") {
+    // "WinnerBreak" -> "Winner Break"
+    return format.replace(/([A-Z])/g, ' $1').trim();
+  }
+  // Otherwise map from number
+  return BreakFormatLabels[format] || "Unknown";
+};
+
+export const getPayoutModeLabel = (mode) => {
+  if (mode === null || mode === undefined) return "Unknown";
+  // If already a string, return it
+  if (typeof mode === "string") return mode;
+  // Otherwise map from number
+  return PayoutModeLabels[mode] || "Unknown";
+};
+
+export const getBracketOrderingLabel = (ordering) => {
+  if (ordering === null || ordering === undefined) return "Unknown";
+  // If already a string, return it
+  if (typeof ordering === "string") return ordering;
+  // Otherwise map from number
+  return BracketOrderingLabels[ordering] || "Unknown";
+};
+
+// Status color helper for UI (handles both string and number status)
 export const getStatusColor = (status) => {
-  switch (status) {
-    case TournamentStatus.UPCOMING:
+  // Normalize status to string for comparison
+  const statusStr = typeof status === "string" ? status : TournamentStatusLabels[status];
+  
+  switch (statusStr) {
+    case "Upcoming":
       return {
         bg: "#E6F7FF",
         text: "#1890FF",
         border: "#91D5FF",
       };
-    case TournamentStatus.IN_PROGRESS:
+    case "In Progress":
+    case "InProgress":
       return {
         bg: "#F6FFED",
         text: "#52C41A",
         border: "#B7EB8F",
       };
-    case TournamentStatus.COMPLETED:
+    case "Completed":
       return {
         bg: "#F5F5F5",
         text: "#8C8C8C",

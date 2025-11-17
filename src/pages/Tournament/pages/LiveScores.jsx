@@ -1,10 +1,10 @@
 import React from "react";
-import ReactCountryFlag from "react-country-flag";
+import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/liveScores.css";
 
-const LiveScores = () => {
+const LiveScores = ({ tournament }) => {
   // Mock data - sẽ thay bằng API thực tế
-  const matches = [
+  const matches = tournament?.matches || [
     {
       id: 1,
       tableId: "TTV",
@@ -121,10 +121,11 @@ const LiveScores = () => {
               <div className="card-body">
                 {/* Player 1 */}
                 <div className="player-row">
-                  <ReactCountryFlag 
+                  <CountryFlag 
                     countryCode={match.player1.country}
-                    svg
-                    className="player-flag"
+                    size="small"
+                    showTooltip={false}
+                    style={{ width: '20px', height: '20px', borderRadius: '50%' }}
                   />
                   <span className={`player-name ${match.player1.score !== null && match.player1.score < match.player2.score ? 'player-name--muted' : ''}`}>
                     {match.player1.name}
@@ -133,10 +134,11 @@ const LiveScores = () => {
 
                 {/* Player 2 */}
                 <div className="player-row">
-                  <ReactCountryFlag 
+                  <CountryFlag 
                     countryCode={match.player2.country}
-                    svg
-                    className="player-flag"
+                    size="small"
+                    showTooltip={false}
+                    style={{ width: '20px', height: '20px', borderRadius: '50%' }}
                   />
                   <span className={`player-name ${match.player2.score !== null && match.player2.score < match.player1.score ? 'player-name--muted' : ''}`}>
                     {match.player2.name}

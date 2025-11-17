@@ -13,7 +13,7 @@ import {
 } from "../../../constants/tournamentEnums";
 import "../css/tournamentOverview.css";
 
-const TournamentOverview = ({ tournament }) => {
+const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   if (!tournament) {
     return (
       <div className="view-tournament__empty">
@@ -21,6 +21,19 @@ const TournamentOverview = ({ tournament }) => {
       </div>
     );
   }
+
+  // Helper to normalize status (handle both string and number from backend)
+  const isStatusUpcoming = (status) => {
+    return status === "Upcoming" || status === TournamentStatus.UPCOMING;
+  };
+
+  const isStatusInProgress = (status) => {
+    return status === "InProgress" || status === "In Progress" || status === TournamentStatus.IN_PROGRESS;
+  };
+
+  const isStatusCompleted = (status) => {
+    return status === "Completed" || status === TournamentStatus.COMPLETED;
+  };
 
   // Format date helper
   const formatDate = (dateString) => {
@@ -56,7 +69,14 @@ const TournamentOverview = ({ tournament }) => {
 
   // Render registration section based on status
   const renderRegistrationSection = () => {
-    if (tournament.status === TournamentStatus.UPCOMING && tournament.onlineRegistrationEnabled) {
+    console.log("🎯 Render Registration Section:", {
+      status: tournament.status,
+      onlineRegistrationEnabled: tournament.onlineRegistrationEnabled,
+      isUpcoming: isStatusUpcoming(tournament.status),
+      checkBoth: isStatusUpcoming(tournament.status) && tournament.onlineRegistrationEnabled
+    });
+
+    if (isStatusUpcoming(tournament.status) && tournament.onlineRegistrationEnabled) {
       return (
         <div className="view-tournament__section">
           <div className="view-tournament__section-header">
@@ -86,7 +106,7 @@ const TournamentOverview = ({ tournament }) => {
           <button className="join-tournament-btn">Join Tournament</button>
         </div>
       );
-    } else if (tournament.status === TournamentStatus.IN_PROGRESS) {
+    } else if (isStatusInProgress(tournament.status)) {
       return (
         <div className="view-tournament__section">
           <div className="view-tournament__section-header">
@@ -109,7 +129,7 @@ const TournamentOverview = ({ tournament }) => {
           </div>
         </div>
       );
-    } else if (tournament.status === TournamentStatus.COMPLETED) {
+    } else if (isStatusCompleted(tournament.status)) {
       return (
         <div className="view-tournament__section">
           <div className="view-tournament__section-header">
@@ -157,7 +177,9 @@ const TournamentOverview = ({ tournament }) => {
             <h2>OVERVIEW</h2>
             <div className="view-tournament__section-tabs">
               <button className="active">DETAILS</button>
-              <button>PLAYERS ({tournament.totalPlayers})</button>
+              <button onClick={onSwitchToPlayers}>
+                PLAYERS ({tournament.totalPlayers})
+              </button>
             </div>
           </div>
 
@@ -271,28 +293,56 @@ const TournamentOverview = ({ tournament }) => {
               <span className="detail-value">{tournament.isPublic ? "Public" : "Private"}</span>
             </div>
 
-            {tournament.entryFee && (
+            <div className="detail-row">
+              <span className="detail-label">Online registration</span>
+              <span className="detail-value">
+                {tournament.onlineRegistrationEnabled ? "Enabled" : "Disabled"}
+              </span>
+            </div>
+
+            {tournament.createdAt && (
+              <div className="detail-row">
+                <span className="detail-label">Created at</span>
+                <span className="detail-value">{formatDate(tournament.createdAt)}</span>
+              </div>
+            )}
+
+            {tournament.updatedAt && (
+              <div className="detail-row">
+                <span className="detail-label">Last updated</span>
+                <span className="detail-value">{formatDate(tournament.updatedAt)}</span>
+              </div>
+            )}
+
+            {tournament.flyerUrl && (
+              <div className="detail-row">
+                <span className="detail-label">Flyer</span>
+                <span className="detail-value">Uploaded</span>
+              </div>
+            )}
+
+            {tournament.entryFee !== null && tournament.entryFee !== undefined && (
               <div className="detail-row">
                 <span className="detail-label">Entry fee</span>
                 <span className="detail-value">${tournament.entryFee.toFixed(2)}</span>
               </div>
             )}
 
-            {tournament.adminFee && (
+            {tournament.adminFee !== null && tournament.adminFee !== undefined && (
               <div className="detail-row">
                 <span className="detail-label">Admin fee</span>
                 <span className="detail-value">${tournament.adminFee.toFixed(2)}</span>
               </div>
             )}
 
-            {tournament.addedMoney && (
+            {tournament.addedMoney !== null && tournament.addedMoney !== undefined && (
               <div className="detail-row">
                 <span className="detail-label">Added money</span>
                 <span className="detail-value">${tournament.addedMoney.toFixed(2)}</span>
               </div>
             )}
 
-            {tournament.totalPrize && (
+            {tournament.totalPrize !== null && tournament.totalPrize !== undefined && (
               <div className="detail-row">
                 <span className="detail-label">Total Prize</span>
                 <span className="detail-value prize-highlight">${tournament.totalPrize.toFixed(2)}</span>
@@ -329,7 +379,7 @@ const TournamentOverview = ({ tournament }) => {
         {renderRegistrationSection()}
 
         {/* Results Section - Only show for completed tournaments */}
-        {tournament.status === TournamentStatus.COMPLETED && (
+        {isStatusCompleted(tournament.status) && (
           <div className="view-tournament__section">
             <div className="view-tournament__section-header">
               <h2>RESULTS</h2>

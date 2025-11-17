@@ -1,0 +1,543 @@
+/* Builder Tables Styles - Giống LiveScores */
+.builder-tables-wrapper {
+  max-width: 1400px;
+  margin: 28px auto;
+  padding: 0 20px;
+  min-height: 100vh;
+}
+
+/* Grid 3 cột mặc định - giống LiveScores */
+.live-scores-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+@media (max-width: 1024px) {
+  .live-scores-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 620px) {
+  .live-scores-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Race label */
+.race-label {
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  color: #a7bacb;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  margin: 0 0 8px 8px;
+  font-size: 14px;
+}
+
+/* Card - giống LiveScores */
+.score-card {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0)), #0f2136;
+  border-radius: 18px;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+  display: grid;
+  grid-template-columns: 96px 1fr 70px;
+  align-items: stretch;
+  min-height: 84px;
+  transition: outline 0.2s ease;
+}
+
+.score-card:hover {
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+@media (max-width: 420px) {
+  .score-card {
+    grid-template-columns: 80px 1fr 62px;
+  }
+}
+
+/* Table Pill (cột trái) - giống LiveScores */
+.table-pill {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-top-left-radius: 18px;
+  border-bottom-left-radius: 18px;
+  padding: 14px 10px;
+  background: #1a3b2f;
+}
+
+.pill-content {
+  width: 100%;
+  height: 100%;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-weight: 800;
+  font-size: 18px;
+  color: #1a2330;
+  padding: 8px;
+}
+
+/* TV Table - Màu vàng */
+.status--tv .pill-content {
+  background: #E5B300;
+}
+
+/* Pending/Sắp diễn ra - Màu xám */
+.status--pending .pill-content {
+  background: #6b7c8f;
+}
+
+/* Live/Đang diễn ra - Màu xanh lá */
+.status--live .pill-content {
+  background: #38d47b;
+}
+
+/* Finished/Kết thúc - Màu đỏ */
+.status--finished .pill-content {
+  background: #ff445e;
+}
+
+/* Card Body (players) - giống LiveScores */
+.card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 16px 16px;
+}
+
+.builder-tables-wrapper .player-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.builder-tables-wrapper .player-flag {
+  width: 20px !important;
+  height: 20px !important;
+  border-radius: 50%;
+  object-fit: cover;
+  outline: 2px solid #18324f;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  flex: 0 0 20px;
+}
+
+.builder-tables-wrapper .player-name {
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #e9f1fb;
+  min-width: 0;
+}
+
+.builder-tables-wrapper .player-name--muted {
+  color: #c6d2dd;
+}
+
+/* Score Column (cột phải) - giống LiveScores */
+.builder-tables-wrapper .score-column {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 10px;
+  background: #0d1e31;
+  border-top-right-radius: 18px;
+  border-bottom-right-radius: 18px;
+}
+
+.builder-tables-wrapper .score-num {
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-weight: 900;
+  font-size: 22px;
+  color: #e9f1fb;
+}
+
+/* Màu số điểm cho trận live - cùng màu trắng */
+.status--live .score-num,
+.status--pending .score-num,
+.status--tv .score-num {
+  color: #e9f1fb;
+}
+
+/* Màu vàng cho người thắng ở trận finished */
+.status--finished .score-num.win {
+  color: #E5B300;
+}
+
+/* Action Buttons - cho pending tables */
+.action-buttons {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
+}
+
+.action-btn {
+  width: 42px !important;
+  height: 32px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 8px !important;
+  transition: all 0.2s ease !important;
+  border: none !important;
+  padding: 0 !important;
+}
+
+.action-btn--edit {
+  color: #60a5fa !important;
+  background: rgba(96, 165, 250, 0.15) !important;
+}
+
+.action-btn--edit:hover {
+  background: rgba(96, 165, 250, 0.25) !important;
+  color: #93c5fd !important;
+}
+
+.action-btn--delete {
+  color: #f87171 !important;
+  background: rgba(248, 113, 113, 0.15) !important;
+}
+
+.action-btn--delete:hover {
+  background: rgba(248, 113, 113, 0.25) !important;
+  color: #fca5a5 !important;
+}
+
+.action-btn .anticon {
+  font-size: 16px;
+}
+
+/* Match Progress Section - giống LiveScores */
+.match-progress {
+  margin-top: 10px;
+  padding: 0 8px;
+}
+
+.progress-bar-container {
+  position: relative;
+  width: 100%;
+  height: 8px;
+  background: rgba(167, 186, 203, 0.2);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+
+.progress-bar-fill {
+  position: absolute;
+  left: 0;
+  top: 0;
+  height: 100%;
+  background: linear-gradient(90deg, #E5B300 0%, #f7c948 100%);
+  border-radius: 10px;
+  transition: width 0.5s ease;
+}
+
+/* Progress bar color for finished matches */
+.status--finished .progress-bar-fill {
+  background: linear-gradient(90deg, #38d47b 0%, #4ae08b 100%);
+}
+
+/* Progress bar color for pending matches */
+.status--pending .progress-bar-fill,
+.status--tv .progress-bar-fill {
+  background: rgba(167, 186, 203, 0.3);
+}
+
+.progress-percentage {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-weight: 800;
+  font-size: 11px;
+  color: #000000;
+  z-index: 1;
+}
+
+.match-info {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-size: 13px;
+  padding: 0 4px;
+}
+
+.match-label {
+  font-weight: 600;
+  color: #a7bacb;
+}
+
+.match-time {
+  display: flex;
+  align-items: center;
+  font-weight: 500;
+  color: #8a9eb0;
+}
+
+/* Edit Table Modal Styles */
+.edit-table-modal .ant-modal-header {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 24px;
+}
+
+.edit-table-modal .ant-modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.edit-table-modal .ant-modal-body {
+  padding: 24px;
+}
+
+.edit-table-modal .ant-modal-footer {
+  border-top: 1px solid #e5e7eb;
+  padding: 16px 24px;
+}
+
+/* Edit Form Styles */
+.edit-table-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.form-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.form-input,
+.form-select {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  background: #ffffff;
+}
+
+.form-input:hover,
+.form-select:hover {
+  border-color: #9ca3af;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: #E5B300;
+  box-shadow: 0 0 0 3px rgba(229, 179, 0, 0.1);
+}
+
+.form-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+.form-checkboxes {
+  display: flex;
+  gap: 24px;
+  padding-top: 8px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #374151;
+  user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #E5B300;
+}
+
+.checkbox-label:hover {
+  color: #1f2937;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-checkboxes {
+    flex-direction: column;
+    gap: 12px;
+  }
+}
+
+/* Edit Table Modal Styles */
+.edit-table-modal .ant-modal-header {
+  border-bottom: 1px solid #e5e7eb;
+  padding: 20px 24px;
+}
+
+.edit-table-modal .ant-modal-title {
+  font-size: 20px;
+  font-weight: 600;
+  color: #1f2937;
+}
+
+.edit-table-modal .ant-modal-body {
+  padding: 24px;
+}
+
+.edit-table-modal .ant-modal-footer {
+  border-top: 1px solid #e5e7eb;
+  padding: 16px 24px;
+}
+
+/* Edit Form Styles */
+.edit-table-form {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-label {
+  font-size: 14px;
+  font-weight: 500;
+  color: #374151;
+}
+
+.form-label .required {
+  color: #ef4444;
+  margin-left: 2px;
+}
+
+.form-input,
+.form-select {
+  padding: 10px 12px;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  font-size: 14px;
+  color: #1f2937;
+  transition: all 0.2s ease;
+  background: #ffffff;
+}
+
+.form-input:hover,
+.form-select:hover {
+  border-color: #9ca3af;
+}
+
+.form-input:focus,
+.form-select:focus {
+  outline: none;
+  border-color: #E5B300;
+  box-shadow: 0 0 0 3px rgba(229, 179, 0, 0.1);
+}
+
+.form-select {
+  cursor: pointer;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%236b7280' d='M6 9L1 4h10z'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  padding-right: 36px;
+}
+
+.form-checkboxes {
+  display: flex;
+  gap: 24px;
+  padding-top: 8px;
+}
+
+.checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  color: #374151;
+  user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  accent-color: #E5B300;
+}
+
+.checkbox-label:hover {
+  color: #1f2937;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .builder-tables-header h1 {
+    font-size: 24px;
+  }
+
+  .tables-summary {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .form-row {
+    grid-template-columns: 1fr;
+  }
+
+  .form-checkboxes {
+    flex-direction: column;
+    gap: 12px;
+  }
+}

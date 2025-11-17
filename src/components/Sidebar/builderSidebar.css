@@ -1,0 +1,135 @@
+/* Builder Sidebar Styles */
+
+.builder-sidebar {
+  position: fixed;
+  left: 0;
+  top: 80px; /* Below header - header is 80px */
+  width: 80px;
+  height: calc(100vh - 80px); /* Full height minus header */
+  background: #F9FAFB; /* Light background matching page */
+  border-right: 1px solid #E5E7EB;
+  z-index: 900; /* Below header (header is 1000) */
+  display: flex;
+  flex-direction: column;
+}
+
+.builder-sidebar__content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 24px 0;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+/* Scrollbar styling */
+.builder-sidebar__content::-webkit-scrollbar {
+  width: 4px;
+}
+
+.builder-sidebar__content::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.builder-sidebar__content::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 2px;
+}
+
+.builder-sidebar__content::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}
+
+/* Sidebar Item */
+.sidebar-item {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 12px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  background: transparent;
+}
+
+.sidebar-item:hover {
+  background: #E5E7EB;
+}
+
+.sidebar-item.active {
+  background: #E5E7EB;
+}
+
+.sidebar-item.active::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 32px;
+  background: #e5b300;
+  border-radius: 0 4px 4px 0;
+}
+
+.sidebar-item__icon {
+  font-size: 24px;
+  color: #9CA3AF;
+  transition: color 0.3s ease;
+}
+
+.sidebar-item:hover .sidebar-item__icon {
+  color: #374151;
+}
+
+.sidebar-item.active .sidebar-item__icon {
+  color: #e5b300;
+}
+
+/* Tooltip on hover */
+.sidebar-item::after {
+  content: attr(title);
+  position: absolute;
+  left: 72px;
+  padding: 8px 12px;
+  background: #374151;
+  color: white;
+  font-size: 13px;
+  font-weight: 500;
+  border-radius: 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+  z-index: 1001;
+  border: 1px solid #4B5563;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+}
+
+.sidebar-item:hover::after {
+  opacity: 1;
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+  .builder-sidebar {
+    width: 60px;
+  }
+
+  .sidebar-item {
+    width: 48px;
+    height: 48px;
+  }
+
+  .sidebar-item__icon {
+    font-size: 20px;
+  }
+
+  .sidebar-item::after {
+    left: 60px;
+  }
+}
+
