@@ -1,0 +1,131 @@
+.viewer-bracket {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.viewer-bracket__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid #E5E7EB;
+  background: #F9FAFB;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.bracket-tabs {
+  display: flex;
+  gap: 8px;
+  flex: 1;
+  overflow-x: auto;
+}
+
+.bracket-tab {
+  padding: 8px 16px;
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  color: #6B7280;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  white-space: nowrap;
+}
+
+.bracket-tab:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+  color: #374151;
+}
+
+.bracket-tab.active {
+  background: #E5B300;
+  color: #1a1a1a;
+  border-color: #E5B300;
+}
+
+.bracket-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.bracket-filter,
+.bracket-stage {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  background: white;
+  border: 1px solid #E5E7EB;
+  border-radius: 6px;
+  color: #374151;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.bracket-filter:hover,
+.bracket-stage:hover {
+  background: #F9FAFB;
+  border-color: #D1D5DB;
+}
+
+.bracket-filter span,
+.bracket-stage span {
+  font-size: 10px;
+  color: #6B7280;
+}
+
+.viewer-bracket__content {
+  flex: 1;
+  padding: 20px;
+  overflow: auto;
+  background: #FAFBFC;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: #9CA3AF;
+}
+
+.placeholder p {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: #6B7280;
+}
+
+.placeholder-subtitle {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  margin-top: 8px !important;
+  color: #9CA3AF !important;
+}
+
+/* Scrollbar */
+.viewer-bracket__content::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+.viewer-bracket__content::-webkit-scrollbar-track {
+  background: #F3F4F6;
+}
+
+.viewer-bracket__content::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 4px;
+}
+
+.viewer-bracket__content::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}

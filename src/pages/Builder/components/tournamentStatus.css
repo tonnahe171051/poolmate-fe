@@ -1,0 +1,51 @@
+.tournament-status {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  color: #374151; 
+}
+
+.tournament-status__header {
+  padding: 20px; 
+  border-bottom: 1px solid #E5E7EB;
+  background: #F9FAFB;
+}
+
+.tournament-status__header h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #111827;
+}
+
+.tournament-status__content {
+  flex: 1;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.placeholder {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  text-align: center;
+  color: #9CA3AF;
+}
+
+.placeholder p {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+  color: #6B7280;
+}
+
+.placeholder-subtitle {
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  margin-top: 8px !important;
+  color: #9CA3AF !important;
+}

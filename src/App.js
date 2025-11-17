@@ -35,7 +35,7 @@ import CreatePost from "./pages/Post/pages/CreatePost";
 import TournamentList from "./pages/Tournament/pages/TournamentList";
 import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 import { antdTheme } from "./theme/antdTheme";
-
+import BuilderViewer from "./pages/Builder/pages/BuilderViewer";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -112,6 +112,7 @@ const AppContent = () => {
         <Route path="/builder/:id/dashboard" element={<BuilderDashboard />} />
         <Route path="/builder/:id/players" element={<BuilderPlayers />} />
         <Route path="/builder/:id/tables" element={<BuilderTables />} />
+        <Route path="/builder/:id/viewer" element={<BuilderViewer />} />
         {/* Post Route */}
         <Route path="/post" element={<CreatePost />} />
       </Routes>

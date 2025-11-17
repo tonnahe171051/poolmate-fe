@@ -1,0 +1,209 @@
+.builder-viewer {
+  display: flex;
+  height: 100vh;
+  background: #F9FAFB;
+  overflow: hidden;
+}
+
+.builder-viewer__loading {
+  flex: 1;
+  margin-left: 80px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: #374151;
+}
+
+.builder-viewer__content {
+  flex: 1;
+  margin-left: 80px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* Header */
+.viewer-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  background: white;
+  backdrop-filter: none;
+  border-bottom: 1px solid #E5E7EB;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  flex-shrink: 0; /* Prevent header from shrinking */
+}
+
+.viewer-header__title h1 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  color: #111827;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.viewer-header__actions {
+  display: flex;
+  gap: 12px;
+}
+
+.viewer-header__actions button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.btn-setup {
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.btn-setup:hover {
+  background: #E5E7EB;
+  border-color: #D1D5DB;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-overlays {
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.btn-overlays:hover {
+  background: #E5E7EB;
+  border-color: #D1D5DB;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-public-page {
+  background: #E5B300;
+  color: #1a1a1a;
+}
+
+.btn-public-page:hover {
+  background: #FBBF24;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(229, 179, 0, 0.3);
+}
+
+/* Main Content - 3 Columns */
+.viewer-main {
+  flex: 1;
+  display: grid;
+  grid-template-columns: 280px 1fr 380px;
+  gap: 16px;
+  padding: 16px; /* Keep padding but columns will align properly */
+  overflow: hidden;
+}
+
+/* Left Column - Tournament Status */
+.viewer-main__left {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  overflow-y: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex; /* Add flex */
+  flex-direction: column; /* Add flex-direction */
+}
+
+/* Center Column - Bracket */
+.viewer-main__center {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+}
+
+/* Right Column - Tables */
+.viewer-main__right {
+  background: white;
+  border-radius: 12px;
+  border: 1px solid #E5E7EB;
+  overflow-y: auto;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+  display: flex; /* Add flex */
+  flex-direction: column; /* Add flex-direction */
+}
+
+/* Scrollbar Styling */
+.viewer-main__left::-webkit-scrollbar,
+.viewer-main__right::-webkit-scrollbar {
+  width: 8px;
+}
+
+.viewer-main__left::-webkit-scrollbar-track,
+.viewer-main__right::-webkit-scrollbar-track {
+  background: #F3F4F6;
+  border-radius: 4px;
+}
+
+.viewer-main__left::-webkit-scrollbar-thumb,
+.viewer-main__right::-webkit-scrollbar-thumb {
+  background: #D1D5DB;
+  border-radius: 4px;
+}
+
+.viewer-main__left::-webkit-scrollbar-thumb:hover,
+.viewer-main__right::-webkit-scrollbar-thumb:hover {
+  background: #9CA3AF;
+}
+
+/* Responsive Design */
+@media (max-width: 1600px) {
+  .viewer-main {
+    grid-template-columns: 260px 1fr 340px;
+  }
+}
+
+@media (max-width: 1200px) {
+  .builder-viewer__content {
+    margin-left: 0;
+  }
+
+  .viewer-main {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto 1fr auto;
+  }
+
+  .viewer-main__left,
+  .viewer-main__right {
+    max-height: 300px;
+  }
+}
+
+@media (max-width: 768px) {
+  .viewer-header {
+    flex-direction: column;
+    gap: 12px;
+    align-items: flex-start;
+  }
+
+  .viewer-header__actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .viewer-header__actions button {
+    flex: 1;
+    justify-content: center;
+  }
+}
