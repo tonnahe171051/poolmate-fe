@@ -22,6 +22,9 @@ const ViewBracket = ({
   empty = false,
   onAssignPlayer,
   isInteractive = false,
+  onMatchClick, // NEW: Add match click handler
+  filterMode = "all", // NEW: Add filter mode
+  apiData, // NEW: Add API data for rendering actual matches
 }) => {
   const containerRef = useRef(null);
   const [size, setSize] = useState({ width: 600, height: 500 });
@@ -344,6 +347,17 @@ const ViewBracket = ({
       return null;
     }
 
+    // Add click handler
+    const handleMatchClick = () => {
+      if (onMatchClick && match) {
+        // Find the actual match data from API
+        const actualMatch = findActualMatch(match.id);
+        if (actualMatch) {
+          onMatchClick(actualMatch);
+        }
+      }
+    };
+
     // If not interactive, render normal match
     if (!isInteractive) {
       return <Match {...restProps} match={enhancedMatch} />;
@@ -360,7 +374,13 @@ const ViewBracket = ({
 
     // Render interactive match with drop zones (only for droppable matches)
     return (
-      <div style={{ position: "relative" }}>
+      <div
+        style={{
+          position: "relative",
+          cursor: onMatchClick ? "pointer" : "default",
+        }}
+        onClick={handleMatchClick}
+      >
         {/* Drop zone for participant 1 */}
         <div
           ref={dropP1}
@@ -451,6 +471,25 @@ const ViewBracket = ({
         />
       </div>
     );
+  };
+
+  // Helper to find actual match from API data
+  const findActualMatch = (matchId) => {
+    if (!apiData?.brackets) return null;
+
+    for (const bracket of apiData.brackets) {
+      for (const round of bracket.rounds || []) {
+        for (const match of round.matches || []) {
+          if (
+            match.id === matchId ||
+            `r${match.roundNo}-m${match.positionInRound}` === matchId
+          ) {
+            return match;
+          }
+        }
+      }
+    }
+    return null;
   };
 
   // Build Double Elimination matches with proper structure

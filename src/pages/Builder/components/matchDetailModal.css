@@ -1,0 +1,28 @@
+.match-detail-modal .match-player-card {
+  transition: all 0.3s;
+  border: 2px solid #d9d9d9;
+}
+
+.match-detail-modal .match-player-card--winner {
+  border-color: #52c41a;
+  background: linear-gradient(135deg, #f6ffed 0%, #ffffff 100%);
+  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
+}
+
+.match-detail-modal .match-score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 4px;
+}
+
+.match-detail-modal .ant-card-head {
+  background: #fafafa;
+}
+
+.match-detail-modal .ant-modal-body {
+  max-height: 70vh;
+  overflow-y: auto;
+}

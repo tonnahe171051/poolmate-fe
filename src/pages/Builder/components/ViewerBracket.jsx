@@ -1,32 +1,302 @@
-import React from "react";
+import React, { useEffect, useState, useMemo } from "react";
+import {
+  Alert,
+  Card,
+  Radio,
+  Space,
+  Spin,
+  Typography,
+  Button,
+  Select,
+} from "antd";
+import {
+  ReloadOutlined,
+  FilterOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
+import tournamentService from "../../../services/tournamentService";
+import ViewBracket from "../../../components/Bracket/ViewBracket";
+import MatchDetailModal from "./MatchDetailModal";
 import "./viewerBracket.css";
 
-const ViewerBracket = ({ tournament }) => {
+const { Text } = Typography;
+const { Option } = Select;
+
+const ViewerBracket = ({ tournament, tournamentId }) => {
+  const [bracketData, setBracketData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [selectedStage, setSelectedStage] = useState(0);
+  const [filterMode, setFilterMode] = useState("all"); // all, winners, losers, draw
+  const [selectedMatch, setSelectedMatch] = useState(null);
+  const [modalVisible, setModalVisible] = useState(false);
+
+  const effectiveTournamentId = tournamentId || tournament?.id;
+
+  // Fetch bracket data
+  useEffect(() => {
+    if (!effectiveTournamentId) return;
+
+    const fetchBracket = async () => {
+      try {
+        setLoading(true);
+        setError(null);
+        const data = await tournamentService.getBracket(effectiveTournamentId);
+        console.log("📊 Bracket data loaded:", data);
+        setBracketData(data);
+      } catch (err) {
+        console.error("Error loading bracket:", err);
+        setError(err.response?.data?.message || "Failed to load bracket");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchBracket();
+  }, [effectiveTournamentId]);
+
+  // Transform API data to ViewBracket format
+  const transformedPlayers = useMemo(() => {
+    if (!bracketData?.stages?.[selectedStage]) return [];
+
+    const stage = bracketData.stages[selectedStage];
+    const players = new Map();
+
+    // Extract players from all brackets and rounds
+    stage.brackets?.forEach((bracket) => {
+      bracket.rounds?.forEach((round) => {
+        round.matches?.forEach((match) => {
+          if (match.player1 && match.player1.name !== "TBD") {
+            players.set(match.player1.tpId, {
+              id: match.player1.tpId,
+              name: match.player1.name,
+              seed: match.player1.seed,
+              country: match.player1.country,
+              fargoRating: match.player1.fargoRating,
+            });
+          }
+          if (match.player2 && match.player2.name !== "TBD") {
+            players.set(match.player2.tpId, {
+              id: match.player2.tpId,
+              name: match.player2.name,
+              seed: match.player2.seed,
+              country: match.player2.country,
+              fargoRating: match.player2.fargoRating,
+            });
+          }
+        });
+      });
+    });
+
+    return Array.from(players.values());
+  }, [bracketData, selectedStage]);
+
+  // Get current stage info
+  const currentStage = useMemo(() => {
+    return bracketData?.stages?.[selectedStage];
+  }, [bracketData, selectedStage]);
+
+  // Determine bracket mode
+  const bracketMode = useMemo(() => {
+    if (!currentStage) return "single";
+    return currentStage.type?.toLowerCase().includes("double")
+      ? "double"
+      : "single";
+  }, [currentStage]);
+
+  // Filter brackets based on filter mode
+  const filteredBrackets = useMemo(() => {
+    if (!currentStage?.brackets) return null;
+
+    switch (filterMode) {
+      case "winners":
+        return currentStage.brackets.filter((b) => b.bracketSide === "Winners");
+      case "losers":
+        return currentStage.brackets.filter((b) => b.bracketSide === "Losers");
+      case "draw":
+        // Assuming first round is draw round
+        return currentStage.brackets.map((bracket) => ({
+          ...bracket,
+          rounds: bracket.rounds?.slice(0, 1) || [],
+        }));
+      case "all":
+      default:
+        return currentStage.brackets;
+    }
+  }, [currentStage, filterMode]);
+
+  // Handle match click
+  const handleMatchClick = (match) => {
+    console.log("🎯 Match clicked:", match);
+    setSelectedMatch(match);
+    setModalVisible(true);
+  };
+
+  // Handle refresh
+  const handleRefresh = async () => {
+    if (!effectiveTournamentId) return;
+    try {
+      setLoading(true);
+      const data = await tournamentService.getBracket(effectiveTournamentId);
+      setBracketData(data);
+    } catch (err) {
+      console.error("Error refreshing bracket:", err);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="viewer-bracket viewer-bracket--loading">
+        <Spin size="large" tip="Loading bracket..." />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="viewer-bracket">
+        <Alert
+          message="Error Loading Bracket"
+          description={error}
+          type="error"
+          showIcon
+          action={
+            <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
+              Retry
+            </Button>
+          }
+        />
+      </div>
+    );
+  }
+
+  if (!bracketData) {
+    return (
+      <div className="viewer-bracket">
+        <Alert
+          message="No Bracket Data"
+          description="This tournament doesn't have a bracket yet."
+          type="info"
+          showIcon
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="viewer-bracket">
+      {/* Header with filters */}
       <div className="viewer-bracket__header">
-        <div className="bracket-tabs">
-          <button className="bracket-tab active">WB ROUND 1</button>
-          <button className="bracket-tab">WB ROUND 2</button>
-          <button className="bracket-tab">WB FINAL</button>
-          <button className="bracket-tab">STAGE 2 QUALIFICATION</button>
-        </div>
-        <div className="bracket-actions">
-          <button className="bracket-filter">
-            Filter rounds <span>▼</span>
-          </button>
-          <button className="bracket-stage">
-            Stage 1 <span>▼</span>
-          </button>
-        </div>
+        <Space size={16} wrap>
+          {/* Stage selector (if multi-stage) */}
+          {bracketData.isMultiStage && bracketData.stages?.length > 1 && (
+            <Select
+              value={selectedStage}
+              onChange={setSelectedStage}
+              style={{ minWidth: 150 }}
+            >
+              {bracketData.stages.map((stage, idx) => (
+                <Option key={idx} value={idx}>
+                  <Space>
+                    <TrophyOutlined />
+                    Stage {stage.stageNo + 1}
+                  </Space>
+                </Option>
+              ))}
+            </Select>
+          )}
+
+          {/* Filter mode */}
+          <Radio.Group
+            value={filterMode}
+            onChange={(e) => setFilterMode(e.target.value)}
+            buttonStyle="solid"
+          >
+            <Radio.Button value="all">
+              <Space>
+                <FilterOutlined />
+                Show All
+              </Space>
+            </Radio.Button>
+            <Radio.Button value="draw">Draw Round</Radio.Button>
+            {bracketMode === "double" && (
+              <>
+                <Radio.Button value="winners">Winners Side</Radio.Button>
+                <Radio.Button value="losers">Losers Side</Radio.Button>
+              </>
+            )}
+          </Radio.Group>
+
+          {/* Refresh button */}
+          <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
+            Refresh
+          </Button>
+        </Space>
+
+        {/* Stage info */}
+        {currentStage && (
+          <Space size={8} style={{ marginTop: 8 }}>
+            <Text type="secondary">Type: {currentStage.type}</Text>
+            <Text type="secondary">•</Text>
+            <Text type="secondary">
+              Bracket Size: {currentStage.bracketSize}
+            </Text>
+            <Text type="secondary">•</Text>
+            <Text type="secondary">Ordering: {currentStage.ordering}</Text>
+          </Space>
+        )}
       </div>
+
+      {/* Bracket content */}
       <div className="viewer-bracket__content">
-        {/* TODO: Implement bracket visualization */}
-        <div className="placeholder">
-          <p>Bracket Visualization</p>
-          <p className="placeholder-subtitle">Coming soon...</p>
-        </div>
+        <Card
+          size="small"
+          bodyStyle={{
+            padding: 16,
+            minHeight: 500,
+            overflow: "auto",
+          }}
+        >
+          {filteredBrackets && filteredBrackets.length > 0 ? (
+            <ViewBracket
+              mode={bracketMode}
+              players={transformedPlayers}
+              seedMethod={currentStage.ordering?.toLowerCase() || "random"}
+              doubleFinals={bracketMode === "double"}
+              bracketSize={currentStage.bracketSize}
+              empty={false}
+              isInteractive={false}
+              onMatchClick={handleMatchClick}
+              filterMode={filterMode}
+              apiData={{
+                stage: currentStage,
+                brackets: filteredBrackets,
+              }}
+            />
+          ) : (
+            <Alert
+              message="No Matches"
+              description="No matches found for the selected filter."
+              type="info"
+              showIcon
+            />
+          )}
+        </Card>
       </div>
+
+      {/* Match detail modal */}
+      <MatchDetailModal
+        visible={modalVisible}
+        match={selectedMatch}
+        tournament={tournament}
+        onClose={() => {
+          setModalVisible(false);
+          setSelectedMatch(null);
+        }}
+        onUpdate={handleRefresh}
+      />
     </div>
   );
 };
