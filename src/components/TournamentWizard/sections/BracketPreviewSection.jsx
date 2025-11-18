@@ -352,26 +352,6 @@ export const BracketPreviewSection = ({
                   </Space>
                 </Card>
               )}
-
-              {/* Tournament Info */}
-              <Card
-                size="small"
-                title="Tournament Info"
-                style={{ marginTop: 16 }}
-                bodyStyle={{ padding: 8 }}
-              >
-                <Space direction="vertical" size={4} style={{ width: "100%" }}>
-                  <Text type="secondary">
-                    Total Players: {tournamentPlayers.length}
-                  </Text>
-                  <Text type="secondary">
-                    Bracket Size: {calculatedBracketSize}
-                  </Text>
-                  <Text type="secondary">
-                    Assigned: {manualAssignments.length}/{calculatedBracketSize}
-                  </Text>
-                </Space>
-              </Card>
             </Card>
           </Col>
         )}
@@ -390,7 +370,7 @@ export const BracketPreviewSection = ({
                   style={{ width: "100%", justifyContent: "space-between" }}
                 >
                   <Text>
-                    <strong>Random Bracket Generated</strong> - Not satisfied?
+                    <strong>Random Bracket Generated</strong>
                   </Text>
                   <Button
                     icon={<ReloadOutlined />}

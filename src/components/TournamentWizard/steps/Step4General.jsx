@@ -327,26 +327,6 @@ const Step4General = (props) => {
         </Space>
       </Card>
 
-      {/* Preview Mode Indicator */}
-      {previewMode === "preview" && (
-        <Alert
-          message={`Preview Mode: ${
-            bracketGenerationMode === "empty"
-              ? "Manual Assignment"
-              : "Random Generation"
-          }`}
-          description={
-            bracketGenerationMode === "empty"
-              ? "Drag and drop players from the right panel to assign them to bracket slots."
-              : "Click 'Regenerate' if you want a different bracket arrangement. Click 'Create & Go to Step 5' to finalize."
-          }
-          type="info"
-          showIcon
-          closable
-          style={{ marginBottom: 16 }}
-        />
-      )}
-
       {/* Initial state - Show mode selection */}
       {!previewMode && (
         <Card>
