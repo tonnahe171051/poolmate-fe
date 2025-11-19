@@ -127,11 +127,11 @@ const CreatePost = () => {
               className="user-avatar"
             >
               {!profileData?.avatarUrl && profileData?.nickname
-                ? profileData.data.nickname[0].toUpperCase()
+                ? profileData.nickname[0].toUpperCase()
                 : null}
             </Avatar>
             <div className="user-info">
-              <h4>{profileData?.nickname || "Your Name"}</h4>
+              <h4>{profileData?.nickname || profileData?.firstName || "Your Name"}</h4>
             </div>
           </div>
           <div className="post-form">

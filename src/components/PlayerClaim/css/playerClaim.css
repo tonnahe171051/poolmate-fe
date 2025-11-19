@@ -1,0 +1,236 @@
+/* ==================== Claimable Players Alert ==================== */
+.claimable-players-alert {
+  margin-bottom: 24px;
+  animation: slideDown 0.3s ease-in-out;
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.claimable-alert {
+  border-radius: 8px;
+  border: 2px solid #1890ff;
+  box-shadow: 0 2px 8px rgba(24, 144, 255, 0.15);
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.claimable-players-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.claimable-player-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px;
+  background: #f5f5f5;
+  border-radius: 6px;
+  transition: all 0.2s;
+}
+
+.claimable-player-item:hover {
+  background: #e6f7ff;
+  transform: translateX(4px);
+}
+
+.player-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+}
+
+.player-icon {
+  font-size: 32px;
+  color: #1890ff;
+}
+
+.player-details {
+  display: flex;
+  flex-direction: column;
+}
+
+.player-name {
+  font-size: 16px;
+  color: #262626;
+}
+
+/* ==================== My Players List ==================== */
+.my-players-list {
+  margin-top: 24px;
+}
+
+.my-players-header {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid #f0f0f0;
+}
+
+.my-players-header h4 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #262626;
+}
+
+.my-players-empty {
+  padding: 60px 20px;
+  text-align: center;
+  background: #fafafa;
+  border-radius: 8px;
+  margin-top: 24px;
+}
+
+.players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 24px;
+}
+
+@media (max-width: 768px) {
+  .players-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==================== Player Card ==================== */
+.player-card {
+  border-radius: 8px;
+  transition: all 0.3s;
+  overflow: hidden;
+  padding: 20px;
+}
+
+.player-card:hover {
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transform: translateY(-4px);
+}
+
+.player-card .ant-card-meta-avatar {
+  padding-right: 16px;
+}
+
+.player-card-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.player-card-name {
+  font-size: 16px;
+  color: #262626;
+}
+
+.player-email {
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.player-stats {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #f0f0f0;
+}
+
+.player-card .ant-card-actions {
+  background: #fafafa;
+}
+
+.player-card .ant-card-actions > li {
+  margin: 8px 0;
+}
+
+/* ==================== Responsive ==================== */
+@media (max-width: 576px) {
+  .claimable-player-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .player-info {
+    width: 100%;
+  }
+
+  .alert-header {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+/* ==================== Loading States ==================== */
+.player-card.loading {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+/* ==================== Animations ==================== */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.player-card {
+  animation: fadeIn 0.3s ease-in-out;
+}
+
+/* ==================== Tag Customization ==================== */
+
+/* Null value styling */
+.player-card .null-value {
+  color: #aaa;
+  font-style: italic;
+}
+
+/* Unclaim button styling */
+.player-card .ant-card-actions .ant-btn-text {
+  border: 1px solid #ff4d4f;
+  background: #fff1f0;
+  border-radius: 6px;
+  padding: 4px 16px;
+  height: auto;
+  transition: all 0.3s;
+}
+
+.player-card .ant-card-actions .ant-btn-text:hover {
+  background: #ff4d4f;
+  color: white;
+  border-color: #ff4d4f;
+}
+
+.player-card .ant-card-actions .ant-btn-text .anticon {
+  color: #ff4d4f;
+}
+
+.player-card .ant-card-actions .ant-btn-text:hover .anticon {
+  color: white;
+}
+.player-details .ant-tag {
+  margin-right: 4px;
+  font-size: 12px;
+  border-radius: 4px;
+}

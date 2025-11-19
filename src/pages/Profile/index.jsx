@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from "react";
-import { Avatar, Button, Card, Tag, Input, message, Upload, Select } from "antd";
+import { Avatar, Button, Card, Tag, Input, message, Upload, Select, Spin, Tabs } from "antd";
 import {
   EditOutlined,
   UserOutlined,
-  MessageOutlined, // eslint-disable-line no-unused-vars
-  FileTextOutlined, // eslint-disable-line no-unused-vars
   TrophyOutlined,
   UploadOutlined,
+  IdcardOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import ReactCountryFlag from "react-country-flag";
 import { useAuth } from "../../contexts/AuthContext";
@@ -14,6 +14,12 @@ import { useProfile } from "../../contexts/ProfileContext";
 import { profileService, mediaService } from "../../services";
 import { COUNTRIES, getCountryByName } from "../../constants/countries";
 import Sidebar from "../../components/Sidebar";
+import {
+  ClaimablePlayersAlert,
+  MyPlayersList,
+  UnclaimConfirmModal,
+} from "../../components/PlayerClaim";
+import { usePlayerClaim } from "../../hooks/usePlayerClaim";
 import "./profile.css";
 
 const { Option } = Select;
@@ -23,6 +29,10 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
+  const [unclaimModalVisible, setUnclaimModalVisible] = useState(false);
+  const [selectedPlayerToUnclaim, setSelectedPlayerToUnclaim] = useState(null);
+  const [activeTab, setActiveTab] = useState("myProfile");
+  
   const [userProfile, setUserProfile] = useState({
     firstName: "",
     lastName: "",
@@ -36,7 +46,31 @@ const Profile = () => {
   const { user } = useAuth();
   const { updateProfile: updateProfileContext } = useProfile();
 
-  // Load profile data when component mounts
+
+  const {
+    claimablePlayers,
+    myPlayers,
+    loading: claimLoading,
+    claimLoading: claimButtonLoading,
+    unclaimLoading,
+    handleClaimPlayer,
+    handleUnclaimPlayer,
+    fetchClaimablePlayers,
+    fetchMyPlayers,
+  } = usePlayerClaim(false); 
+
+  useEffect(() => {
+    if (activeTab === "playerProfiles") {
+      const loadPlayerData = async () => {
+        await Promise.all([
+          fetchClaimablePlayers(),
+          fetchMyPlayers(),
+        ]);
+      };
+      loadPlayerData();
+    }
+  }, [activeTab, fetchClaimablePlayers, fetchMyPlayers]);
+
   useEffect(() => {
     const loadProfile = async () => {
       if (user) {
@@ -55,7 +89,7 @@ const Profile = () => {
           });
         } catch (error) {
           console.error("Failed to load profile:", error);
-          message.error("Không thể tải thông tin profile");
+          message.error("Unable to load profile information");
         } finally {
           setLoading(false);
         }
@@ -68,15 +102,10 @@ const Profile = () => {
   // Validation function
   const validateForm = () => {
     const errors = {};
-
-    // No required fields in edit mode - all fields are optional
-    // Only validate phone number format if provided
     if (userProfile.phoneNumber.trim()) {
-      // Check if it's only whitespace
       if (userProfile.phoneNumber.trim().length === 0) {
         errors.phoneNumber = 'Phone number cannot be only whitespace';
       } else {
-        // Match backend regex: optional '+' followed by 10-15 digits
         const phoneRegex = /^\+?\d{10,15}$/;
         if (!phoneRegex.test(userProfile.phoneNumber.trim())) {
           errors.phoneNumber = 'Invalid phone number. Must be 10-15 digits, optional leading \'+\'';
@@ -89,7 +118,6 @@ const Profile = () => {
   };
 
   const handleSaveProfile = async () => {
-    // Validate form before saving
     if (!validateForm()) {
       message.error("Please fix validation errors before saving");
       return;
@@ -98,16 +126,14 @@ const Profile = () => {
     try {
       setLoading(true);
       await profileService.updateProfile(userProfile);
-
-      // Update the ProfileContext so Header updates immediately
       updateProfileContext(userProfile);
 
-      message.success("Cập nhật profile thành công!");
+      message.success("Profile updated successfully!");
       setIsEditing(false);
-      setValidationErrors({}); // Clear errors on success
+      setValidationErrors({}); 
     } catch (error) {
       console.error("Failed to update profile:", error);
-      message.error("Không thể cập nhật profile");
+      message.error("Unable to update profile");
     } finally {
       setLoading(false);
     }
@@ -127,7 +153,6 @@ const Profile = () => {
       [field]: value,
     }));
 
-    // Clear validation error for this field
     if (validationErrors[field]) {
       setValidationErrors((prev) => ({
         ...prev,
@@ -136,16 +161,15 @@ const Profile = () => {
     }
   };
 
-  // Handle avatar upload
+
   const handleAvatarUpload = async (file) => {
-    // Validate file type
+
     const isImage = file.type.startsWith("image/");
     if (!isImage) {
       message.error("You can only upload image files!");
       return false;
     }
 
-    // Validate file size (max 5MB)
     const isLt5M = file.size / 1024 / 1024 < 5;
     if (!isLt5M) {
       message.error("Image must be smaller than 5MB!");
@@ -154,24 +178,14 @@ const Profile = () => {
 
     try {
       setUploadingAvatar(true);
-
-      // Upload to Cloudinary via backend
       const uploadResult = await mediaService.uploadAvatar(file);
-
-      // Update user profile with new avatar
       const updatedProfile = {
         ...userProfile,
         avatarUrl: uploadResult.avatarUrl,
         avatarPublicId: uploadResult.avatarPublicId,
       };
-
-      // Save to backend
       await profileService.updateProfile(updatedProfile);
-
-      // Update local state
       setUserProfile(updatedProfile);
-
-      // Update ProfileContext if available
       if (updateProfileContext) {
         updateProfileContext(updatedProfile);
       }
@@ -184,56 +198,92 @@ const Profile = () => {
       setUploadingAvatar(false);
     }
 
-    return false; // Prevent default upload
+    return false; 
   };
+
+  const handleUnclaimClick = (player) => {
+    setSelectedPlayerToUnclaim(player);
+    setUnclaimModalVisible(true);
+  };
+
+  const confirmUnclaim = async () => {
+    if (selectedPlayerToUnclaim) {
+      try {
+        await handleUnclaimPlayer(selectedPlayerToUnclaim.id);
+        setUnclaimModalVisible(false);
+        setSelectedPlayerToUnclaim(null);
+      } catch (error) {
+        console.error("Error during unclaim confirmation:", error);
+      }
+    }
+  };
+
+  const cancelUnclaim = () => {
+    setUnclaimModalVisible(false);
+    setSelectedPlayerToUnclaim(null);
+  };
+
   return (
     <div className="profile-page">
       <Sidebar />
-      {/* Main Content */}
       <div className="profile-main">
-        {/* Profile Header */}
         <div className="profile-header">
           <div className="profile-header-content">
             <span className="profile-title">MY PROFILE</span>
-            <Button
-              className="edit-btn"
-              onClick={handleEditClick}
-              loading={loading}
-            >
-              <EditOutlined /> {isEditing ? "Save" : "Edit"}
-            </Button>
+            {activeTab === "myProfile" && (
+              <Button
+                className="edit-btn"
+                onClick={handleEditClick}
+                loading={loading}
+              >
+                <EditOutlined /> {isEditing ? "Save" : "Edit"}
+              </Button>
+            )}
           </div>
         </div>
 
-        {/* Profile Content */}
-        <div className="profile-content">
-          {/* Left Side - Main Profile Info */}
-          <div className="profile-main-info">
-            <Card className="profile-card">
-              <div className="avatar-section">
-                <Avatar
-                  size={100}
-                  src={userProfile.avatarUrl || "/api/placeholder/100/100"}
-                  className="profile-avatar"
-                  icon={!userProfile.avatarUrl && <UserOutlined />}
-                />
-                <Upload
-                  beforeUpload={handleAvatarUpload}
-                  showUploadList={false}
-                  accept="image/*"
-                >
-                  <Button
-                    className="upload-btn"
-                    icon={<UploadOutlined />}
-                    loading={uploadingAvatar}
-                    disabled={uploadingAvatar}
-                  >
-                    {uploadingAvatar ? "Uploading..." : "Upload Photo"}
-                  </Button>
-                </Upload>
-              </div>
+        <Tabs
+          activeKey={activeTab}
+          onChange={setActiveTab}
+          className="profile-tabs"
+          size="large"
+          items={[
+            {
+              key: "myProfile",
+              label: (
+                <span>
+                  <IdcardOutlined /> My Profile
+                </span>
+              ),
+              children: (
+                <div className="profile-content">
+                  <Card className="profile-unified-card">
+                    <div className="profile-two-column-layout">
+                      <div className="profile-left-column">
+                        <div className="avatar-section">
+                          <Avatar
+                            size={100}
+                            src={userProfile.avatarUrl || "/api/placeholder/100/100"}
+                            className="profile-avatar"
+                            icon={!userProfile.avatarUrl && <UserOutlined />}
+                          />
+                          <Upload
+                            beforeUpload={handleAvatarUpload}
+                            showUploadList={false}
+                            accept="image/*"
+                          >
+                            <Button
+                              className="upload-btn"
+                              icon={<UploadOutlined />}
+                              loading={uploadingAvatar}
+                              disabled={uploadingAvatar}
+                            >
+                              {uploadingAvatar ? "Uploading..." : "Upload Photo"}
+                            </Button>
+                          </Upload>
+                        </div>
 
-              <div className="profile-form">
+                        <div className="profile-form">
                 <div className="form-group">
                   <label>First Name</label>
                   {isEditing ? (
@@ -452,30 +502,28 @@ const Profile = () => {
                   )}
                 </div>
               </div>
-            </Card>
 
-            <Card className="about-card">
-              <h3 className="about-title">
-                About{" "}
-                <span className="name-highlight">
-                  {userProfile.firstName || user?.userName || "User"}
-                </span>
-              </h3>
-              <p className="about-text">
-                {userProfile.firstName && userProfile.lastName
-                  ? `${userProfile.firstName} ${userProfile.lastName} from ${
-                      userProfile.city || "Unknown"
-                    }, ${userProfile.country || "Unknown"}. Nickname: ${
-                      userProfile.nickname || "Not set"
-                    }.`
-                  : "No information provided yet. Click Edit to add your information."}
-              </p>
-            </Card>
-          </div>
+              <Card className="about-card">
+                <h3 className="about-title">
+                  About{" "}
+                  <span className="name-highlight">
+                    {userProfile.firstName || user?.userName || "User"}
+                  </span>
+                </h3>
+                <p className="about-text">
+                  {userProfile.firstName && userProfile.lastName
+                    ? `${userProfile.firstName} ${userProfile.lastName} from ${
+                        userProfile.city || "Unknown"
+                      }, ${userProfile.country || "Unknown"}. Nickname: ${
+                        userProfile.nickname || "Not set"
+                      }.`
+                    : "No information provided yet. Click Edit to add your information."}
+                </p>
+              </Card>
+            </div>
 
-          {/* Right Side - Expertise Info */}
-          <div className="profile-expertise">
-            <Card className="expertise-card">
+            {/* Right Column - Expertise Info */}
+            <div className="profile-right-column">
               <div className="expertise-section">
                 <h4>Expertise In</h4>
                 <Tag className="expertise-tag">
@@ -495,9 +543,54 @@ const Profile = () => {
               <div className="robustness-section">
                 <h4>Robutness</h4>
               </div>
-            </Card>
+            </div>
           </div>
-        </div>
+        </Card>
+      </div>
+              ),
+            },
+            {
+              key: "playerProfiles",
+              label: (
+                <span>
+                  <TeamOutlined /> Player Profiles
+                </span>
+              ),
+              children: (
+                <div className="profile-content player-profiles-tab">
+                  {/* Player Claiming Section - Claimable Players Alert */}
+                  {claimLoading ? (
+                    <div style={{ textAlign: 'center', padding: '20px' }}>
+                      <Spin tip="Loading profiles..." />
+                    </div>
+                  ) : (
+                    <ClaimablePlayersAlert
+                      players={claimablePlayers}
+                      onClaim={handleClaimPlayer}
+                      claimLoading={claimButtonLoading}
+                    />
+                  )}
+
+                  {/* My Players List Section */}
+                  <MyPlayersList
+                    players={myPlayers}
+                    onUnclaim={handleUnclaimClick}
+                    unclaimLoading={unclaimLoading}
+                  />
+                </div>
+              ),
+            },
+          ]}
+        />
+
+        {/* Unclaim Confirmation Modal */}
+        <UnclaimConfirmModal
+          visible={unclaimModalVisible}
+          player={selectedPlayerToUnclaim}
+          onConfirm={confirmUnclaim}
+          onCancel={cancelUnclaim}
+          loading={unclaimLoading[selectedPlayerToUnclaim?.id]}
+        />
       </div>
     </div>
   );
