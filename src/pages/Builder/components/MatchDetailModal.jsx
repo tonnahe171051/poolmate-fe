@@ -1,29 +1,33 @@
-import React, { useState } from "react";
 import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseOutlined,
+  EditOutlined,
+  EnvironmentOutlined,
+  SaveOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
+import {
+  Alert,
+  Button,
+  Card,
+  Col,
+  DatePicker,
+  Divider,
+  InputNumber,
+  message,
   Modal,
   Row,
-  Col,
-  Card,
-  Space,
-  Typography,
-  Button,
-  InputNumber,
   Select,
+  Space,
+  Spin,
   Tag,
-  Divider,
-  Alert,
-  DatePicker,
+  Typography,
 } from "antd";
-import {
-  TrophyOutlined,
-  ClockCircleOutlined,
-  EnvironmentOutlined,
-  EditOutlined,
-  SaveOutlined,
-  CloseOutlined,
-} from "@ant-design/icons";
-import CountryFlag from "../../../components/common/CountryFlag";
 import dayjs from "dayjs";
+import { useEffect, useState } from "react";
+import CountryFlag from "../../../components/common/CountryFlag";
+import tournamentService from "../../../services/tournamentService";
 import "./matchDetailModal.css";
 
 const { Text, Title } = Typography;
@@ -37,48 +41,144 @@ const MatchDetailModal = ({
   onUpdate,
 }) => {
   const [editMode, setEditMode] = useState(false);
-  const [scoreP1, setScoreP1] = useState(match?.scoreP1 || 0);
-  const [scoreP2, setScoreP2] = useState(match?.scoreP2 || 0);
+  const [loading, setLoading] = useState(false);
+  const [scoreP1, setScoreP1] = useState(match?.scoreP1 || null);
+  const [scoreP2, setScoreP2] = useState(match?.scoreP2 || null);
+  const [raceTo, setRaceTo] = useState(match?.raceTo || null);
   const [tableId, setTableId] = useState(match?.tableId || null);
   const [scheduledDate, setScheduledDate] = useState(
     match?.scheduledUtc ? dayjs(match.scheduledUtc) : null
   );
+  const [matchStatus, setMatchStatus] = useState(match?.status || "NotStarted");
+  const [winnerTpId, setWinnerTpId] = useState(match?.winner?.tpId || null);
+  const [tables, setTables] = useState([]);
+  const [loadingTables, setLoadingTables] = useState(false);
 
   // Reset when match changes
-  React.useEffect(() => {
+  useEffect(() => {
     if (match) {
-      setScoreP1(match.scoreP1 || 0);
-      setScoreP2(match.scoreP2 || 0);
+      setScoreP1(match.scoreP1 || null);
+      setScoreP2(match.scoreP2 || null);
+      setRaceTo(match.raceTo || null);
       setTableId(match.tableId || null);
       setScheduledDate(match.scheduledUtc ? dayjs(match.scheduledUtc) : null);
+      setMatchStatus(match.status || "NotStarted");
+      setWinnerTpId(match.winner?.tpId || null);
       setEditMode(false);
     }
   }, [match]);
 
-  if (!match) return null;
+  // Fetch tournament tables when modal opens
+  useEffect(() => {
+    const fetchTables = async () => {
+      if (visible && tournament?.id) {
+        try {
+          setLoadingTables(true);
+          const tablesData = await tournamentService.getTournamentTables(
+            tournament.id
+          );
+          setTables(tablesData || []);
+        } catch (error) {
+          console.error("Error fetching tables:", error);
+          message.warning("Could not load tournament tables");
+        } finally {
+          setLoadingTables(false);
+        }
+      }
+    };
+
+    fetchTables();
+  }, [visible, tournament?.id]);
+
+  if (!match) {
+    return null;
+  }
 
   const handleSave = async () => {
-    // TODO: API call to update match
-    console.log("💾 Saving match:", {
-      matchId: match.id,
-      scoreP1,
-      scoreP2,
-      tableId,
-      scheduledDate: scheduledDate?.toISOString(),
-    });
+    try {
+      setLoading(true);
 
-    // Simulate API call
-    setTimeout(() => {
+      // Validate scores
+      if (
+        (scoreP1 !== null && scoreP1 < 0) ||
+        (scoreP2 !== null && scoreP2 < 0)
+      ) {
+        message.error("Scores cannot be negative");
+        return;
+      }
+
+      if (raceTo !== null && raceTo <= 0) {
+        message.error("Race-to value must be positive");
+        return;
+      }
+
+      // Determine winner if scores are provided
+      let determinedWinner = winnerTpId;
+      if (!determinedWinner && raceTo && scoreP1 !== null && scoreP2 !== null) {
+        if (scoreP1 >= raceTo && scoreP1 > scoreP2) {
+          determinedWinner = match.player1?.tpId;
+        } else if (scoreP2 >= raceTo && scoreP2 > scoreP1) {
+          determinedWinner = match.player2?.tpId;
+        }
+      }
+
+      // Prepare update request based on backend DTO
+      const updateRequest = {
+        scoreP1: scoreP1,
+        scoreP2: scoreP2,
+        raceTo: raceTo,
+        tableId: tableId,
+        scheduledUtc: scheduledDate ? scheduledDate.toISOString() : null,
+        winnerTpId: determinedWinner,
+      };
+
+      let updatedMatch;
+
+      // Use correct-result endpoint if match was already completed
+      if (match.status === "Completed" && match.winner) {
+        const correctRequest = {
+          winnerTpId: determinedWinner || match.winner.tpId,
+          scoreP1: scoreP1,
+          scoreP2: scoreP2,
+          raceTo: raceTo,
+        };
+        updatedMatch = await tournamentService.correctMatchResult(
+          match.id,
+          correctRequest
+        );
+        message.success("Match result corrected successfully");
+      } else {
+        // Use normal update endpoint
+        updatedMatch = await tournamentService.updateMatch(
+          match.id,
+          updateRequest
+        );
+        message.success("Match updated successfully");
+      }
+
+      if (onUpdate) {
+        onUpdate(updatedMatch);
+      }
+
       setEditMode(false);
-      onUpdate?.();
-    }, 500);
+    } catch (error) {
+      console.error("Error saving match:", error);
+      const errorMessage =
+        error.response?.data?.message || "Failed to update match";
+      message.error(errorMessage);
+    } finally {
+      setLoading(false);
+    }
   };
 
   const handleCancel = () => {
-    setScoreP1(match.scoreP1 || 0);
-    setScoreP2(match.scoreP2 || 0);
-    setTableId(match.tableId || null);
-    setScheduledDate(match.scheduledUtc ? dayjs(match.scheduledUtc) : null);
+    setScoreP1(match?.scoreP1 || null);
+    setScoreP2(match?.scoreP2 || null);
+    setRaceTo(match?.raceTo || null);
+    setTableId(match?.tableId || null);
+    setScheduledDate(match?.scheduledUtc ? dayjs(match.scheduledUtc) : null);
+    setMatchStatus(match?.status || "NotStarted");
+    setWinnerTpId(match?.winner?.tpId || null);
     setEditMode(false);
   };
 
@@ -102,55 +202,85 @@ const MatchDetailModal = ({
     return texts[status] || status;
   };
 
-  const renderPlayerCard = (player, score, isWinner) => (
+  const renderPlayerCard = (player, score, setScore, isWinner) => (
     <Card
       size="small"
       className={`match-player-card ${
         isWinner ? "match-player-card--winner" : ""
       }`}
+      style={{
+        background: isWinner
+          ? "linear-gradient(135deg, #ffd700 0%, #ffed4e 100%)"
+          : "#fff",
+        border: isWinner ? "2px solid #faad14" : "1px solid #d9d9d9",
+      }}
     >
-      <Space direction="vertical" size={8} style={{ width: "100%" }}>
-        <Space>
+      <Space direction="vertical" size={12} style={{ width: "100%" }}>
+        {/* Player Info */}
+        <Space align="center">
           {player?.country && (
             <CountryFlag countryCode={player.country} size="medium" />
           )}
-          <Title level={4} style={{ margin: 0 }}>
-            {player?.name || "TBD"}
-          </Title>
-          {isWinner && <TrophyOutlined style={{ color: "#faad14" }} />}
+          <div>
+            <Title level={4} style={{ margin: 0 }}>
+              {player?.name || "TBD"}
+            </Title>
+          </div>
+          {isWinner && (
+            <TrophyOutlined
+              style={{ fontSize: 24, color: "#faad14", marginLeft: "auto" }}
+            />
+          )}
         </Space>
 
-        {player && (
-          <Space size={16} wrap>
-            <Text type="secondary">Seed: {player.seed || "-"}</Text>
-            {player.fargoRating && (
-              <Text type="secondary">FR: {player.fargoRating}</Text>
-            )}
-          </Space>
+        <Divider style={{ margin: 0 }} />
+
+        {/* Score Display */}
+        <Row gutter={16} align="middle">
+          <Col span={12}>
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                Score
+              </Text>
+              {editMode ? (
+                <InputNumber
+                  min={0}
+                  max={99}
+                  value={score}
+                  onChange={setScore}
+                  size="large"
+                  style={{ width: "100%" }}
+                  disabled={!player || player.name === "TBD"}
+                  placeholder="Score"
+                />
+              ) : (
+                <Title
+                  level={1}
+                  style={{
+                    margin: 0,
+                    color: isWinner ? "#52c41a" : "#8c8c8c",
+                    fontSize: 48,
+                    fontWeight: "bold",
+                    textAlign: "center",
+                  }}
+                >
+                  {score}
+                </Title>
+              )}
+            </Space>
+          </Col>
+        </Row>
+
+        {/* Winner Indicator */}
+        {isWinner && !editMode && (
+          <Tag
+            icon={<CheckCircleOutlined />}
+            color="success"
+            style={{ margin: 0, fontSize: 14, padding: "4px 12px" }}
+          >
+            WINNER
+          </Tag>
         )}
-
-        <Divider style={{ margin: "8px 0" }} />
-
-        <div className="match-score">
-          <Text type="secondary">Score:</Text>
-          {editMode ? (
-            <InputNumber
-              min={0}
-              value={score}
-              onChange={(val) =>
-                player === match.player1 ? setScoreP1(val) : setScoreP2(val)
-              }
-              style={{ width: 80 }}
-            />
-          ) : (
-            <Title
-              level={2}
-              style={{ margin: 0, color: isWinner ? "#52c41a" : "#8c8c8c" }}
-            >
-              {score}
-            </Title>
-          )}
-        </div>
       </Space>
     </Card>
   );
@@ -158,174 +288,287 @@ const MatchDetailModal = ({
   const isPlayer1Winner = match.winner?.tpId === match.player1?.tpId;
   const isPlayer2Winner = match.winner?.tpId === match.player2?.tpId;
 
+  // Safe accessors for match properties
+  const roundNumber = (match.roundNo ?? 0) + 1;
+  const matchPosition = (match.positionInRound ?? 0) + 1;
+
   return (
     <Modal
       title={
-        <Space>
-          <TrophyOutlined />
-          <span>Match Details - Round {match.roundNo + 1}</span>
+        <Space size={12}>
+          <TrophyOutlined style={{ fontSize: 20, color: "#1890ff" }} />
+          <span style={{ fontSize: 18, fontWeight: 600 }}>
+            Match {matchPosition} - Round {roundNumber}
+          </span>
+          <Tag color={getStatusColor(matchStatus)}>
+            {getStatusText(matchStatus)}
+          </Tag>
         </Space>
       }
       open={visible}
       onCancel={onClose}
-      width={800}
+      width={900}
       footer={
-        editMode ? (
-          <Space>
-            <Button icon={<CloseOutlined />} onClick={handleCancel}>
-              Cancel
-            </Button>
-            <Button type="primary" icon={<SaveOutlined />} onClick={handleSave}>
-              Save Changes
-            </Button>
-          </Space>
-        ) : (
-          <Space>
-            <Button onClick={onClose}>Close</Button>
-            <Button
-              type="primary"
-              icon={<EditOutlined />}
-              onClick={() => setEditMode(true)}
-              disabled={match.status === "Completed"}
-            >
-              Edit Match
-            </Button>
-          </Space>
-        )
+        <Space>
+          {editMode ? (
+            <>
+              <Button icon={<CloseOutlined />} onClick={handleCancel}>
+                Cancel
+              </Button>
+              <Button
+                type="primary"
+                icon={<SaveOutlined />}
+                onClick={handleSave}
+                loading={loading}
+              >
+                Save Changes
+              </Button>
+            </>
+          ) : (
+            <>
+              <Button onClick={onClose}>Close</Button>
+              <Button
+                type="default"
+                icon={<EditOutlined />}
+                onClick={() => setEditMode(true)}
+                disabled={matchStatus === "Completed"}
+              >
+                Edit Match
+              </Button>
+            </>
+          )}
+        </Space>
       }
       className="match-detail-modal"
     >
-      <Space direction="vertical" size={16} style={{ width: "100%" }}>
-        {/* Match Status */}
-        <Card size="small">
-          <Row gutter={[16, 16]}>
-            <Col span={12}>
-              <Space>
-                <Text type="secondary">Status:</Text>
-                <Tag color={getStatusColor(match.status)}>
-                  {getStatusText(match.status)}
-                </Tag>
-              </Space>
-            </Col>
-            <Col span={12}>
-              <Space>
-                <Text type="secondary">Bracket:</Text>
-                <Tag color={match.bracket === "Winners" ? "blue" : "orange"}>
-                  {match.bracket}
-                </Tag>
-              </Space>
-            </Col>
-            <Col span={12}>
-              <Space>
-                <Text type="secondary">Position:</Text>
-                <Text strong>{match.positionInRound + 1}</Text>
-              </Space>
-            </Col>
-            <Col span={12}>
-              <Space>
-                <Text type="secondary">Race To:</Text>
-                <Text strong>{match.raceTo || "-"}</Text>
-              </Space>
-            </Col>
-          </Row>
-        </Card>
-
-        {/* Schedule & Table */}
-        <Card
-          size="small"
-          title={
-            <Space>
-              <ClockCircleOutlined /> Schedule & Table
-            </Space>
-          }
-        >
-          <Row gutter={[16, 16]}>
-            <Col span={12}>
-              <Space direction="vertical" size={4}>
-                <Text type="secondary">Scheduled Time:</Text>
-                {editMode ? (
-                  <DatePicker
-                    showTime
-                    value={scheduledDate}
-                    onChange={setScheduledDate}
-                    format="YYYY-MM-DD HH:mm"
-                    style={{ width: "100%" }}
-                  />
-                ) : (
-                  <Text strong>
-                    {match.scheduledDisplay || "Not scheduled"}
+      <Spin spinning={loading}>
+        <Space direction="vertical" size={20} style={{ width: "100%" }}>
+          {/* Match Info Bar */}
+          <Card size="small" style={{ background: "#fafafa" }}>
+            <Row gutter={[24, 16]} align="middle">
+              <Col span={6}>
+                <Space direction="vertical" size={0}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Bracket Side
                   </Text>
-                )}
-              </Space>
-            </Col>
-            <Col span={12}>
-              <Space direction="vertical" size={4}>
-                <Text type="secondary">Table:</Text>
-                {editMode ? (
-                  <Select
-                    value={tableId}
-                    onChange={setTableId}
-                    placeholder="Select table"
-                    style={{ width: "100%" }}
+                  <Tag
+                    color={
+                      (match.bracket || match.bracketSide || "Winners") ===
+                      "Winners"
+                        ? "blue"
+                        : "orange"
+                    }
+                    style={{ margin: 0 }}
                   >
-                    <Option value={1}>Table 1</Option>
-                    <Option value={2}>Table 2</Option>
-                    <Option value={3}>Table 3</Option>
-                    <Option value={4}>Table 4</Option>
-                  </Select>
-                ) : (
-                  <Text strong>
-                    <Space>
-                      <EnvironmentOutlined />
-                      {match.tableLabel || "Not assigned"}
-                    </Space>
+                    {match.bracket || match.bracketSide || "Winners"}
+                  </Tag>
+                </Space>
+              </Col>
+              <Col span={6}>
+                <Space direction="vertical" size={0}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Round
                   </Text>
-                )}
+                  <Text strong style={{ fontSize: 16 }}>
+                    {roundNumber}
+                  </Text>
+                </Space>
+              </Col>
+              <Col span={6}>
+                <Space direction="vertical" size={0}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Position
+                  </Text>
+                  <Text strong style={{ fontSize: 16 }}>
+                    #{matchPosition}
+                  </Text>
+                </Space>
+              </Col>
+              <Col span={6}>
+                <Space direction="vertical" size={0}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    Match Type
+                  </Text>
+                  <Text strong style={{ fontSize: 16 }}>
+                    {match.isBye ? "BYE" : "Regular"}
+                  </Text>
+                </Space>
+              </Col>
+            </Row>
+          </Card>
+
+          {/* Race To Section */}
+          <Card
+            size="small"
+            title={
+              <Space>
+                <TrophyOutlined /> Race Configuration
               </Space>
-            </Col>
-          </Row>
-        </Card>
+            }
+          >
+            <Space direction="vertical" size={4} style={{ width: "100%" }}>
+              <Text type="secondary">Race To</Text>
+              {editMode ? (
+                <InputNumber
+                  min={1}
+                  max={99}
+                  value={raceTo}
+                  onChange={setRaceTo}
+                  size="large"
+                  style={{ width: "100%" }}
+                  placeholder="Enter race-to value"
+                />
+              ) : (
+                <Title
+                  level={2}
+                  style={{
+                    margin: 0,
+                    color: "#1890ff",
+                    fontSize: 36,
+                  }}
+                >
+                  {raceTo || "Not set"}
+                </Title>
+              )}
+            </Space>
+          </Card>
 
-        {/* Players */}
-        <Row gutter={16}>
-          <Col span={12}>
-            {renderPlayerCard(match.player1, scoreP1, isPlayer1Winner)}
-          </Col>
-          <Col span={12}>
-            {renderPlayerCard(match.player2, scoreP2, isPlayer2Winner)}
-          </Col>
-        </Row>
+          {/* Schedule & Table */}
+          <Card
+            size="small"
+            title={
+              <Space>
+                <ClockCircleOutlined /> Schedule & Venue
+              </Space>
+            }
+          >
+            <Row gutter={[16, 16]}>
+              <Col span={12}>
+                <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Text type="secondary">Scheduled Time</Text>
+                  {editMode ? (
+                    <DatePicker
+                      showTime
+                      value={scheduledDate}
+                      onChange={setScheduledDate}
+                      format="YYYY-MM-DD HH:mm"
+                      style={{ width: "100%" }}
+                      placeholder="Select date and time"
+                    />
+                  ) : (
+                    <Text strong style={{ fontSize: 16 }}>
+                      {match.scheduledDisplay || "Not scheduled"}
+                    </Text>
+                  )}
+                </Space>
+              </Col>
+              <Col span={12}>
+                <Space direction="vertical" size={4} style={{ width: "100%" }}>
+                  <Text type="secondary">Table Assignment</Text>
+                  {editMode ? (
+                    <Select
+                      value={tableId}
+                      onChange={setTableId}
+                      placeholder="Select table"
+                      style={{ width: "100%" }}
+                      allowClear
+                      loading={loadingTables}
+                      disabled={loadingTables}
+                    >
+                      {tables.map((table) => (
+                        <Option key={table.id} value={table.id}>
+                          <Space>
+                            <EnvironmentOutlined />
+                            {table.label}
+                            {table.isStreaming && (
+                              <Tag color="red" style={{ margin: 0 }}>
+                                LIVE
+                              </Tag>
+                            )}
+                          </Space>
+                        </Option>
+                      ))}
+                    </Select>
+                  ) : (
+                    <Text strong style={{ fontSize: 16 }}>
+                      <Space>
+                        <EnvironmentOutlined />
+                        {match.tableLabel || "Not assigned"}
+                      </Space>
+                    </Text>
+                  )}
+                </Space>
+              </Col>
+            </Row>
+          </Card>
 
-        {/* Match Info */}
-        {match.isBye && (
-          <Alert
-            message="Bye Match"
-            description="This is a bye match - player advances automatically."
-            type="info"
-            showIcon
-          />
-        )}
+          {/* Players - Side by Side */}
+          <div style={{ position: "relative" }}>
+            <Row gutter={24}>
+              <Col span={12}>
+                {renderPlayerCard(
+                  match.player1,
+                  scoreP1,
+                  setScoreP1,
+                  isPlayer1Winner
+                )}
+              </Col>
+              <Col span={12}>
+                {renderPlayerCard(
+                  match.player2,
+                  scoreP2,
+                  setScoreP2,
+                  isPlayer2Winner
+                )}
+              </Col>
+            </Row>
 
-        {/* Next Matches */}
-        <Card size="small" title="Next Matches">
-          <Space direction="vertical" size={8} style={{ width: "100%" }}>
-            {match.nextWinnerMatchId && (
-              <Text>
-                <strong>Winner advances to:</strong> Match #
-                {match.nextWinnerMatchId}
-              </Text>
-            )}
-            {match.nextLoserMatchId && (
-              <Text>
-                <strong>Loser goes to:</strong> Match #{match.nextLoserMatchId}
-              </Text>
-            )}
-            {!match.nextWinnerMatchId && !match.nextLoserMatchId && (
-              <Text type="secondary">This is a final match</Text>
-            )}
-          </Space>
-        </Card>
-      </Space>
+            {/* VS Badge */}
+            <div
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                background: "#1890ff",
+                color: "#fff",
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 16,
+                fontWeight: "bold",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                zIndex: 1,
+              }}
+            >
+              VS
+            </div>
+          </div>
+
+          {/* Alerts */}
+          {match.isBye && (
+            <Alert
+              message="Bye Match"
+              description="This is a bye match - player advances automatically to the next round."
+              type="info"
+              showIcon
+              icon={<TrophyOutlined />}
+            />
+          )}
+
+          {editMode && matchStatus === "InProgress" && (
+            <Alert
+              message="Match In Progress"
+              description="Update scores in real-time. The match can be completed when final scores are entered."
+              type="warning"
+              showIcon
+            />
+          )}
+        </Space>
+      </Spin>
     </Modal>
   );
 };

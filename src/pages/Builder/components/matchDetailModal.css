@@ -1,28 +1,246 @@
-.match-detail-modal .match-player-card {
-  transition: all 0.3s;
-  border: 2px solid #d9d9d9;
-}
+/* Match Detail Modal Styles */
 
-.match-detail-modal .match-player-card--winner {
-  border-color: #52c41a;
-  background: linear-gradient(135deg, #f6ffed 0%, #ffffff 100%);
-  box-shadow: 0 2px 8px rgba(82, 196, 26, 0.15);
-}
-
-.match-detail-modal .match-score {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 12px;
-  background: #fafafa;
-  border-radius: 4px;
-}
-
-.match-detail-modal .ant-card-head {
-  background: #fafafa;
+.match-detail-modal .ant-modal-header {
+  padding: 20px 24px;
+  border-bottom: 2px solid #f0f0f0;
 }
 
 .match-detail-modal .ant-modal-body {
-  max-height: 70vh;
+  padding: 24px;
+  max-height: calc(100vh - 300px);
   overflow-y: auto;
+}
+
+.match-detail-modal .ant-modal-footer {
+  padding: 16px 24px;
+  border-top: 2px solid #f0f0f0;
+}
+
+/* Player Card Styles */
+.match-player-card {
+  transition: all 0.3s ease;
+  height: 100%;
+  min-height: 220px;
+}
+
+.match-player-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.match-player-card--winner {
+  position: relative;
+  overflow: hidden;
+}
+
+.match-player-card--winner::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #ffd700, #ffed4e, #ffd700);
+  animation: shimmer 2s infinite;
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -100% 0;
+  }
+  100% {
+    background-position: 100% 0;
+  }
+}
+
+.match-player-card .ant-card-body {
+  padding: 16px;
+}
+
+/* Score Display */
+.match-score {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 8px;
+}
+
+/* Match Info Cards */
+.match-detail-modal .ant-card-small > .ant-card-head {
+  padding: 12px 16px;
+  min-height: 40px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.match-detail-modal .ant-card-small > .ant-card-body {
+  padding: 16px;
+}
+
+/* Input Number Styling */
+.match-detail-modal .ant-input-number {
+  border-radius: 4px;
+}
+
+.match-detail-modal .ant-input-number-large {
+  font-size: 20px;
+  font-weight: 600;
+}
+
+/* Tags */
+.match-detail-modal .ant-tag {
+  border-radius: 4px;
+  font-weight: 500;
+  padding: 4px 12px;
+}
+
+/* Alert Styling */
+.match-detail-modal .ant-alert {
+  border-radius: 8px;
+}
+
+/* Animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.match-detail-modal .ant-space-item {
+  animation: fadeIn 0.3s ease;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .match-detail-modal {
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .match-detail-modal .ant-modal-body {
+    padding: 16px;
+    max-height: calc(100vh - 200px);
+  }
+
+  .match-player-card {
+    min-height: 180px;
+  }
+
+  .match-detail-modal .ant-col-12 {
+    flex: 0 0 100%;
+    max-width: 100%;
+  }
+}
+
+/* Scrollbar Styling */
+.match-detail-modal .ant-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.match-detail-modal .ant-modal-body::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 3px;
+}
+
+.match-detail-modal .ant-modal-body::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 3px;
+}
+
+.match-detail-modal .ant-modal-body::-webkit-scrollbar-thumb:hover {
+  background: #555;
+}
+
+/* VS Badge Animation */
+@keyframes pulse {
+  0%,
+  100% {
+    transform: translate(-50%, -50%) scale(1);
+  }
+  50% {
+    transform: translate(-50%, -50%) scale(1.1);
+  }
+}
+
+/* Date Picker Full Width */
+.match-detail-modal .ant-picker {
+  width: 100%;
+}
+
+/* Button Styling */
+.match-detail-modal .ant-btn {
+  border-radius: 4px;
+  font-weight: 500;
+  height: 36px;
+  padding: 0 16px;
+}
+
+.match-detail-modal .ant-btn-primary {
+  box-shadow: 0 2px 4px rgba(24, 144, 255, 0.2);
+}
+
+.match-detail-modal .ant-btn-primary:hover {
+  box-shadow: 0 4px 8px rgba(24, 144, 255, 0.3);
+  transform: translateY(-1px);
+}
+
+/* Loading Overlay */
+.match-detail-modal .ant-spin-container {
+  min-height: 400px;
+}
+
+/* Card Hover Effects */
+.match-detail-modal .ant-card:hover {
+  border-color: #d9d9d9;
+}
+
+/* Typography */
+.match-detail-modal .ant-typography {
+  margin-bottom: 0;
+}
+
+/* Status Tag Colors */
+.ant-tag.ant-tag-default {
+  background: #f5f5f5;
+  border-color: #d9d9d9;
+  color: #595959;
+}
+
+.ant-tag.ant-tag-processing {
+  background: #e6f7ff;
+  border-color: #91d5ff;
+  color: #1890ff;
+}
+
+.ant-tag.ant-tag-success {
+  background: #f6ffed;
+  border-color: #b7eb8f;
+  color: #52c41a;
+}
+
+.ant-tag.ant-tag-error {
+  background: #fff2f0;
+  border-color: #ffccc7;
+  color: #ff4d4f;
+}
+
+/* Match Flow Cards */
+.match-detail-modal [style*="background: #f6ffed"],
+.match-detail-modal [style*="background: #fff2e8"],
+.match-detail-modal [style*="background: #fffbe6"] {
+  transition: all 0.3s ease;
+}
+
+.match-detail-modal [style*="background: #f6ffed"]:hover,
+.match-detail-modal [style*="background: #fff2e8"]:hover,
+.match-detail-modal [style*="background: #fffbe6"]:hover {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+  transform: translateX(4px);
 }

@@ -134,12 +134,12 @@ const tournamentService = {
       return response.data;
     } catch (error) {
       console.error("Error fetching tournament detail:", error);
-      
+
       if (error.response) {
         console.error("Response status:", error.response.status);
         console.error("Response data:", error.response.data);
       }
-      
+
       throw error;
     }
   },
@@ -240,6 +240,47 @@ const tournamentService = {
       return response.data;
     } catch (error) {
       console.error("Error fetching tournament players:", error);
+      throw error;
+    }
+  },
+
+  // Update match (PUT /api/Matches/{id})
+  updateMatch: async (matchId, updateData) => {
+    try {
+      const response = await axiosInstance.put(
+        `/Matches/${matchId}`,
+        updateData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error updating match:", error);
+      throw error;
+    }
+  },
+
+  // Correct match result (POST /api/Matches/{id}/correct-result)
+  correctMatchResult: async (matchId, correctionData) => {
+    try {
+      const response = await axiosInstance.post(
+        `/Matches/${matchId}/correct-result`,
+        correctionData
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error correcting match result:", error);
+      throw error;
+    }
+  },
+
+  // Get tournament tables (GET /api/Tournaments/{id}/tables)
+  getTournamentTables: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/tables`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching tournament tables:", error);
       throw error;
     }
   },

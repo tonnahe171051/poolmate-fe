@@ -28,7 +28,6 @@ const ViewBracket = ({
 }) => {
   const containerRef = useRef(null);
   const [size, setSize] = useState({ width: 600, height: 500 });
-  const [selectedPlayer, setSelectedPlayer] = useState(null);
 
   // Resize observer
   useEffect(() => {
@@ -50,16 +49,6 @@ const ViewBracket = ({
     return () => ro.disconnect();
   }, []);
 
-  // Listen for selected player from parent
-  useEffect(() => {
-    const handlePlayerSelected = (e) => {
-      setSelectedPlayer(e.detail);
-    };
-    window.addEventListener("playerSelected", handlePlayerSelected);
-    return () =>
-      window.removeEventListener("playerSelected", handlePlayerSelected);
-  }, []);
-
   const nextPow2 = (n) => {
     if (n < 1) return 1;
     let p = 1;
@@ -68,12 +57,6 @@ const ViewBracket = ({
   };
 
   const seededPlayers = useMemo(() => {
-    console.log(" ViewBracket - Creating seededPlayers:", {
-      playersInput: players,
-      playersCount: players.length,
-      isEmpty: empty,
-    });
-
     const base = (players || []).map((p, idx) => {
       const player = {
         id: p?.id ?? String(idx + 1),
@@ -81,25 +64,95 @@ const ViewBracket = ({
         seed: p?.seed ?? idx + 1,
         country: p?.country ?? null,
       };
-      console.log(`  Player ${idx}:`, player);
       return player;
     });
 
-    console.log("seededPlayers created:", base);
     return base;
-  }, [players, empty]); // Add empty to dependencies
+  }, [players]);
 
-  // Build Single Elimination matches
+  // Build Single Elimination matches from API data or generate from players
   const singleMatches = useMemo(() => {
     try {
-      const count = seededPlayers.length;
+      // If we have API data, use it to build matches
+      if (apiData?.brackets && apiData.brackets.length > 0) {
+        console.log("📊 Building bracket from API data...");
 
-      console.log("🏗️ Building bracket matches:", {
-        isEmpty: empty,
-        bracketSize,
-        playersCount: count,
-        seededPlayers,
-      });
+        // Get winners bracket (or first bracket)
+        const winnersBracket =
+          apiData.brackets.find((b) => b.bracketSide === "Winners") ||
+          apiData.brackets[0];
+
+        if (!winnersBracket?.rounds || winnersBracket.rounds.length === 0) {
+          console.warn("No rounds found in API data");
+          return [];
+        }
+
+        // Convert API rounds to bracket library format
+        const allRounds = winnersBracket.rounds.map((round, roundIndex) => {
+          return round.matches.map((apiMatch, matchIndex) => {
+            // Convert API match to library format
+            const participant1 = apiMatch.player1
+              ? {
+                  id: apiMatch.player1.tpId || `p1-${apiMatch.id}`,
+                  name: apiMatch.player1.name || "TBD",
+                  isWinner: apiMatch.winner?.tpId === apiMatch.player1.tpId,
+                  status: null,
+                  resultText: apiMatch.scoreP1?.toString() || null,
+                }
+              : {
+                  id: `tbd-p1-${apiMatch.id}`,
+                  name: "TBD",
+                  isWinner: false,
+                  status: null,
+                  resultText: null,
+                };
+
+            const participant2 = apiMatch.player2
+              ? {
+                  id: apiMatch.player2.tpId || `p2-${apiMatch.id}`,
+                  name: apiMatch.player2.name || "TBD",
+                  isWinner: apiMatch.winner?.tpId === apiMatch.player2.tpId,
+                  status: null,
+                  resultText: apiMatch.scoreP2?.toString() || null,
+                }
+              : {
+                  id: `tbd-p2-${apiMatch.id}`,
+                  name: "TBD",
+                  isWinner: false,
+                  status: null,
+                  resultText: null,
+                };
+
+            return {
+              id: apiMatch.id,
+              matchId: apiMatch.id, // Store original match ID
+              roundNo: apiMatch.roundNo,
+              positionInRound: apiMatch.positionInRound,
+              bracket: apiMatch.bracket,
+              status: apiMatch.status,
+              name: `Round ${apiMatch.roundNo + 1} - Match ${
+                apiMatch.positionInRound + 1
+              }`,
+              tournamentRoundText: `${apiMatch.roundNo + 1}`,
+              startTime: apiMatch.scheduledUtc || null,
+              state:
+                apiMatch.status === "Completed"
+                  ? MATCH_STATES.DONE
+                  : MATCH_STATES.SCHEDULED,
+              participants: [participant1, participant2],
+              nextMatchId: apiMatch.nextWinnerMatchId || null,
+              // Store all API data for modal
+              apiMatchData: apiMatch,
+            };
+          });
+        });
+
+        console.log(`✅ Built ${allRounds.length} rounds from API`);
+        return allRounds;
+      }
+
+      // Original logic for generating matches from players
+      const count = seededPlayers.length;
 
       // Validate and normalize bracketSize
       let validBracketSize = bracketSize;
@@ -109,9 +162,6 @@ const ViewBracket = ({
         isNaN(validBracketSize)
       ) {
         validBracketSize = Math.max(4, nextPow2(Math.max(count, 2)));
-        console.warn(
-          `Invalid bracketSize (${bracketSize}), using ${validBracketSize}`
-        );
       }
 
       // Ensure bracketSize is power of 2
@@ -151,7 +201,6 @@ const ViewBracket = ({
         }
       } else {
         // For preview mode, use players sequentially
-        console.log("📝 Building preview bracket...");
         for (let i = 0; i < brSize; i++) {
           if (i < count) {
             participants.push(seededPlayers[i]);
@@ -160,8 +209,6 @@ const ViewBracket = ({
           }
         }
       }
-
-      console.log("👥 Final participants array:", participants);
 
       const rounds = Math.log2(brSize);
 
@@ -231,13 +278,75 @@ const ViewBracket = ({
         allRounds.push(roundMatches);
       }
 
-      console.log("Bracket matches built successfully");
       return allRounds;
     } catch (error) {
       console.error(" Error building single matches:", error);
       return [];
     }
-  }, [seededPlayers, bracketSize, empty]);
+  }, [seededPlayers, bracketSize, empty, apiData]);
+
+  // Simple clickable match component (without drag-drop)
+  const ClickableMatch = (props) => {
+    const { match, ...restProps } = props;
+
+    // Enhance match participants
+    const enhancedMatch = useMemo(() => {
+      if (!match || !match.participants) return match;
+
+      return {
+        ...match,
+        participants: match.participants.map((participant) => {
+          if (!participant) return participant;
+
+          // Find player data to get country
+          const playerData = seededPlayers.find((p) => p.id === participant.id);
+
+          return {
+            ...participant,
+            country: playerData?.country || participant.country,
+          };
+        }),
+      };
+    }, [match]);
+
+    // Add click handler
+    const handleMatchClick = (e) => {
+      e?.stopPropagation();
+      if (onMatchClick && match) {
+        // If match has API data stored, use it directly
+        if (match.apiMatchData) {
+          onMatchClick(match.apiMatchData);
+        } else {
+          // Otherwise try to find the actual match data from API
+          const actualMatch = findActualMatch(match.id || match.matchId);
+          if (actualMatch) {
+            onMatchClick(actualMatch);
+          } else {
+            onMatchClick(match);
+          }
+        }
+      }
+    };
+
+    return (
+      <div
+        style={{
+          position: "relative",
+          cursor: onMatchClick ? "pointer" : "default",
+        }}
+        onClick={handleMatchClick}
+        role="button"
+        tabIndex={0}
+        onKeyPress={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            handleMatchClick(e);
+          }
+        }}
+      >
+        <Match {...restProps} match={enhancedMatch} />
+      </div>
+    );
+  };
 
   // Custom Match Component for interactive mode with Drop functionality
   const InteractiveMatch = (props) => {
@@ -280,7 +389,7 @@ const ViewBracket = ({
       }
 
       return false;
-    }, [match?.id, isInteractive]);
+    }, [match?.id]);
 
     // Setup drop zones - but only if droppable
     const [{ isOver: isOverP1 }, dropP1] = useDrop(
@@ -343,30 +452,68 @@ const ViewBracket = ({
 
     // Add safety check AFTER all hooks
     if (!match || !match.participants) {
-      console.warn("Invalid match data:", match);
       return null;
     }
 
     // Add click handler
-    const handleMatchClick = () => {
+    const handleMatchClick = (e) => {
+      e?.stopPropagation();
       if (onMatchClick && match) {
-        // Find the actual match data from API
-        const actualMatch = findActualMatch(match.id);
-        if (actualMatch) {
-          onMatchClick(actualMatch);
+        // If match has API data stored, use it directly
+        if (match.apiMatchData) {
+          onMatchClick(match.apiMatchData);
+        } else {
+          // Otherwise try to find the actual match data from API
+          const actualMatch = findActualMatch(match.id || match.matchId);
+          if (actualMatch) {
+            onMatchClick(actualMatch);
+          } else {
+            onMatchClick(match);
+          }
         }
       }
     };
 
-    // If not interactive, render normal match
+    // If not interactive, render normal match with click handler
     if (!isInteractive) {
-      return <Match {...restProps} match={enhancedMatch} />;
+      return (
+        <div
+          style={{
+            position: "relative",
+            cursor: onMatchClick ? "pointer" : "default",
+          }}
+          onClick={handleMatchClick}
+          role="button"
+          tabIndex={0}
+          onKeyPress={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              handleMatchClick(e);
+            }
+          }}
+        >
+          <Match {...restProps} match={enhancedMatch} />
+        </div>
+      );
     }
 
-    // If not droppable (losers bracket or later rounds), render normal match with visual indicator
+    // If not droppable (losers bracket or later rounds), render normal match with click handler
     if (!isDroppable) {
       return (
-        <div style={{ position: "relative", opacity: 0.6 }}>
+        <div
+          style={{
+            position: "relative",
+            opacity: 0.6,
+            cursor: onMatchClick ? "pointer" : "default",
+          }}
+          onClick={handleMatchClick}
+          role="button"
+          tabIndex={0}
+          onKeyPress={(e) => {
+            if (e.key === "Enter" || e.key === " ") {
+              handleMatchClick(e);
+            }
+          }}
+        >
           <Match {...restProps} match={enhancedMatch} />
         </div>
       );
@@ -380,6 +527,13 @@ const ViewBracket = ({
           cursor: onMatchClick ? "pointer" : "default",
         }}
         onClick={handleMatchClick}
+        role="button"
+        tabIndex={0}
+        onKeyPress={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            handleMatchClick(e);
+          }
+        }}
       >
         {/* Drop zone for participant 1 */}
         <div
@@ -499,6 +653,140 @@ const ViewBracket = ({
     }
 
     try {
+      // If we have API data with double elimination, build from API
+      if (apiData?.brackets && apiData.brackets.length > 1) {
+        console.log("📊 Building double elimination from API data...");
+
+        const winnersBracket = apiData.brackets.find(
+          (b) => b.bracketSide === "Winners"
+        );
+        const losersBracket = apiData.brackets.find(
+          (b) => b.bracketSide === "Losers"
+        );
+
+        const upper = [];
+        const lower = [];
+
+        // Build upper bracket from API
+        if (winnersBracket?.rounds) {
+          winnersBracket.rounds.forEach((round) => {
+            round.matches.forEach((apiMatch) => {
+              const participant1 = apiMatch.player1
+                ? {
+                    id: apiMatch.player1.tpId || `p1-${apiMatch.id}`,
+                    name: apiMatch.player1.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player1.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP1?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p1-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              const participant2 = apiMatch.player2
+                ? {
+                    id: apiMatch.player2.tpId || `p2-${apiMatch.id}`,
+                    name: apiMatch.player2.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player2.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP2?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p2-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              upper.push({
+                id: apiMatch.id,
+                matchId: apiMatch.id,
+                name: `Round ${apiMatch.roundNo + 1} - Match ${
+                  apiMatch.positionInRound + 1
+                }`,
+                tournamentRoundText: `${apiMatch.roundNo + 1}`,
+                startTime: apiMatch.scheduledUtc || null,
+                state:
+                  apiMatch.status === "Completed"
+                    ? MATCH_STATES.DONE
+                    : MATCH_STATES.SCHEDULED,
+                participants: [participant1, participant2],
+                nextMatchId: apiMatch.nextWinnerMatchId || null,
+                nextLooserMatchId: apiMatch.nextLoserMatchId || null,
+                apiMatchData: apiMatch,
+              });
+            });
+          });
+        }
+
+        // Build lower bracket from API
+        if (losersBracket?.rounds) {
+          losersBracket.rounds.forEach((round) => {
+            round.matches.forEach((apiMatch) => {
+              const participant1 = apiMatch.player1
+                ? {
+                    id: apiMatch.player1.tpId || `p1-${apiMatch.id}`,
+                    name: apiMatch.player1.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player1.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP1?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p1-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              const participant2 = apiMatch.player2
+                ? {
+                    id: apiMatch.player2.tpId || `p2-${apiMatch.id}`,
+                    name: apiMatch.player2.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player2.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP2?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p2-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              lower.push({
+                id: apiMatch.id,
+                matchId: apiMatch.id,
+                name: `Losers R${apiMatch.roundNo + 1} - M${
+                  apiMatch.positionInRound + 1
+                }`,
+                tournamentRoundText: `LR ${apiMatch.roundNo + 1}`,
+                startTime: apiMatch.scheduledUtc || null,
+                state:
+                  apiMatch.status === "Completed"
+                    ? MATCH_STATES.DONE
+                    : MATCH_STATES.SCHEDULED,
+                participants: [participant1, participant2],
+                nextMatchId: apiMatch.nextWinnerMatchId || null,
+                apiMatchData: apiMatch,
+              });
+            });
+          });
+        }
+
+        console.log(
+          `✅ Built double elimination: ${upper.length} upper, ${lower.length} lower`
+        );
+        return { upper, lower };
+      }
+
+      // Original logic for generating double elimination from scratch
       // Winners bracket is the same as single elimination
       const upper = singleMatches.flat().map((m) => ({
         ...m,
@@ -649,7 +937,7 @@ const ViewBracket = ({
       console.error("Error building double elimination bracket:", error);
       return { upper: [], lower: [] };
     }
-  }, [singleMatches, doubleFinals]);
+  }, [singleMatches, doubleFinals, apiData]);
 
   const renderBracket = () => {
     try {
@@ -704,7 +992,18 @@ const ViewBracket = ({
         },
       };
 
-      const MatchComponent = isInteractive ? InteractiveMatch : Match;
+      // Select appropriate match component based on mode
+      let MatchComponent;
+      if (isInteractive) {
+        // Full interactive mode with drag-drop (requires DndProvider)
+        MatchComponent = InteractiveMatch;
+      } else if (onMatchClick) {
+        // Click-only mode (no drag-drop, no DndProvider needed)
+        MatchComponent = ClickableMatch;
+      } else {
+        // Default match component
+        MatchComponent = Match;
+      }
 
       if (mode === "double") {
         const { upper, lower } = doubleMatches;
