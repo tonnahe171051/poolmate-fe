@@ -19,7 +19,6 @@ const tournamentService = {
       });
       return response.data;
     } catch (error) {
-      console.error("Error fetching my tournaments:", error);
       throw error;
     }
   },
@@ -29,7 +28,6 @@ const tournamentService = {
       const response = await axiosInstance.post("/Tournaments", tournamentData);
       return response.data;
     } catch (error) {
-      console.error("Error creating tournament:", error);
       throw error;
     }
   },
@@ -40,13 +38,6 @@ const tournamentService = {
       const response = await axiosInstance.get(`/Tournaments/${id}`);
       return response.data;
     } catch (error) {
-      console.error("Error fetching tournament:", error);
-
-      if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
-      }
-
       throw error;
     }
   },
@@ -60,7 +51,6 @@ const tournamentService = {
       );
       return response.data;
     } catch (error) {
-      console.error("Error updating tournament:", error);
       throw error;
     }
   },
@@ -71,7 +61,6 @@ const tournamentService = {
       const response = await axiosInstance.delete(`/Tournaments/${id}`);
       return response.data;
     } catch (error) {
-      console.error("Error deleting tournament:", error);
       throw error;
     }
   },
@@ -85,7 +74,6 @@ const tournamentService = {
       );
       return response.data;
     } catch (error) {
-      console.error("Error previewing payout:", error);
       throw error;
     }
   },
@@ -96,7 +84,6 @@ const tournamentService = {
       const response = await axiosInstance.get("/Tournaments/payout-templates");
       return response.data;
     } catch (error) {
-      console.error("Error fetching payout templates:", error);
       throw error;
     }
   },
@@ -118,10 +105,6 @@ const tournamentService = {
       const response = await axiosInstance.get("/Tournaments", { params });
       return response.data;
     } catch (error) {
-      console.error(
-        "Error fetching tournaments:",
-        error.response || error.message
-      );
       throw error;
     }
   },
@@ -133,13 +116,6 @@ const tournamentService = {
       const response = await axiosInstance.get(`/Tournaments/${id}`);
       return response.data;
     } catch (error) {
-      console.error("Error fetching tournament detail:", error);
-
-      if (error.response) {
-        console.error("Response status:", error.response.status);
-        console.error("Response data:", error.response.data);
-      }
-
       throw error;
     }
   },
@@ -186,31 +162,10 @@ const tournamentService = {
       );
       return response.data;
     } catch (error) {
-      console.error("Error previewing bracket:", error);
       throw error;
     }
   },
-  // Get my tournaments (GET /api/Tournaments/my-tournaments)
-  getMyTournaments: async (
-    searchName = null,
-    status = null,
-    pageIndex = 1,
-    pageSize = 10
-  ) => {
-    try {
-      const params = { pageIndex, pageSize };
-      if (searchName) params.searchName = searchName;
-      if (status) params.status = status;
 
-      const response = await axiosInstance.get("/Tournaments/my-tournaments", {
-        params,
-      });
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching my tournaments:", error);
-      throw error;
-    }
-  },
   // Create bracket (POST /api/Tournaments/{id}/bracket/create)
   createBracket: async (tournamentId, data = null) => {
     try {
@@ -226,20 +181,6 @@ const tournamentService = {
       );
       return response.data;
     } catch (error) {
-      console.error("Error creating bracket:", error);
-      throw error;
-    }
-  },
-
-  // Get tournament players (GET /api/Tournaments/{id}/players)
-  getTournamentPlayers: async (tournamentId) => {
-    try {
-      const response = await axiosInstance.get(
-        `/Tournaments/${tournamentId}/players`
-      );
-      return response.data;
-    } catch (error) {
-      console.error("Error fetching tournament players:", error);
       throw error;
     }
   },

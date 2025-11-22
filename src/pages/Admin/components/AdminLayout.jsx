@@ -3,6 +3,7 @@ import { Layout, Menu, Typography } from 'antd';
 import {
   DashboardOutlined,
   UserOutlined,
+  TeamOutlined,
   SettingOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
@@ -30,6 +31,12 @@ const AdminLayout = ({ children }) => {
       icon: <UserOutlined />,
       label: 'Manage Users',
       onClick: () => navigate('/admin/users'),
+    },
+    {
+      key: '/admin/players',
+      icon: <TeamOutlined />,
+      label: 'Manage Players',
+      onClick: () => navigate('/admin/players'),
     },
     {
       key: '/admin/settings',

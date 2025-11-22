@@ -409,28 +409,28 @@ const BuilderDashboard = () => {
                 {tournament.entryFee !== null && tournament.entryFee !== undefined && (
                   <div className="detail-row">
                     <span className="detail-label">Entry fee</span>
-                    <span className="detail-value">${tournament.entryFee.toFixed(2)}</span>
+                    <span className="detail-value">{tournament.entryFee.toLocaleString('vi-VN')} VND</span>
                   </div>
                 )}
 
                 {tournament.adminFee !== null && tournament.adminFee !== undefined && (
                   <div className="detail-row">
                     <span className="detail-label">Admin fee</span>
-                    <span className="detail-value">${tournament.adminFee.toFixed(2)}</span>
+                    <span className="detail-value">{tournament.adminFee.toLocaleString('vi-VN')} VND</span>
                   </div>
                 )}
 
                 {tournament.addedMoney !== null && tournament.addedMoney !== undefined && (
                   <div className="detail-row">
                     <span className="detail-label">Added money</span>
-                    <span className="detail-value">${tournament.addedMoney.toFixed(2)}</span>
+                    <span className="detail-value">{tournament.addedMoney.toLocaleString('vi-VN')} VND</span>
                   </div>
                 )}
 
                 {tournament.totalPrize !== null && tournament.totalPrize !== undefined && (
                   <div className="detail-row">
                     <span className="detail-label">Total Prize</span>
-                    <span className="detail-value prize-highlight">${tournament.totalPrize.toFixed(2)}</span>
+                    <span className="detail-value prize-highlight">{tournament.totalPrize.toLocaleString('vi-VN')} VND</span>
                   </div>
                 )}
               </div>
