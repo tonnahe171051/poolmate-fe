@@ -7,3 +7,4 @@ export {
   useTournamentDetail,
 } from "./queries/useTournamentQueries";
 export { useTournamentList } from "./useTournamentList";
+export { useTournamentHub } from "./useTournamentHub";

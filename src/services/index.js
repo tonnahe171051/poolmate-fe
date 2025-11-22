@@ -8,4 +8,5 @@ export { default as venueService } from "./venueService";
 export { default as tournamentPlayerService } from "./tournamentPlayerService";
 export { default as tableService } from "./tableService";
 export { default as adminService } from "./adminService";
+export { default as tournamentHubService } from "./tournamentHubService";
 export { default as organizerService } from "./organizerService";

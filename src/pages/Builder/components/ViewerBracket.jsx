@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useMemo } from "react";
+import React, { useEffect, useState, useMemo, useCallback } from "react";
 import {
   Alert,
   Card,
@@ -8,12 +8,17 @@ import {
   Typography,
   Button,
   Select,
+  Badge,
 } from "antd";
 import {
   ReloadOutlined,
   FilterOutlined,
   TrophyOutlined,
+  ApiOutlined,
+  DisconnectOutlined,
 } from "@ant-design/icons";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
+import { useAuth } from "../../../contexts/AuthContext";
 import tournamentService from "../../../services/tournamentService";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
 import MatchDetailModal from "./MatchDetailModal";
@@ -23,6 +28,7 @@ const { Text } = Typography;
 const { Option } = Select;
 
 const ViewerBracket = ({ tournament, tournamentId }) => {
+  const { token } = useAuth();
   const [bracketData, setBracketData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -32,6 +38,72 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   const [modalVisible, setModalVisible] = useState(false);
 
   const effectiveTournamentId = tournamentId || tournament?.id;
+
+  // Handle match updates from SignalR
+  const handleMatchUpdated = useCallback((matchData) => {
+    setBracketData((prev) => {
+      if (!prev) return prev;
+
+      // Deep clone to avoid mutation
+      const updated = JSON.parse(JSON.stringify(prev));
+
+      // Find and update the match in stages
+      updated.stages?.forEach((stage) => {
+        stage.brackets?.forEach((bracket) => {
+          bracket.rounds?.forEach((round) => {
+            const matchIndex = round.matches?.findIndex(
+              (m) => m.id === matchData.id
+            );
+            if (matchIndex !== -1) {
+              round.matches[matchIndex] = {
+                ...round.matches[matchIndex],
+                ...matchData,
+              };
+            }
+          });
+        });
+      });
+
+      return updated;
+    });
+
+    // Update selected match if it's the one being updated
+    setSelectedMatch((prev) => {
+      if (prev?.id === matchData.id) {
+        return { ...prev, ...matchData };
+      }
+      return prev;
+    });
+  }, []);
+
+  // Handle bracket updates from SignalR
+  const handleBracketUpdated = useCallback(
+    async (bracketUpdateData) => {
+      // Reload full bracket data
+      if (effectiveTournamentId) {
+        try {
+          const data = await tournamentService.getBracket(
+            effectiveTournamentId
+          );
+          setBracketData(data);
+        } catch (err) {
+          console.error("Failed to reload bracket:", err);
+        }
+      }
+    },
+    [effectiveTournamentId]
+  );
+
+  // Connect to SignalR hub
+  const { isConnected, isConnecting, connectionState } = useTournamentHub(
+    effectiveTournamentId,
+    token,
+    {
+      autoConnect: !!effectiveTournamentId && !!token,
+      onMatchUpdated: handleMatchUpdated,
+      onBracketUpdated: handleBracketUpdated,
+    }
+  );
 
   // Fetch bracket data
   useEffect(() => {
@@ -218,6 +290,25 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
       {/* Header with filters */}
       <div className="viewer-bracket__header">
         <Space size={16} wrap>
+          {/* Connection status */}
+          <Badge
+            status={
+              isConnected ? "success" : isConnecting ? "processing" : "default"
+            }
+            text={
+              <Space size={4}>
+                {isConnected ? <ApiOutlined /> : <DisconnectOutlined />}
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  {isConnected
+                    ? "Live"
+                    : isConnecting
+                    ? "Connecting..."
+                    : "Offline"}
+                </Text>
+              </Space>
+            }
+          />
+
           {/* Stage selector (if multi-stage) */}
           {bracketData.isMultiStage && bracketData.stages?.length > 1 && (
             <Select
