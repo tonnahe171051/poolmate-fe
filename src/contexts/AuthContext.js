@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useCallback } from "react";
+import React, { createContext, useContext, useCallback, useMemo } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import authService from "../services/authService";
 import { toast } from "react-toastify";
@@ -76,6 +76,17 @@ export const AuthProvider = ({ children }) => {
   });
 
   const isAuthenticated = !!user;
+
+  // Get token reactively - updates when user changes
+  const token = useMemo(() => {
+    if (!user) return null;
+    const storedToken = localStorage.getItem("token");
+    // Validate token still exists and is valid
+    if (storedToken && validateTokenExpiry(storedToken)) {
+      return storedToken;
+    }
+    return null;
+  }, [user]);
 
   // Enhanced logout function
   const logout = useCallback(() => {
@@ -199,6 +210,7 @@ export const AuthProvider = ({ children }) => {
     user,
     loading,
     isAuthenticated,
+    token, // Now reactive and validated
     login: loginMutation.mutateAsync,
     loginLoading: loginMutation.isPending,
     register: registerMutation.mutateAsync,
