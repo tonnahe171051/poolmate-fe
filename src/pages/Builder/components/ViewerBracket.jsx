@@ -42,7 +42,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
         setLoading(true);
         setError(null);
         const data = await tournamentService.getBracket(effectiveTournamentId);
-        console.log("📊 Bracket data loaded:", data);
         setBracketData(data);
       } catch (err) {
         console.error("Error loading bracket:", err);
@@ -127,8 +126,30 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
   // Handle match click
   const handleMatchClick = (match) => {
-    console.log("🎯 Match clicked:", match);
-    setSelectedMatch(match);
+    // Ensure match has required properties
+    const normalizedMatch = {
+      id: match?.id || match?.matchId,
+      roundNo: match?.roundNo ?? 0,
+      positionInRound: match?.positionInRound ?? 0,
+      bracket: match?.bracket || match?.bracketSide || "Winners",
+      status: match?.status || "NotStarted",
+      player1: match?.player1 || { name: "TBD" },
+      player2: match?.player2 || { name: "TBD" },
+      scoreP1: match?.scoreP1 || match?.player1Score || 0,
+      scoreP2: match?.scoreP2 || match?.player2Score || 0,
+      winner: match?.winner,
+      isBye: match?.isBye || false,
+      tableId: match?.tableId || match?.tableNo,
+      tableLabel:
+        match?.tableLabel || (match?.tableNo ? `Table ${match.tableNo}` : null),
+      scheduledUtc: match?.scheduledUtc,
+      scheduledDisplay: match?.scheduledDisplay || match?.scheduledUtc,
+      nextWinnerMatchId: match?.nextWinnerMatchId || match?.nextMatchId,
+      nextLoserMatchId: match?.nextLoserMatchId,
+      raceTo: match?.raceTo || 7,
+    };
+
+    setSelectedMatch(normalizedMatch);
     setModalVisible(true);
   };
 
@@ -144,6 +165,13 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     } finally {
       setLoading(false);
     }
+  };
+
+  // Handle match update from modal
+  const handleMatchUpdate = async (updatedMatch) => {
+    // Refresh the entire bracket to get latest data
+    await handleRefresh();
+    setModalVisible(false);
   };
 
   if (loading) {
@@ -295,7 +323,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
           setModalVisible(false);
           setSelectedMatch(null);
         }}
-        onUpdate={handleRefresh}
+        onUpdate={handleMatchUpdate}
       />
     </div>
   );
