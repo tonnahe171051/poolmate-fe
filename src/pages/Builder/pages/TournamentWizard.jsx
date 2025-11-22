@@ -43,6 +43,7 @@ const TournamentWizard = () => {
 
   const handleComplete = (data) => {
     console.log("Tournament wizard completed:", data);
+    // Redirect handled by StepWizard component
   };
 
   // Loading state for edit mode
