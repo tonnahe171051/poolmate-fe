@@ -29,8 +29,12 @@ import {
   CalendarOutlined,
   CheckCircleOutlined,
   CloseCircleOutlined,
+  DownloadOutlined,
+  HistoryOutlined,
+  TeamOutlined,
 } from '@ant-design/icons';
 import AdminLayout from '../components/AdminLayout';
+import CountryFlag from '../../../components/common/CountryFlag';
 import { adminService } from '../../../services';
 import { COUNTRIES } from '../../../constants/countries';
 import '../css/ManageUsers.css';
@@ -38,32 +42,19 @@ import '../css/ManageUsers.css';
 const { Title, Text } = Typography;
 const { Option } = Select;
 
-// Helper function to get country flag emoji
-const getCountryFlag = (countryName) => {
-  if (!countryName) return '';
-  
-  // Tìm theo name hoặc code
-  const country = COUNTRIES.find(
-    c => c.name.toLowerCase() === countryName.toLowerCase() ||
-         c.code.toLowerCase() === countryName.toLowerCase()
-  );
-  
-  if (!country) {
-    return '';
-  }
-  
-  // Return country code for flag icon
-  return country.code.toUpperCase();
-};
-
 const ManageUsers = () => {
   // State management
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [selectedUser, setSelectedUser] = useState(null);
   const [isModalVisible, setIsModalVisible] = useState(false);
+  const [isActivityLogVisible, setIsActivityLogVisible] = useState(false);
+  const [activityLog, setActivityLog] = useState(null);
+  const [statistics, setStatistics] = useState(null);
   const [searchText, setSearchText] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
+  const [selectedCountry, setSelectedCountry] = useState('all');
+  const [selectedRows, setSelectedRows] = useState([]);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -116,6 +107,19 @@ const ManageUsers = () => {
     fetchUsers();
   }, [fetchUsers]);
 
+  // Fetch statistics
+  useEffect(() => {
+    const fetchStatistics = async () => {
+      try {
+        const stats = await adminService.getUserStatistics();
+        setStatistics(stats);
+      } catch (error) {
+        console.error('Failed to fetch statistics:', error);
+      }
+    };
+    fetchStatistics();
+  }, []);
+
   // Handle search with debounce
   const handleSearch = (value) => {
     setSearchText(value);
@@ -127,9 +131,15 @@ const ManageUsers = () => {
     setCurrentPage(1); // Reset to page 1 khi filter
   };
 
+  const handleCountryFilter = (value) => {
+    setSelectedCountry(value);
+    setCurrentPage(1);
+  };
+
   const handleClearFilters = () => {
     setSearchText('');
     setSelectedStatus('all');
+    setSelectedCountry('all');
     setCurrentPage(1);
   };
 
@@ -204,6 +214,111 @@ const ManageUsers = () => {
     }
   };
 
+  // NEW: Handle view activity log
+  const handleViewActivityLog = async (user) => {
+    try {
+      setLoading(true);
+      const log = await adminService.getUserActivityLog(user.id);
+      
+      // Backend returns activitySummary structure
+      const activitySummary = log?.activitySummary || {};
+      
+      // Set default values if API returns null/empty
+      const logData = {
+        userName: user.userName || user.email,
+        // Use activitySummary fields from backend
+        totalLogins: activitySummary.totalLoginAttempts || 0,
+        failedLoginAttempts: activitySummary.totalFailedLoginAttempts || 0,
+        lastActivity: activitySummary.lastActivity || null,
+        totalTournaments: activitySummary.totalTournaments || 0,
+        totalVenues: activitySummary.totalVenues || 0,
+        totalPosts: activitySummary.totalPosts || 0,
+        recentActivities: log?.recentActivities || []
+      };
+      
+      setActivityLog(logData);
+      setSelectedUser(user);
+      setIsActivityLogVisible(true);
+    } catch (error) {
+      message.error('Failed to load activity log');
+      console.error('Activity log error:', error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // NEW: Handle export users
+  const handleExportUsers = async () => {
+    try {
+      const blob = await adminService.exportUsers({
+        search: searchText,
+        isLockedOut: selectedStatus === 'Locked' ? true : selectedStatus === 'Active' ? false : undefined,
+      });
+
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `users_${new Date().toISOString().split('T')[0]}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+      
+      message.success('Users exported successfully!');
+    } catch (error) {
+      message.error('Failed to export users');
+    }
+  };
+
+  // NEW: Handle bulk lock users
+  const handleBulkLock = () => {
+    if (selectedRows.length === 0) {
+      message.warning('Please select users to lock');
+      return;
+    }
+
+    Modal.confirm({
+      title: 'Bulk Lock Users',
+      content: `Are you sure you want to lock ${selectedRows.length} user(s)?`,
+      okText: 'Yes, Lock',
+      okType: 'danger',
+      onOk: async () => {
+        try {
+          await adminService.bulkDeactivateUsers(selectedRows, 'Bulk lock operation');
+          message.success(`${selectedRows.length} user(s) locked successfully!`);
+          setSelectedRows([]);
+          fetchUsers();
+        } catch (error) {
+          message.error('Failed to lock users');
+        }
+      },
+    });
+  };
+
+  // NEW: Handle bulk unlock users
+  const handleBulkUnlock = () => {
+    if (selectedRows.length === 0) {
+      message.warning('Please select users to unlock');
+      return;
+    }
+
+    Modal.confirm({
+      title: 'Bulk Unlock Users',
+      content: `Are you sure you want to unlock ${selectedRows.length} user(s)?`,
+      okText: 'Yes, Unlock',
+      onOk: async () => {
+        try {
+          await adminService.bulkReactivateUsers(selectedRows, 'Bulk unlock operation');
+          message.success(`${selectedRows.length} user(s) unlocked successfully!`);
+          setSelectedRows([]);
+          fetchUsers();
+        } catch (error) {
+          message.error('Failed to unlock users');
+        }
+      },
+    });
+  };
+
   // Get status color and text based on lockoutEnd or isLockedOut
   const getStatusInfo = (user) => {
     // Backend có thể trả về isLockedOut hoặc lockoutEnd
@@ -242,33 +357,32 @@ const ManageUsers = () => {
       dataIndex: 'userName',
       key: 'userName',
       width: 280,
-      render: (text, record) => {
-        const countryCode = getCountryFlag(record.country);
-        
-        return (
-          <Space>
-            <Avatar 
-              src={record.avatarUrl || record.profilePictureUrl || record.avatar} 
-              icon={!record.avatarUrl && !record.profilePictureUrl && !record.avatar ? <UserOutlined /> : null}
-            />
-            <div>
-              <div style={{ fontWeight: 500 }}>
-                {countryCode && (
-                  <img 
-                    src={`https://flagcdn.com/16x12/${countryCode.toLowerCase()}.png`}
-                    alt={countryCode}
-                    style={{ marginRight: '6px', verticalAlign: 'middle' }}
+      render: (text, record) => (
+        <Space>
+          <Avatar 
+            src={record.avatarUrl || record.profilePictureUrl || record.avatar} 
+            icon={!record.avatarUrl && !record.profilePictureUrl && !record.avatar ? <UserOutlined /> : null}
+          />
+          <div>
+            <div style={{ fontWeight: 500 }}>
+              {record.country && (
+                <>
+                  <CountryFlag 
+                    countryCode={record.country} 
+                    size="small"
+                    showTooltip={true}
                   />
-                )}
-                {text || record.email}
-              </div>
-              <Text type="secondary" style={{ fontSize: '12px' }}>
-                {record.email}
-              </Text>
+                  {' '}
+                </>
+              )}
+              {text || record.email}
             </div>
-          </Space>
-        );
-      },
+            <Text type="secondary" style={{ fontSize: '12px' }}>
+              {record.email}
+            </Text>
+          </div>
+        </Space>
+      ),
     },
     {
       title: 'Role',
@@ -336,6 +450,12 @@ const ManageUsers = () => {
             onClick: () => handleViewUser(record),
           },
           {
+            key: 'activity',
+            icon: <HistoryOutlined />,
+            label: 'Activity Log',
+            onClick: () => handleViewActivityLog(record),
+          },
+          {
             key: 'lock',
             icon: isLocked ? <UnlockOutlined /> : <LockOutlined />,
             label: isLocked ? 'Unlock' : 'Lock',
@@ -360,22 +480,49 @@ const ManageUsers = () => {
     <AdminLayout>
       <div className="manage-users">
         {/* Header */}
-        <div className="manage-users-header">
+      <div className="manage-users-header">
         <div>
-          <Title level={4}>Manage Users</Title>
+          <Title level={2}>Manage Users</Title>
           <Text type="secondary">
             Total {totalRecords} user{totalRecords !== 1 ? 's' : ''}
           </Text>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} disabled>
-          Add User
-        </Button>
+        <Space>
+          <Button 
+            type="default" 
+            icon={<DownloadOutlined />} 
+            onClick={handleExportUsers}
+          >
+            Export
+          </Button>
+          {selectedRows.length > 0 && (
+            <>
+              <Button 
+                danger
+                icon={<LockOutlined />} 
+                onClick={handleBulkLock}
+              >
+                Lock ({selectedRows.length})
+              </Button>
+              <Button 
+                type="primary"
+                icon={<UnlockOutlined />} 
+                onClick={handleBulkUnlock}
+              >
+                Unlock ({selectedRows.length})
+              </Button>
+            </>
+          )}
+          <Button type="primary" icon={<PlusOutlined />} disabled>
+            Add User
+          </Button>
+        </Space>
       </div>
 
       {/* Filters */}
       <Card className="filters-card">
         <Row gutter={[16, 16]}>
-          <Col xs={24} sm={12} md={8}>
+          <Col xs={24} sm={12} md={6}>
             <Input
               placeholder="Search by name or email"
               prefix={<SearchOutlined />}
@@ -396,11 +543,30 @@ const ManageUsers = () => {
               <Option value="Locked">Locked</Option>
             </Select>
           </Col>
-          <Col xs={24} sm={12} md={8}>
+          <Col xs={12} sm={6} md={4}>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Country"
+              value={selectedCountry}
+              onChange={handleCountryFilter}
+              showSearch
+              filterOption={(input, option) =>
+                option.children.toLowerCase().includes(input.toLowerCase())
+              }
+            >
+              <Option value="all">All Countries</Option>
+              {COUNTRIES.map(country => (
+                <Option key={country.code} value={country.code}>
+                  {country.name}
+                </Option>
+              ))}
+            </Select>
+          </Col>
+          <Col xs={24} sm={12} md={6}>
             <Space>
               <Button onClick={handleClearFilters}>Clear Filters</Button>
               <Text type="secondary">
-                {searchText || selectedStatus !== 'all'
+                {searchText || selectedStatus !== 'all' || selectedCountry !== 'all'
                   ? `Showing ${users.length} of ${totalRecords}`
                   : ''}
               </Text>
@@ -416,6 +582,10 @@ const ManageUsers = () => {
           dataSource={users}
           rowKey="id"
           loading={loading}
+          rowSelection={{
+            selectedRowKeys: selectedRows,
+            onChange: (keys) => setSelectedRows(keys),
+          }}
           pagination={{
             current: currentPage,
             pageSize: pageSize,
@@ -453,12 +623,10 @@ const ManageUsers = () => {
               />
               <div className="user-detail-info">
                 <Title level={4} style={{ margin: 0 }}>
-                  {getCountryFlag(selectedUser.country) && (
-                    <img 
-                      src={`https://flagcdn.com/16x12/${getCountryFlag(selectedUser.country).toLowerCase()}.png`}
-                      alt={getCountryFlag(selectedUser.country)}
-                      style={{ marginRight: '8px', verticalAlign: 'middle' }}
-                    />
+                  {selectedUser.country && (
+                    <span style={{ marginRight: '8px', verticalAlign: 'middle' }}>
+                      <CountryFlag countryCode={selectedUser.country} size="small" />
+                    </span>
                   )}
                   {selectedUser.userName || selectedUser.email}
                 </Title>
@@ -500,12 +668,10 @@ const ManageUsers = () => {
                 {selectedUser.city || '-'}
               </Descriptions.Item>
               <Descriptions.Item label="Country">
-                {getCountryFlag(selectedUser.country) && (
-                  <img 
-                    src={`https://flagcdn.com/16x12/${getCountryFlag(selectedUser.country).toLowerCase()}.png`}
-                    alt={getCountryFlag(selectedUser.country)}
-                    style={{ marginRight: '6px', verticalAlign: 'middle' }}
-                  />
+                {selectedUser.country && (
+                  <span style={{ marginRight: '6px', verticalAlign: 'middle' }}>
+                    <CountryFlag countryCode={selectedUser.country} size="small" />
+                  </span>
                 )}
                 {selectedUser.country || '-'}
               </Descriptions.Item>
@@ -538,6 +704,136 @@ const ManageUsers = () => {
                 </Descriptions.Item>
               )}
             </Descriptions>
+          </div>
+        )}
+      </Modal>
+
+      {/* Activity Log Modal */}
+      <Modal
+        title={
+          <Space>
+            <HistoryOutlined />
+            <span>Activity Log</span>
+            {activityLog && activityLog.userName && (
+              <Tag color="blue">{activityLog.userName}</Tag>
+            )}
+          </Space>
+        }
+        open={isActivityLogVisible}
+        onCancel={() => setIsActivityLogVisible(false)}
+        footer={[
+          <Button key="close" onClick={() => setIsActivityLogVisible(false)}>
+            Close
+          </Button>,
+        ]}
+        width={700}
+      >
+        {activityLog ? (
+          <div style={{ padding: '16px 0' }}>
+            {/* Statistics Summary */}
+            <Row gutter={16} style={{ marginBottom: 24 }}>
+              <Col span={6}>
+                <Card>
+                  <div style={{ textAlign: 'center' }}>
+                    <Text type="secondary">Total Logins</Text>
+                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#1890ff' }}>
+                      {activityLog.totalLogins || 0}
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card>
+                  <div style={{ textAlign: 'center' }}>
+                    <Text type="secondary">Failed Attempts</Text>
+                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#ff4d4f' }}>
+                      {activityLog.failedLoginAttempts || 0}
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card>
+                  <div style={{ textAlign: 'center' }}>
+                    <Text type="secondary">Tournaments</Text>
+                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#52c41a' }}>
+                      {activityLog.totalTournaments || 0}
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card>
+                  <div style={{ textAlign: 'center' }}>
+                    <Text type="secondary">Venues</Text>
+                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#faad14' }}>
+                      {activityLog.totalVenues || 0}
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+            </Row>
+
+            {/* Last Activity */}
+            {activityLog.lastActivity && (
+              <Card style={{ marginBottom: 16, backgroundColor: '#f0f5ff' }}>
+                <Text type="secondary">Last Activity: </Text>
+                <Text strong>{new Date(activityLog.lastActivity).toLocaleString()}</Text>
+              </Card>
+            )}
+
+            {/* Recent Activities */}
+            <Title level={5}>Recent Activities</Title>
+            {activityLog.recentActivities && activityLog.recentActivities.length > 0 ? (
+              <div style={{ maxHeight: 400, overflowY: 'auto' }}>
+                {activityLog.recentActivities.map((activity, index) => (
+                  <Card 
+                    key={index} 
+                    size="small" 
+                    style={{ marginBottom: 8 }}
+                  >
+                    <Row justify="space-between" align="middle">
+                      <Col>
+                        <Space direction="vertical" size={0}>
+                          <Text strong>{activity.activityType}</Text>
+                          {activity.details && activity.details.description && (
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {activity.details.description}
+                            </Text>
+                          )}
+                        </Space>
+                      </Col>
+                      <Col>
+                        <Space direction="vertical" size={0} align="end">
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {new Date(activity.timestamp).toLocaleString()}
+                          </Text>
+                          {activity.ipAddress && (
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              IP: {activity.ipAddress}
+                            </Text>
+                          )}
+                        </Space>
+                      </Col>
+                    </Row>
+                  </Card>
+                ))}
+              </div>
+            ) : (
+              <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                <Text type="secondary">
+                  No detailed activity records available yet.
+                </Text>
+                <br />
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  Activity logging may not be fully implemented in the backend.
+                </Text>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div style={{ textAlign: 'center', padding: '40px 0' }}>
+            <Text type="secondary">Loading activity log...</Text>
           </div>
         )}
       </Modal>

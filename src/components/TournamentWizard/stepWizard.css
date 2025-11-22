@@ -588,10 +588,16 @@
   color: #1890ff;
 }
 
-.action-buttons {
-  display: flex;
+/* Action buttons for Step 3 tables - override builderTables.css */
+.step3-general .action-buttons,
+.custom-table .action-buttons {
+  display: flex !important;
+  flex-direction: row !important;
   justify-content: center;
   gap: 4px;
+  flex-wrap: nowrap;
+  min-width: 80px;
+  align-items: center;
 }
 
 .action-buttons .ant-btn {

@@ -8,8 +8,9 @@ import "../css/builderTables.css";
 
 const BuilderTables = () => {
   const { id: tournamentId } = useParams();
-  const [editModalVisible, setEditModalVisible] = useState(false);
+  const [isModalVisible, setIsModalVisible] = useState(false);
   const [editingTable, setEditingTable] = useState(null);
+  const [editModalVisible, setEditModalVisible] = useState(false);
 
   // Form state for edit modal
   const [formData, setFormData] = useState({
