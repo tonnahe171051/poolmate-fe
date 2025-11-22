@@ -12,7 +12,7 @@ import ReactCountryFlag from "react-country-flag";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
 import { profileService, mediaService } from "../../services";
-import { COUNTRIES, getCountryByName } from "../../constants/countries";
+import { COUNTRIES, getCountryByName, getCountryByCode } from "../../constants/countries";
 import Sidebar from "../../components/Sidebar";
 import "./profile.css";
 
@@ -43,12 +43,16 @@ const Profile = () => {
         try {
           setLoading(true);
           const profileData = await profileService.getProfile();
+          // Convert country code to name for display, or keep as is if it's already a name
+          const countryValue = profileData.country || "";
+          const countryObj = getCountryByCode(countryValue) || getCountryByName(countryValue);
+          
           setUserProfile({
             firstName: profileData.firstName || "",
             lastName: profileData.lastName || "",
             nickname: profileData.nickname || "",
             city: profileData.city || "",
-            country: profileData.country || "",
+            country: countryObj?.code || countryValue, // Store country code
             avatarUrl: profileData.avatarUrl || "",
             phoneNumber: profileData.phoneNumber || "",
             email: profileData.email || "",
@@ -403,12 +407,12 @@ const Profile = () => {
                         className={validationErrors.country ? "error" : ""}
                         showSearch
                         filterOption={(input, option) =>
-                          option.value.toLowerCase().indexOf(input.toLowerCase()) >= 0
+                          option.children[1].toLowerCase().indexOf(input.toLowerCase()) >= 0
                         }
                         style={{ width: '100%' }}
                       >
                         {COUNTRIES.map((country) => (
-                          <Option key={country.code} value={country.name}>
+                          <Option key={country.code} value={country.code}>
                             <span style={{ marginRight: 8 }}>
                               <ReactCountryFlag 
                                 countryCode={country.code} 
@@ -434,16 +438,14 @@ const Profile = () => {
                     >
                       {userProfile.country ? (
                         <span>
-                          {getCountryByName(userProfile.country) && (
-                            <span style={{ marginRight: 8 }}>
-                              <ReactCountryFlag 
-                                countryCode={getCountryByName(userProfile.country)?.code} 
-                                svg 
-                                style={{ width: '20px', height: '15px' }}
-                              />
-                            </span>
-                          )}
-                          {userProfile.country}
+                          <span style={{ marginRight: 8 }}>
+                            <ReactCountryFlag 
+                              countryCode={userProfile.country} 
+                              svg 
+                              style={{ width: '20px', height: '15px' }}
+                            />
+                          </span>
+                          {getCountryByCode(userProfile.country)?.name || userProfile.country}
                         </span>
                       ) : (
                         "Not provided"
@@ -465,7 +467,7 @@ const Profile = () => {
                 {userProfile.firstName && userProfile.lastName
                   ? `${userProfile.firstName} ${userProfile.lastName} from ${
                       userProfile.city || "Unknown"
-                    }, ${userProfile.country || "Unknown"}. Nickname: ${
+                    }, ${getCountryByCode(userProfile.country)?.name || userProfile.country || "Unknown"}. Nickname: ${
                       userProfile.nickname || "Not set"
                     }.`
                   : "No information provided yet. Click Edit to add your information."}
