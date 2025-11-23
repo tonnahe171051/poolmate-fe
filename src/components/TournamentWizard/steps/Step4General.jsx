@@ -413,10 +413,20 @@ const Step4General = (props) => {
                     <ThunderboltOutlined
                       style={{ fontSize: 48, color: "#52c41a" }}
                     />
-                    <Title level={5}>Random Generation</Title>
+                    <Title level={5}>Automatic Generation</Title>
                     <Text type="secondary">
-                      Automatically generate bracket with random or seeded
-                      player placement
+                      Generate bracket automatically using your configured
+                      ordering method
+                      {currentTournamentData?.bracketOrdering && (
+                        <>
+                          {" "}
+                          (
+                          <strong>
+                            {currentTournamentData.bracketOrdering}
+                          </strong>
+                          )
+                        </>
+                      )}
                     </Text>
                     <Button
                       type="primary"
@@ -428,7 +438,7 @@ const Step4General = (props) => {
                       loading={isLoadingPreview}
                       disabled={(currentTournamentData?.totalPlayers || 0) < 2}
                     >
-                      Generate Random
+                      Generate Bracket
                     </Button>
                   </Space>
                 </Card>

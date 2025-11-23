@@ -83,6 +83,10 @@ export const BracketPreviewSection = ({
   onRegenerateRandom,
   isRegenerating,
 }) => {
+  // Check if ordering is Seeded (deterministic) or Random
+  const isSeededOrdering =
+    currentTournamentData?.bracketOrdering === "Seeded" ||
+    currentTournamentData?.stage1Ordering === "Seeded";
   // Add useEffect to monitor changes
   useEffect(() => {
     console.log(" BracketPreviewSection Props Changed:", {
@@ -370,15 +374,26 @@ export const BracketPreviewSection = ({
                   style={{ width: "100%", justifyContent: "space-between" }}
                 >
                   <Text>
-                    <strong>Random Bracket Generated</strong>
+                    <strong>
+                      {isSeededOrdering
+                        ? "Seeded Bracket Generated"
+                        : "Random Bracket Generated"}
+                    </strong>
+                    {isSeededOrdering && (
+                      <Text type="secondary" style={{ marginLeft: 8 }}>
+                        (Deterministic - based on seed values)
+                      </Text>
+                    )}
                   </Text>
-                  <Button
-                    icon={<ReloadOutlined />}
-                    onClick={onRegenerateRandom}
-                    loading={isRegenerating}
-                  >
-                    Regenerate
-                  </Button>
+                  {!isSeededOrdering && (
+                    <Button
+                      icon={<ReloadOutlined />}
+                      onClick={onRegenerateRandom}
+                      loading={isRegenerating}
+                    >
+                      Regenerate
+                    </Button>
+                  )}
                 </Space>
               </Card>
             )}
