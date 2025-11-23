@@ -29,7 +29,6 @@ import tournamentService from "../../../services/tournamentService";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
 import MatchDetailModal from "./MatchDetailModal";
 import StageCompletionModal from "./StageCompletionModal";
-import StatusSummaryDashboard from "./StatusSummaryDashboard";
 import { showBracketResetConfirm } from "./TournamentActions";
 import "./viewerBracket.css";
 
@@ -534,16 +533,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
                 </div>
               </>
             ),
-          },
-          {
-            key: "status",
-            label: (
-              <Space>
-                <BarChartOutlined />
-                Status Summary
-              </Space>
-            ),
-            children: <StatusSummaryDashboard tournament={tournament} />,
           },
         ]}
       />
