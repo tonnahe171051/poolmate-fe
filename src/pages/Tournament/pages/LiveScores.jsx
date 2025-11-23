@@ -60,23 +60,26 @@ const LiveScores = ({ tournament }) => {
         // Fetch bracket to get match data
         const bracketData = await tournamentService.getBracket(tournament.id);
 
-        // Create a map of tableId -> match data
+        // Create a map of tableId -> match data (ONLY InProgress matches)
         const tableMatchMap = {};
         if (bracketData?.stages) {
           bracketData.stages.forEach((stage) => {
-            if (stage.brackets) {
-              stage.brackets.forEach((bracket) => {
-                if (bracket.matches) {
-                  bracket.matches.forEach((match) => {
-                    if (match.tableId) {
-                      tableMatchMap[match.tableId] = match;
-                    }
-                  });
-                }
+            stage.brackets?.forEach((bracket) => {
+              bracket.rounds?.forEach((round) => {
+                round.matches?.forEach((match) => {
+                  // Only map InProgress matches with tableId
+                  if (match.tableId && match.status === "InProgress") {
+                    tableMatchMap[match.tableId] = match;
+                  }
+                });
               });
-            }
+            });
           });
         }
+
+        console.log("Active matches mapped to tables:", tableMatchMap);
+        console.log("Tables data:", tablesData);
+        console.log("Bracket stages:", bracketData?.stages);
 
         // Map all tables with their match data (if any)
         const allMatches = tablesData.map((table) => {

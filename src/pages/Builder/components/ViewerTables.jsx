@@ -17,6 +17,7 @@ import {
   PlayCircleOutlined,
 } from "@ant-design/icons";
 import tableService from "../../../services/tableService";
+import tournamentService from "../../../services/tournamentService";
 import CountryFlag from "../../../components/common/CountryFlag";
 import "./viewerTables.css";
 
@@ -63,15 +64,51 @@ const ViewerTables = ({ tournament }) => {
     }
   };
 
-  // Fetch tournament tables
+  // Fetch tournament tables with active match info
   useEffect(() => {
     const fetchTables = async () => {
       if (!tournament?.id) return;
 
       try {
         setLoading(true);
-        const data = await tableService.getTables(tournament.id);
-        setTables(data || []);
+
+        // Fetch tables
+        const tablesData = await tableService.getTables(tournament.id);
+
+        // Fetch bracket to get active matches
+        const bracketData = await tournamentService.getBracket(tournament.id);
+
+        // Map active matches to tables
+        const tablesWithMatches = tablesData.map((table) => {
+          let activeMatch = null;
+
+          // Find InProgress match for this table
+          if (bracketData?.stages) {
+            outerLoop: for (const stage of bracketData.stages) {
+              for (const bracket of stage.brackets || []) {
+                for (const round of bracket.rounds || []) {
+                  for (const match of round.matches || []) {
+                    if (
+                      match.tableId === table.id &&
+                      match.status === "InProgress"
+                    ) {
+                      activeMatch = match;
+                      break outerLoop;
+                    }
+                  }
+                }
+              }
+            }
+          }
+
+          return {
+            ...table,
+            activeMatch,
+          };
+        });
+
+        console.log("Tables with active matches:", tablesWithMatches);
+        setTables(tablesWithMatches || []);
       } catch (error) {
         console.error("Error fetching tables:", error);
         message.error("Failed to load tables");
@@ -180,14 +217,6 @@ const ViewerTables = ({ tournament }) => {
                         {table.activeMatch.scoreP2 || 0}
                       </Text>
                     </div>
-                  </div>
-                  <div className="match-meta">
-                    <Text type="secondary">
-                      Match #{table.activeMatch.matchNumber}
-                    </Text>
-                    <Text type="secondary">
-                      Race to {table.activeMatch.raceTo || 9}
-                    </Text>
                   </div>
                 </div>
               ) : (
