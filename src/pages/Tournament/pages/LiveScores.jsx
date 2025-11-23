@@ -11,6 +11,136 @@ const LiveScores = ({ tournament }) => {
   const { token } = useAuth();
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [currentTime, setCurrentTime] = useState(Date.now());
+
+  // Helper functions
+  const getMatchStatusDisplay = (status) => {
+    if (status === "Completed") return "finished";
+    if (status === "InProgress") return "live";
+    if (status === "NotStarted") return "pending";
+    return "pending";
+  };
+
+  const calculateProgressFromScores = (scoreP1, scoreP2, raceTo) => {
+    const totalRacks = scoreP1 + scoreP2;
+    return Math.min(100, Math.round((totalRacks / raceTo) * 100));
+  };
+
+  // Calculate elapsed time from startedAt
+  const calculateElapsedTime = (startedAt) => {
+    if (!startedAt) return { hours: 0, minutes: 0 };
+
+    const start = new Date(startedAt).getTime();
+    const now = currentTime;
+    const diffMs = now - start;
+    const diffMins = Math.floor(diffMs / 60000);
+
+    const hours = Math.floor(diffMins / 60);
+    const minutes = diffMins % 60;
+
+    return { hours, minutes };
+  };
+
+  // Format time display
+  const formatElapsedTime = (startedAt) => {
+    const { hours, minutes } = calculateElapsedTime(startedAt);
+    return `${hours} hrs ${minutes} min`;
+  };
+
+  // Fetch all tables and their current matches
+  const fetchTablesAndMatches = useCallback(async () => {
+    if (!tournament?.id) return;
+
+    try {
+      setLoading(true);
+
+      // Fetch all tables
+      const tablesData = await tableService.getTables(tournament.id);
+
+      // Fetch bracket to get match data
+      const bracketData = await tournamentService.getBracket(tournament.id);
+
+      // Create a map of tableId -> match data (ONLY InProgress matches)
+      const tableMatchMap = {};
+      if (bracketData?.stages) {
+        bracketData.stages.forEach((stage) => {
+          stage.brackets?.forEach((bracket) => {
+            bracket.rounds?.forEach((round) => {
+              round.matches?.forEach((match) => {
+                // Only map InProgress matches with tableId
+                if (match.tableId && match.status === "InProgress") {
+                  tableMatchMap[match.tableId] = match;
+                }
+              });
+            });
+          });
+        });
+      }
+
+      console.log("Active matches mapped to tables:", tableMatchMap);
+      console.log("Tables data:", tablesData);
+      console.log("Bracket stages:", bracketData?.stages);
+
+      // Map all tables with their match data (if any)
+      const allMatches = tablesData.map((table) => {
+        const match = tableMatchMap[table.id];
+
+        if (match) {
+          // Table has an active match
+          return {
+            id: match.id,
+            tableId: table.label || `T${table.id}`,
+            raceTo: match.raceTo || 9,
+            status: getMatchStatusDisplay(match.status),
+            player1: {
+              name: match.player1?.name || "TBD",
+              country: match.player1?.country || "",
+              score: match.scoreP1,
+            },
+            player2: {
+              name: match.player2?.name || "TBD",
+              country: match.player2?.country || "",
+              score: match.scoreP2,
+            },
+            matchNumber: match.matchNumber,
+            startedAt: match.startedAt, // Store start time
+            progress: calculateProgressFromScores(
+              match.scoreP1 || 0,
+              match.scoreP2 || 0,
+              match.raceTo || 9
+            ),
+          };
+        } else {
+          // Table has no match - show empty state
+          return {
+            id: `table-${table.id}`,
+            tableId: table.label || `T${table.id}`,
+            raceTo: 9,
+            status: "pending",
+            player1: {
+              name: "TBD",
+              country: "",
+              score: null,
+            },
+            player2: {
+              name: "TBD",
+              country: "",
+              score: null,
+            },
+            matchNumber: null,
+            startedAt: null,
+            progress: 0,
+          };
+        }
+      });
+
+      setMatches(allMatches);
+    } catch (error) {
+      console.error("Error fetching tables and matches:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [tournament?.id]);
 
   // Connect to SignalR for realtime updates
   const handleMatchUpdated = useCallback((matchData) => {
@@ -41,128 +171,32 @@ const LiveScores = ({ tournament }) => {
     });
   }, []);
 
-  const { isConnected } = useTournamentHub(tournament?.id, token, {
+  // Handle bracket updates (e.g., when scores updated from bracket view)
+  const handleBracketUpdated = useCallback(() => {
+    console.log("Bracket updated - refreshing LiveScores");
+    fetchTablesAndMatches();
+  }, [fetchTablesAndMatches]);
+
+  // Connect to tournament hub
+  useTournamentHub(tournament?.id, token, {
     autoConnect: !!tournament?.id,
     onMatchUpdated: handleMatchUpdated,
+    onBracketUpdated: handleBracketUpdated,
   });
 
-  // Fetch all tables and their current matches
+  // Initial fetch on mount
   useEffect(() => {
-    const fetchTablesAndMatches = async () => {
-      if (!tournament?.id) return;
-
-      try {
-        setLoading(true);
-
-        // Fetch all tables
-        const tablesData = await tableService.getTables(tournament.id);
-
-        // Fetch bracket to get match data
-        const bracketData = await tournamentService.getBracket(tournament.id);
-
-        // Create a map of tableId -> match data (ONLY InProgress matches)
-        const tableMatchMap = {};
-        if (bracketData?.stages) {
-          bracketData.stages.forEach((stage) => {
-            stage.brackets?.forEach((bracket) => {
-              bracket.rounds?.forEach((round) => {
-                round.matches?.forEach((match) => {
-                  // Only map InProgress matches with tableId
-                  if (match.tableId && match.status === "InProgress") {
-                    tableMatchMap[match.tableId] = match;
-                  }
-                });
-              });
-            });
-          });
-        }
-
-        console.log("Active matches mapped to tables:", tableMatchMap);
-        console.log("Tables data:", tablesData);
-        console.log("Bracket stages:", bracketData?.stages);
-
-        // Map all tables with their match data (if any)
-        const allMatches = tablesData.map((table) => {
-          const match = tableMatchMap[table.id];
-
-          if (match) {
-            // Table has an active match
-            return {
-              id: match.id,
-              tableId: table.label || `T${table.id}`,
-              raceTo: match.raceTo || 9,
-              status: getMatchStatusDisplay(match.status),
-              player1: {
-                name: match.player1?.name || "TBD",
-                country: match.player1?.country || "",
-                score: match.scoreP1,
-              },
-              player2: {
-                name: match.player2?.name || "TBD",
-                country: match.player2?.country || "",
-                score: match.scoreP2,
-              },
-              matchNumber: match.matchNumber,
-              elapsedMinutes: 0, // TODO: Calculate from match start time
-              progress: calculateProgressFromScores(
-                match.scoreP1 || 0,
-                match.scoreP2 || 0,
-                match.raceTo || 9
-              ),
-            };
-          } else {
-            // Table has no match - show empty state
-            return {
-              id: `table-${table.id}`,
-              tableId: table.label || `T${table.id}`,
-              raceTo: 9,
-              status: "pending",
-              player1: {
-                name: "TBD",
-                country: "",
-                score: null,
-              },
-              player2: {
-                name: "TBD",
-                country: "",
-                score: null,
-              },
-              matchNumber: null,
-              elapsedMinutes: 0,
-              progress: 0,
-            };
-          }
-        });
-
-        setMatches(allMatches);
-      } catch (error) {
-        console.error("Error fetching tables and matches:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
     fetchTablesAndMatches();
-  }, [tournament?.id]);
+  }, [fetchTablesAndMatches]);
 
-  const getMatchStatusDisplay = (status) => {
-    if (status === "Completed") return "finished";
-    if (status === "InProgress") return "live";
-    if (status === "NotStarted") return "pending";
-    return "pending";
-  };
+  // Timer effect - update every minute
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(Date.now());
+    }, 60000); // Update every 60 seconds
 
-  const calculateProgressFromScores = (scoreP1, scoreP2, raceTo) => {
-    const totalRacks = scoreP1 + scoreP2;
-    return Math.min(100, Math.round((totalRacks / raceTo) * 100));
-  };
-
-  // Format time display
-  const formatElapsedTime = (minutes) => {
-    const hours = Math.floor(minutes / 60);
-    const mins = minutes % 60;
-    return `${hours} hrs ${mins} min`;
-  };
+    return () => clearInterval(interval);
+  }, []);
 
   if (loading) {
     return (
@@ -206,83 +240,85 @@ const LiveScores = ({ tournament }) => {
               className={`score-card status--${match.status}`}
               aria-label={`${match.player1.name} vs ${match.player2.name}`}
             >
-              {/* Table ID Pill */}
+              {/* Table Header */}
               <div className="table-pill">
                 <div className="pill-content">{match.tableId}</div>
               </div>
 
-              {/* Players */}
+              {/* Players with inline scores */}
               <div className="card-body">
                 {/* Player 1 */}
                 <div className="player-row">
-                  <CountryFlag
-                    countryCode={match.player1.country}
-                    size="small"
-                    showTooltip={false}
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                    }}
-                  />
+                  <div className="player-info">
+                    <CountryFlag
+                      countryCode={match.player1.country}
+                      size="small"
+                      showTooltip={false}
+                      className="player-flag"
+                    />
+                    <span
+                      className={`player-name ${
+                        match.player1.score !== null &&
+                        match.player1.score < match.player2.score
+                          ? "player-name--muted"
+                          : ""
+                      }`}
+                    >
+                      {match.player1.name}
+                    </span>
+                  </div>
                   <span
-                    className={`player-name ${
+                    className={`player-score ${
                       match.player1.score !== null &&
                       match.player1.score < match.player2.score
-                        ? "player-name--muted"
+                        ? "muted"
+                        : ""
+                    } ${
+                      match.player1.score !== null &&
+                      match.player1.score > match.player2.score
+                        ? "win"
                         : ""
                     }`}
                   >
-                    {match.player1.name}
+                    {match.player1.score !== null ? match.player1.score : "-"}
                   </span>
                 </div>
 
                 {/* Player 2 */}
                 <div className="player-row">
-                  <CountryFlag
-                    countryCode={match.player2.country}
-                    size="small"
-                    showTooltip={false}
-                    style={{
-                      width: "20px",
-                      height: "20px",
-                      borderRadius: "50%",
-                    }}
-                  />
+                  <div className="player-info">
+                    <CountryFlag
+                      countryCode={match.player2.country}
+                      size="small"
+                      showTooltip={false}
+                      className="player-flag"
+                    />
+                    <span
+                      className={`player-name ${
+                        match.player2.score !== null &&
+                        match.player2.score < match.player1.score
+                          ? "player-name--muted"
+                          : ""
+                      }`}
+                    >
+                      {match.player2.name}
+                    </span>
+                  </div>
                   <span
-                    className={`player-name ${
+                    className={`player-score ${
                       match.player2.score !== null &&
                       match.player2.score < match.player1.score
-                        ? "player-name--muted"
+                        ? "muted"
+                        : ""
+                    } ${
+                      match.player2.score !== null &&
+                      match.player2.score > match.player1.score
+                        ? "win"
                         : ""
                     }`}
                   >
-                    {match.player2.name}
+                    {match.player2.score !== null ? match.player2.score : "-"}
                   </span>
-                </div>
-              </div>
-
-              {/* Scores */}
-              <div className="score-column">
-                <div
-                  className={`score-num ${
-                    match.player1.score !== null &&
-                    match.player1.score > match.player2.score
-                      ? "win"
-                      : ""
-                  }`}
-                >
-                  {match.player1.score !== null ? match.player1.score : " "}
-                </div>
-                <div
-                  className={`score-num ${
-                    match.player2.score !== null &&
-                    match.player2.score > match.player1.score
-                      ? "win"
-                      : ""
-                  }`}
-                >
-                  {match.player2.score !== null ? match.player2.score : " "}
                 </div>
               </div>
             </article>
@@ -311,7 +347,7 @@ const LiveScores = ({ tournament }) => {
                     <circle cx="12" cy="12" r="10"></circle>
                     <polyline points="12 6 12 12 16 14"></polyline>
                   </svg>
-                  {formatElapsedTime(match.elapsedMinutes)}
+                  {formatElapsedTime(match.startedAt)}
                 </span>
               </div>
             </div>

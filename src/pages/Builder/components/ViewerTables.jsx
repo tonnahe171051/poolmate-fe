@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import {
   message,
   Spin,
@@ -19,6 +19,7 @@ import {
 import tableService from "../../../services/tableService";
 import tournamentService from "../../../services/tournamentService";
 import CountryFlag from "../../../components/common/CountryFlag";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import "./viewerTables.css";
 
 const { Text } = Typography;
@@ -26,6 +27,28 @@ const { Text } = Typography;
 const ViewerTables = ({ tournament }) => {
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(false);
+  const token = localStorage.getItem("token");
+
+  // Handle match updates from SignalR
+  const handleMatchUpdated = (updatedMatch) => {
+    console.log("Match updated in ViewerTables:", updatedMatch);
+    // Refresh tables to get updated match data
+    fetchTables();
+  };
+
+  // Handle bracket updates from SignalR
+  const handleBracketUpdated = () => {
+    console.log("Bracket updated in ViewerTables");
+    // Refresh tables to get updated bracket data
+    fetchTables();
+  };
+
+  // Connect to SignalR
+  useTournamentHub(tournament?.id, token, {
+    autoConnect: !!tournament?.id,
+    onMatchUpdated: handleMatchUpdated,
+    onBracketUpdated: handleBracketUpdated,
+  });
 
   // Copy table control link to clipboard
   const handleCopyLink = (tableId) => {
@@ -65,60 +88,61 @@ const ViewerTables = ({ tournament }) => {
   };
 
   // Fetch tournament tables with active match info
-  useEffect(() => {
-    const fetchTables = async () => {
-      if (!tournament?.id) return;
+  const fetchTables = useCallback(async () => {
+    if (!tournament?.id) return;
 
-      try {
-        setLoading(true);
+    try {
+      setLoading(true);
 
-        // Fetch tables
-        const tablesData = await tableService.getTables(tournament.id);
+      // Fetch tables
+      const tablesData = await tableService.getTables(tournament.id);
 
-        // Fetch bracket to get active matches
-        const bracketData = await tournamentService.getBracket(tournament.id);
+      // Fetch bracket to get active matches
+      const bracketData = await tournamentService.getBracket(tournament.id);
 
-        // Map active matches to tables
-        const tablesWithMatches = tablesData.map((table) => {
-          let activeMatch = null;
+      // Map active matches to tables
+      const tablesWithMatches = tablesData.map((table) => {
+        let activeMatch = null;
 
-          // Find InProgress match for this table
-          if (bracketData?.stages) {
-            outerLoop: for (const stage of bracketData.stages) {
-              for (const bracket of stage.brackets || []) {
-                for (const round of bracket.rounds || []) {
-                  for (const match of round.matches || []) {
-                    if (
-                      match.tableId === table.id &&
-                      match.status === "InProgress"
-                    ) {
-                      activeMatch = match;
-                      break outerLoop;
-                    }
+        // Find InProgress match for this table
+        if (bracketData?.stages) {
+          outerLoop: for (const stage of bracketData.stages) {
+            for (const bracket of stage.brackets || []) {
+              for (const round of bracket.rounds || []) {
+                for (const match of round.matches || []) {
+                  if (
+                    match.tableId === table.id &&
+                    match.status === "InProgress"
+                  ) {
+                    activeMatch = match;
+                    break outerLoop;
                   }
                 }
               }
             }
           }
+        }
 
-          return {
-            ...table,
-            activeMatch,
-          };
-        });
+        return {
+          ...table,
+          activeMatch,
+        };
+      });
 
-        console.log("Tables with active matches:", tablesWithMatches);
-        setTables(tablesWithMatches || []);
-      } catch (error) {
-        console.error("Error fetching tables:", error);
-        message.error("Failed to load tables");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    fetchTables();
+      console.log("Tables with active matches:", tablesWithMatches);
+      setTables(tablesWithMatches || []);
+    } catch (error) {
+      console.error("Error fetching tables:", error);
+      message.error("Failed to load tables");
+    } finally {
+      setLoading(false);
+    }
   }, [tournament?.id]);
+
+  // Initial fetch on mount
+  useEffect(() => {
+    fetchTables();
+  }, [tournament?.id, fetchTables]);
 
   if (loading) {
     return (
