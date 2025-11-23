@@ -58,6 +58,79 @@
   overflow-y: auto;
 }
 
+/* Tables Grid */
+.tables-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 20px;
+}
+
+.table-card {
+  border: 2px solid #E5B300;
+  border-radius: 12px;
+  transition: all 0.3s ease;
+}
+
+.table-card:hover {
+  box-shadow: 0 8px 24px rgba(229, 179, 0, 0.3);
+  transform: translateY(-4px);
+}
+
+.table-card .ant-card-head {
+  background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+  border-bottom: 2px solid #E5B300;
+}
+
+.table-label {
+  font-size: 16px;
+  font-weight: 700;
+  color: #333;
+}
+
+/* Match Info */
+.table-match-info {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.match-players {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.player-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: #F9FAFB;
+  border-radius: 8px;
+}
+
+.player-score {
+  font-size: 20px;
+  font-weight: 700;
+  color: #E5B300;
+}
+
+.match-meta {
+  display: flex;
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid #E5E7EB;
+}
+
+/* Empty State */
+.table-empty-state {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px 0;
+  color: #9CA3AF;
+}
+
 .placeholder {
   display: flex;
   flex-direction: column;

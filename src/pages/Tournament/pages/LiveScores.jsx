@@ -3,6 +3,7 @@ import { Spin, Empty } from "antd";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import tournamentService from "../../../services/tournamentService";
+import tableService from "../../../services/tableService";
 import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/liveScores.css";
 
@@ -45,48 +46,30 @@ const LiveScores = ({ tournament }) => {
     onMatchUpdated: handleMatchUpdated,
   });
 
-  // Fetch tournament bracket to get matches
+  // Fetch all tables and their current matches
   useEffect(() => {
-    const fetchMatches = async () => {
+    const fetchTablesAndMatches = async () => {
       if (!tournament?.id) return;
 
       try {
         setLoading(true);
+
+        // Fetch all tables
+        const tablesData = await tableService.getTables(tournament.id);
+
+        // Fetch bracket to get match data
         const bracketData = await tournamentService.getBracket(tournament.id);
 
-        // Extract all matches from all stages and brackets
-        const allMatches = [];
+        // Create a map of tableId -> match data
+        const tableMatchMap = {};
         if (bracketData?.stages) {
           bracketData.stages.forEach((stage) => {
             if (stage.brackets) {
               stage.brackets.forEach((bracket) => {
                 if (bracket.matches) {
                   bracket.matches.forEach((match) => {
-                    // Only show matches that are assigned to tables
                     if (match.tableId) {
-                      allMatches.push({
-                        id: match.id,
-                        tableId: match.tableName || `T${match.tableId}`,
-                        raceTo: match.raceTo || 9,
-                        status: getMatchStatusDisplay(match.status),
-                        player1: {
-                          name: match.player1?.name || "TBD",
-                          country: match.player1?.country || "",
-                          score: match.scoreP1,
-                        },
-                        player2: {
-                          name: match.player2?.name || "TBD",
-                          country: match.player2?.country || "",
-                          score: match.scoreP2,
-                        },
-                        matchNumber: match.matchNumber,
-                        elapsedMinutes: 0, // TODO: Calculate from match start time
-                        progress: calculateProgressFromScores(
-                          match.scoreP1 || 0,
-                          match.scoreP2 || 0,
-                          match.raceTo || 9
-                        ),
-                      });
+                      tableMatchMap[match.tableId] = match;
                     }
                   });
                 }
@@ -95,15 +78,68 @@ const LiveScores = ({ tournament }) => {
           });
         }
 
+        // Map all tables with their match data (if any)
+        const allMatches = tablesData.map((table) => {
+          const match = tableMatchMap[table.id];
+
+          if (match) {
+            // Table has an active match
+            return {
+              id: match.id,
+              tableId: table.label || `T${table.id}`,
+              raceTo: match.raceTo || 9,
+              status: getMatchStatusDisplay(match.status),
+              player1: {
+                name: match.player1?.name || "TBD",
+                country: match.player1?.country || "",
+                score: match.scoreP1,
+              },
+              player2: {
+                name: match.player2?.name || "TBD",
+                country: match.player2?.country || "",
+                score: match.scoreP2,
+              },
+              matchNumber: match.matchNumber,
+              elapsedMinutes: 0, // TODO: Calculate from match start time
+              progress: calculateProgressFromScores(
+                match.scoreP1 || 0,
+                match.scoreP2 || 0,
+                match.raceTo || 9
+              ),
+            };
+          } else {
+            // Table has no match - show empty state
+            return {
+              id: `table-${table.id}`,
+              tableId: table.label || `T${table.id}`,
+              raceTo: 9,
+              status: "pending",
+              player1: {
+                name: "TBD",
+                country: "",
+                score: null,
+              },
+              player2: {
+                name: "TBD",
+                country: "",
+                score: null,
+              },
+              matchNumber: null,
+              elapsedMinutes: 0,
+              progress: 0,
+            };
+          }
+        });
+
         setMatches(allMatches);
       } catch (error) {
-        console.error("Error fetching matches:", error);
+        console.error("Error fetching tables and matches:", error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchMatches();
+    fetchTablesAndMatches();
   }, [tournament?.id]);
 
   const getMatchStatusDisplay = (status) => {

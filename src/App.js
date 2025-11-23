@@ -31,10 +31,10 @@ import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import BuilderDashboard from "./pages/Builder/pages/BuilderDashboard";
 import BuilderPlayers from "./pages/Builder/pages/BuilderPlayers";
-import BuilderTables from "./pages/Builder/pages/BuilderTables";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import TournamentList from "./pages/Tournament/pages/TournamentList";
 import ViewTournament from "./pages/Tournament/pages/ViewTournament";
+import TableScoreControl from "./pages/TableControl/TableScoreControl";
 import { antdTheme } from "./theme/antdTheme";
 import BuilderViewer from "./pages/Builder/pages/BuilderViewer";
 // Tạo QueryClient
@@ -113,8 +113,9 @@ const AppContent = () => {
         <Route path="/builder/edit/:id" element={<TournamentWizard />} />
         <Route path="/builder/:id/dashboard" element={<BuilderDashboard />} />
         <Route path="/builder/:id/players" element={<BuilderPlayers />} />
-        <Route path="/builder/:id/tables" element={<BuilderTables />} />
         <Route path="/builder/:id/viewer" element={<BuilderViewer />} />
+        {/* Table Control Route */}
+        <Route path="/table-control/:tableId" element={<TableScoreControl />} />
         {/* Post Route */}
         <Route path="/post" element={<CreatePost />} />
       </Routes>
