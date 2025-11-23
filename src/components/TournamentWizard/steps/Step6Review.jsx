@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Image, Spin } from "antd";
+import { Alert, Image, Spin } from "antd";
 import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { tournamentService } from "../../../services";
 import { formatDate } from "../../../utils/format/format";
+import StepForm from "../StepForm";
 import "../stepStyles/Step6Review.css";
 
 const ReviewRow = ({ label, value }) => (
@@ -35,7 +37,20 @@ const Step6Review = ({
   onFinish,
   onClear,
   onBack,
+  ...props
 }) => {
+  const navigate = useNavigate();
+
+  // Handle finish button - redirect to dashboard
+  const handleFinish = () => {
+    if (tournamentId) {
+      navigate(`/builder/${tournamentId}/dashboard`);
+    }
+    if (onFinish) {
+      onFinish();
+    }
+  };
+
   // Fetch fresh tournament data from API
   const {
     data: apiTournamentData,
@@ -163,7 +178,16 @@ const Step6Review = ({
   // Error state (no fallback data)
   if (error && !formData?.name && !propTournamentData) {
     return (
-      <div className="review-container">
+      <StepForm
+        title="STEP 6"
+        fields={[]}
+        layout="vertical"
+        {...props}
+        onNext={handleFinish}
+        onBack={onBack}
+        onClear={onClear}
+        isLastStep={true}
+      >
         <Alert
           message="Error Loading Tournament"
           description={
@@ -174,53 +198,45 @@ const Step6Review = ({
           type="error"
           showIcon
         />
-        <div className="review-actions" style={{ marginTop: 16 }}>
-          <Button onClick={onBack}>Back</Button>
-        </div>
-      </div>
+      </StepForm>
     );
   }
 
   return (
-    <div className="review-container">
-      <div className="review-header">
-        <p className="step-title">STEP 6</p>
-        <h2>Review Tournament Configuration</h2>
+    <StepForm
+      title="STEP 6"
+      fields={[]}
+      layout="vertical"
+      {...props}
+      onNext={handleFinish}
+      onBack={onBack}
+      onClear={onClear}
+      isLastStep={true}
+      nextButtonText="Go to Dashboard"
+    >
+      <div className="review-container">
+        <div className="review-header">
+          <h2>Review Tournament Configuration</h2>
 
-        {/* Data source indicator */}
-        {error && (formData?.name || propTournamentData) && (
-          <Alert
-            message="Using cached data"
-            description="Could not load latest data from server. Showing last known data."
-            type="warning"
-            showIcon
-            closable
-            style={{ marginTop: 16 }}
-          />
-        )}
-      </div>
-
-      <div className="review-grid">
-        {/* Settings Column */}
-        <div className="review-section">
-          <h3>Settings</h3>
-          <div className="review-card">
-            {settingsData.map((item) => (
-              <ReviewRow
-                key={item.label}
-                label={item.label}
-                value={item.value || "N/A"}
-              />
-            ))}
-          </div>
+          {/* Data source indicator */}
+          {error && (formData?.name || propTournamentData) && (
+            <Alert
+              message="Using cached data"
+              description="Could not load latest data from server. Showing last known data."
+              type="warning"
+              showIcon
+              closable
+              style={{ marginTop: 16 }}
+            />
+          )}
         </div>
 
-        {/* Stats & Flyer Column */}
-        <div className="review-column-right">
+        <div className="review-grid">
+          {/* Settings Column */}
           <div className="review-section">
-            <h3>Stats & Time Projections</h3>
+            <h3>Settings</h3>
             <div className="review-card">
-              {statsData.map((item) => (
+              {settingsData.map((item) => (
                 <ReviewRow
                   key={item.label}
                   label={item.label}
@@ -230,38 +246,42 @@ const Step6Review = ({
             </div>
           </div>
 
-          <div className="review-section">
-            <h3>Tournament Flyer</h3>
-            <div className="review-card qr-card">
-              {data.flyerUrl ? (
-                <Image
-                  src={data.flyerUrl}
-                  width={200}
-                  alt="Tournament Flyer"
-                  fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
-                />
-              ) : (
-                <div className="qr-placeholder">
-                  <p>No Flyer Uploaded</p>
-                </div>
-              )}
+          {/* Stats & Flyer Column */}
+          <div className="review-column-right">
+            <div className="review-section">
+              <h3>Stats & Time Projections</h3>
+              <div className="review-card">
+                {statsData.map((item) => (
+                  <ReviewRow
+                    key={item.label}
+                    label={item.label}
+                    value={item.value || "N/A"}
+                  />
+                ))}
+              </div>
+            </div>
+
+            <div className="review-section">
+              <h3>Tournament Flyer</h3>
+              <div className="review-card qr-card">
+                {data.flyerUrl ? (
+                  <Image
+                    src={data.flyerUrl}
+                    width={200}
+                    alt="Tournament Flyer"
+                    fallback="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+                  />
+                ) : (
+                  <div className="qr-placeholder">
+                    <p>No Flyer Uploaded</p>
+                  </div>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
-
-      <div className="review-actions">
-        <Button onClick={onBack}>Back</Button>
-        <div>
-          <Button onClick={onClear} style={{ marginRight: 8 }}>
-            Clear
-          </Button>
-          <Button type="primary" onClick={onFinish} className="finish-button">
-            Finish
-          </Button>
-        </div>
-      </div>
-    </div>
+    </StepForm>
   );
 };
 

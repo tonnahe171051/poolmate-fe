@@ -16,6 +16,7 @@ const StepForm = ({
   onChange,
   children,
   customActions,
+  nextButtonText,
 }) => {
   const [formData, setFormData] = useState({});
   const [validationErrors, setValidationErrors] = useState({});
@@ -193,9 +194,10 @@ const StepForm = ({
               loading={isLoading}
               className="step-form__next-btn"
             >
-              {isLastStep
-                ? "Create Tournament"
-                : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`}
+              {nextButtonText ||
+                (isLastStep
+                  ? "Go to Dashboard"
+                  : `Go to Step ${parseInt(title.split(" ")[1]) + 1}`)}
             </Button>
           </div>
         </div>

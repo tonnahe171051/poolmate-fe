@@ -9,20 +9,13 @@ import {
   Spin,
   Typography,
   Tag,
-  Radio,
 } from "antd";
-import {
-  EyeOutlined,
-  CheckCircleOutlined,
-  ReloadOutlined,
-  DragOutlined,
-  ThunderboltOutlined,
-} from "@ant-design/icons";
+import { ReloadOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import { useStep4Preview } from "../../../hooks/useStep4Preview";
 import { BracketPreviewSection } from "../sections/BracketPreviewSection";
 import StepForm from "../StepForm";
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
 const Step4General = (props) => {
   const { tournamentId, tournamentData, onNext, onBack, onClear } = props;
@@ -194,7 +187,7 @@ const Step4General = (props) => {
   // Show bracket preview with error handling
   const renderBracketPreview = () => {
     try {
-      if (isLoadingPreview && bracketGenerationMode === "random") {
+      if (isLoadingPreview) {
         return (
           <div
             style={{
@@ -208,7 +201,7 @@ const Step4General = (props) => {
         );
       }
 
-      if (previewError && bracketGenerationMode === "random") {
+      if (previewError) {
         console.error("Preview error:", previewError);
         return (
           <Alert
@@ -220,10 +213,7 @@ const Step4General = (props) => {
             type="error"
             showIcon
             action={
-              <Button
-                size="small"
-                onClick={() => handlePreviewBracket("random")}
-              >
+              <Button size="small" onClick={() => handlePreviewBracket("auto")}>
                 Retry
               </Button>
             }
@@ -323,141 +313,62 @@ const Step4General = (props) => {
               <strong>Bracket Size:</strong>{" "}
               {currentTournamentData?.bracketSizeEstimate || 0} players
             </Text>
+            <Text type="secondary">
+              <strong>Ordering Method:</strong>{" "}
+              {currentTournamentData?.bracketOrdering || "Random"}
+            </Text>
           </Space>
         </Space>
       </Card>
 
-      {/* Initial state - Show mode selection */}
-      {!previewMode && (
-        <Card>
-          <Space
-            direction="vertical"
-            size={24}
-            style={{ width: "100%", textAlign: "center" }}
-          >
-            <div>
-              <Title level={4}>Preview Tournament Bracket</Title>
-              <Text type="secondary">
-                Choose how you want to generate the bracket
-              </Text>
-            </div>
-
-            <Row gutter={[16, 16]} justify="center">
-              <Col xs={24} sm={12} md={10}>
-                <Card
-                  hoverable
-                  onClick={() =>
-                    (currentTournamentData?.totalPlayers || 0) >= 2 &&
-                    handlePreviewBracket("empty")
-                  }
-                  style={{
-                    borderColor:
-                      (currentTournamentData?.totalPlayers || 0) < 2
-                        ? "#d9d9d9"
-                        : "#1890ff",
-                    cursor:
-                      (currentTournamentData?.totalPlayers || 0) < 2
-                        ? "not-allowed"
-                        : "pointer",
-                    opacity:
-                      (currentTournamentData?.totalPlayers || 0) < 2 ? 0.5 : 1,
-                  }}
+      {/* Regenerate button for Random ordering OR Generate button for empty mode */}
+      {previewMode === "preview" && (
+        <>
+          {bracketGenerationMode === "empty" ? (
+            <Card size="small" style={{ marginBottom: 16 }}>
+              <Space style={{ width: "100%", justifyContent: "space-between" }}>
+                <Text>
+                  <strong>Empty Bracket</strong>
+                  <Text type="secondary" style={{ marginLeft: 8 }}>
+                    Drag players to assign positions, or generate automatically
+                  </Text>
+                </Text>
+                <Button
+                  type="primary"
+                  onClick={() => handlePreviewBracket("auto")}
+                  loading={isLoadingPreview}
                 >
-                  <Space
-                    direction="vertical"
-                    size={16}
-                    style={{ width: "100%" }}
-                  >
-                    <DragOutlined style={{ fontSize: 48, color: "#1890ff" }} />
-                    <Title level={5}>Manual Assignment</Title>
-                    <Text type="secondary">
-                      Generate empty bracket and manually assign players by drag
-                      and drop
-                    </Text>
-                    <Button
-                      type="primary"
-                      icon={<DragOutlined />}
-                      disabled={(currentTournamentData?.totalPlayers || 0) < 2}
-                    >
-                      Start Manual Mode
-                    </Button>
-                  </Space>
-                </Card>
-              </Col>
-
-              <Col xs={24} sm={12} md={10}>
-                <Card
-                  hoverable
-                  onClick={() =>
-                    (currentTournamentData?.totalPlayers || 0) >= 2 &&
-                    handlePreviewBracket("random")
-                  }
-                  style={{
-                    borderColor:
-                      (currentTournamentData?.totalPlayers || 0) < 2
-                        ? "#d9d9d9"
-                        : "#52c41a",
-                    cursor:
-                      (currentTournamentData?.totalPlayers || 0) < 2
-                        ? "not-allowed"
-                        : "pointer",
-                    opacity:
-                      (currentTournamentData?.totalPlayers || 0) < 2 ? 0.5 : 1,
-                  }}
+                  Generate Bracket
+                </Button>
+              </Space>
+            </Card>
+          ) : (
+            currentTournamentData?.bracketOrdering !== "Seeded" && (
+              <Card size="small" style={{ marginBottom: 16 }}>
+                <Space
+                  style={{ width: "100%", justifyContent: "space-between" }}
                 >
-                  <Space
-                    direction="vertical"
-                    size={16}
-                    style={{ width: "100%" }}
-                  >
-                    <ThunderboltOutlined
-                      style={{ fontSize: 48, color: "#52c41a" }}
-                    />
-                    <Title level={5}>Automatic Generation</Title>
-                    <Text type="secondary">
-                      Generate bracket automatically using your configured
-                      ordering method
-                      {currentTournamentData?.bracketOrdering && (
-                        <>
-                          {" "}
-                          (
-                          <strong>
-                            {currentTournamentData.bracketOrdering}
-                          </strong>
-                          )
-                        </>
-                      )}
+                  <Text>
+                    <strong>Random Bracket Generated</strong>
+                    <Text type="secondary" style={{ marginLeft: 8 }}>
+                      You can regenerate or modify player positions below
                     </Text>
-                    <Button
-                      type="primary"
-                      style={{
-                        backgroundColor: "#52c41a",
-                        borderColor: "#52c41a",
-                      }}
-                      icon={<ThunderboltOutlined />}
-                      loading={isLoadingPreview}
-                      disabled={(currentTournamentData?.totalPlayers || 0) < 2}
-                    >
-                      Generate Bracket
-                    </Button>
-                  </Space>
-                </Card>
-              </Col>
-            </Row>
-
-            {(currentTournamentData?.totalPlayers || 0) < 2 && (
-              <Alert
-                message="Not Enough Players"
-                description="You need at least 2 players to preview the bracket."
-                type="warning"
-                showIcon
-              />
-            )}
-          </Space>
-        </Card>
+                  </Text>
+                  <Button
+                    icon={<ReloadOutlined />}
+                    onClick={handleRegenerateRandom}
+                    loading={isLoadingPreview}
+                  >
+                    Regenerate
+                  </Button>
+                </Space>
+              </Card>
+            )
+          )}
+        </>
       )}
 
-      {/* Show bracket preview */}
+      {/* Show bracket preview directly - no mode selection */}
       {previewMode === "preview" && renderBracketPreview()}
     </StepForm>
   );
