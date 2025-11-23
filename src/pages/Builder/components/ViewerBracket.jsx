@@ -1,32 +1,31 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import {
+  ApiOutlined,
+  CheckCircleOutlined,
+  DisconnectOutlined,
+  FilterOutlined,
+  ProjectOutlined,
+  ReloadOutlined,
+  RollbackOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
 import {
   Alert,
+  Badge,
+  Button,
   Card,
+  message,
   Radio,
+  Select,
   Space,
   Spin,
-  Typography,
-  Button,
-  Select,
-  Badge,
-  message,
   Tabs,
+  Typography,
 } from "antd";
-import {
-  ReloadOutlined,
-  FilterOutlined,
-  TrophyOutlined,
-  ApiOutlined,
-  DisconnectOutlined,
-  CheckCircleOutlined,
-  RollbackOutlined,
-  BarChartOutlined,
-  ProjectOutlined,
-} from "@ant-design/icons";
-import { useTournamentHub } from "../../../hooks/useTournamentHub";
-import { useAuth } from "../../../contexts/AuthContext";
-import tournamentService from "../../../services/tournamentService";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
+import tournamentService from "../../../services/tournamentService";
 import MatchDetailModal from "./MatchDetailModal";
 import StageCompletionModal from "./StageCompletionModal";
 import { showBracketResetConfirm } from "./TournamentActions";

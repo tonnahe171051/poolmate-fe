@@ -177,11 +177,61 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     }
 
     try {
-      const type = bracketGenerationMode === "empty" ? "Manual" : "Automatic";
+      // If user previewed a random bracket, convert that preview into
+      // manual assignments and send them to the create endpoint so the
+      // created bracket exactly matches the preview (avoid re-shuffling).
+      let type;
+      let assignmentsToSend;
+
+      if (bracketGenerationMode === "empty") {
+        type = "Manual";
+        assignmentsToSend = manualAssignments;
+      } else if (bracketGenerationMode === "random" && bracketPreview) {
+        // Build a slot list from the preview's first round matches
+        const stage1 = bracketPreview.stage1;
+        const firstRound = stage1?.rounds?.[0];
+        const bracketSize =
+          stage1?.bracketSize ?? (firstRound?.matches?.length || 0) * 2;
+
+        const slots = new Array(bracketSize).fill(null);
+
+        if (firstRound && Array.isArray(firstRound.matches)) {
+          firstRound.matches.forEach((m, matchIdx) => {
+            const base = matchIdx * 2;
+            slots[base] = { name: m.p1Name, seed: m.p1Seed };
+            slots[base + 1] = { name: m.p2Name, seed: m.p2Seed };
+          });
+        }
+
+        // Map preview names/seeds back to tournament player IDs when possible
+        const mapNameToTpId = (name, seed) => {
+          if (!name) return null;
+          const found = (tournamentPlayers || []).find((tp) => {
+            if (!tp) return false;
+            // Match by displayName first, then by seed if provided
+            if (tp.displayName === name) return true;
+            if (seed && tp.seed === seed) return true;
+            return false;
+          });
+          return found ? found.id : null;
+        };
+
+        const manual = slots.map((s, idx) => ({
+          SlotPosition: idx,
+          TpId: s ? mapNameToTpId(s.name, s.seed) : null,
+        }));
+
+        type = "Manual";
+        assignmentsToSend = manual;
+      } else {
+        type = "Automatic";
+        assignmentsToSend = undefined;
+      }
+
       await createBracketMutation.mutateAsync({
         tournamentId,
         type,
-        manualAssignments: type === "Manual" ? manualAssignments : undefined,
+        manualAssignments: type === "Manual" ? assignmentsToSend : undefined,
       });
       return true;
     } catch (error) {
