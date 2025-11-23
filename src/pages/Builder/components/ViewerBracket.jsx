@@ -237,25 +237,22 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
           )}
 
           {/* Filter mode */}
-          <Radio.Group
-            value={filterMode}
-            onChange={(e) => setFilterMode(e.target.value)}
-            buttonStyle="solid"
-          >
-            <Radio.Button value="all">
-              <Space>
-                <FilterOutlined />
-                Show All
-              </Space>
-            </Radio.Button>
-            <Radio.Button value="draw">Draw Round</Radio.Button>
-            {bracketMode === "double" && (
-              <>
-                <Radio.Button value="winners">Winners Side</Radio.Button>
-                <Radio.Button value="losers">Losers Side</Radio.Button>
-              </>
-            )}
-          </Radio.Group>
+          {bracketMode === "double" && (
+            <Radio.Group
+              value={filterMode}
+              onChange={(e) => setFilterMode(e.target.value)}
+              buttonStyle="solid"
+            >
+              <Radio.Button value="all">
+                <Space>
+                  <FilterOutlined />
+                  Show All
+                </Space>
+              </Radio.Button>
+              <Radio.Button value="winners">Winners Side</Radio.Button>
+              <Radio.Button value="losers">Losers Side</Radio.Button>
+            </Radio.Group>
+          )}
 
           {/* Refresh button */}
           <Button icon={<ReloadOutlined />} onClick={handleRefresh}>

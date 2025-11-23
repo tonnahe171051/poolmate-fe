@@ -663,6 +663,9 @@ const ViewBracket = ({
         const losersBracket = apiData.brackets.find(
           (b) => b.bracketSide === "Losers"
         );
+        const finalsBracket = apiData.brackets.find(
+          (b) => b.bracketSide === "Finals"
+        );
 
         const upper = [];
         const lower = [];
@@ -774,6 +777,61 @@ const ViewBracket = ({
                     : MATCH_STATES.SCHEDULED,
                 participants: [participant1, participant2],
                 nextMatchId: apiMatch.nextWinnerMatchId || null,
+                apiMatchData: apiMatch,
+              });
+            });
+          });
+        }
+
+        // Add Finals bracket matches to upper bracket (as final match)
+        if (finalsBracket?.rounds) {
+          finalsBracket.rounds.forEach((round) => {
+            round.matches.forEach((apiMatch) => {
+              const participant1 = apiMatch.player1
+                ? {
+                    id: apiMatch.player1.tpId || `p1-${apiMatch.id}`,
+                    name: apiMatch.player1.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player1.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP1?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p1-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              const participant2 = apiMatch.player2
+                ? {
+                    id: apiMatch.player2.tpId || `p2-${apiMatch.id}`,
+                    name: apiMatch.player2.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player2.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP2?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p2-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              upper.push({
+                id: apiMatch.id,
+                matchId: apiMatch.id,
+                name: `Finals - Match ${apiMatch.positionInRound + 1}`,
+                tournamentRoundText: `Finals`,
+                startTime: apiMatch.scheduledUtc || null,
+                state:
+                  apiMatch.status === "Completed"
+                    ? MATCH_STATES.DONE
+                    : MATCH_STATES.SCHEDULED,
+                participants: [participant1, participant2],
+                nextMatchId: apiMatch.nextWinnerMatchId || null,
+                nextLooserMatchId: apiMatch.nextLoserMatchId || null,
                 apiMatchData: apiMatch,
               });
             });
