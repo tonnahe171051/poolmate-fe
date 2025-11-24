@@ -19,7 +19,7 @@ const authService = {
     }
   },
 
-  confirmEmail: async (userId, token) => {
+  confirmEmail: async ({ userId, token }) => {
     try {
       const response = await axiosInstance.get(`/Auth/confirm-email`, {
         params: { userId, token },
