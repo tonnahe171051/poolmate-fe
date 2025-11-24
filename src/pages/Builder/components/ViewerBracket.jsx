@@ -153,7 +153,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
               id: match.player1.tpId,
               name: match.player1.name,
               seed: match.player1.seed,
-              country: match.player1.country,
               fargoRating: match.player1.fargoRating,
             });
           }
@@ -162,7 +161,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
               id: match.player2.tpId,
               name: match.player2.name,
               seed: match.player2.seed,
-              country: match.player2.country,
               fargoRating: match.player2.fargoRating,
             });
           }

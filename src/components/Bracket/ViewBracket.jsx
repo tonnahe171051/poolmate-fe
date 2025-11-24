@@ -10,8 +10,6 @@ import {
 import { Alert, Tag } from "antd";
 import { antdTheme } from "../../theme/antdTheme";
 import { useDrop } from "react-dnd";
-import CountryFlag from "../common/CountryFlag";
-
 const ViewBracket = ({
   mode = "single",
   players = [],
@@ -117,7 +115,6 @@ const ViewBracket = ({
         id: p?.id ?? String(idx + 1),
         name: p?.name ?? `Player ${idx + 1}`,
         seed: p?.seed ?? idx + 1,
-        country: p?.country ?? null,
       };
       return player;
     });
@@ -246,7 +243,6 @@ const ViewBracket = ({
               id: assignedPlayer.id,
               name: assignedPlayer.name,
               seed: assignedPlayer.seed,
-              country: assignedPlayer.country,
             });
           } else {
             console.log(`  ⚪ Slot ${i} (Seed ${i + 1}): TBD`);
@@ -580,12 +576,8 @@ const ViewBracket = ({
         participants: match.participants.map((participant) => {
           if (!participant) return participant;
 
-          // Find player data to get country
-          const playerData = seededPlayers.find((p) => p.id === participant.id);
-
           return {
             ...participant,
-            country: playerData?.country || participant.country,
           };
         }),
       };
@@ -648,12 +640,8 @@ const ViewBracket = ({
         participants: match.participants.map((participant) => {
           if (!participant) return participant;
 
-          // Find player data to get country
-          const playerData = seededPlayers.find((p) => p.id === participant.id);
-
           return {
             ...participant,
-            country: playerData?.country || participant.country,
           };
         }),
       };
@@ -892,24 +880,7 @@ const ViewBracket = ({
         />
 
         {/* Actual match component with enhanced data */}
-        <Match
-          {...restProps}
-          match={enhancedMatch}
-          // Custom participant renderer to show flags
-          renderParticipant={(participant) => (
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              {participant.country && (
-                <CountryFlag
-                  countryCode={participant.country}
-                  size="small"
-                  showTooltip={false}
-                  style={{ marginRight: 4 }}
-                />
-              )}
-              <span>{participant.name}</span>
-            </div>
-          )}
-        />
+        <Match {...restProps} match={enhancedMatch} />
       </div>
     );
   };
