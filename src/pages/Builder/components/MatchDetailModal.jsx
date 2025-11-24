@@ -289,8 +289,8 @@ const MatchDetailModal = ({
   const isPlayer2Winner = match.winner?.tpId === match.player2?.tpId;
 
   // Safe accessors for match properties
-  const roundNumber = (match.roundNo ?? 0) + 1;
-  const matchPosition = (match.positionInRound ?? 0) + 1;
+  const roundNumber = match.roundNo ?? 1; // API returns roundNo starting from 1
+  const matchPosition = match.positionInRound ?? 1; // API returns positionInRound starting from 1
 
   return (
     <Modal

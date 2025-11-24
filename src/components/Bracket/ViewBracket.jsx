@@ -130,10 +130,8 @@ const ViewBracket = ({
               positionInRound: apiMatch.positionInRound,
               bracket: apiMatch.bracket,
               status: apiMatch.status,
-              name: `Round ${apiMatch.roundNo + 1} - Match ${
-                apiMatch.positionInRound + 1
-              }`,
-              tournamentRoundText: `${apiMatch.roundNo + 1}`,
+              name: `Round ${apiMatch.roundNo} - Match ${apiMatch.positionInRound}`,
+              tournamentRoundText: `${apiMatch.roundNo}`,
               startTime: apiMatch.scheduledUtc || null,
               state:
                 apiMatch.status === "Completed"
@@ -709,10 +707,8 @@ const ViewBracket = ({
               upper.push({
                 id: apiMatch.id,
                 matchId: apiMatch.id,
-                name: `Round ${apiMatch.roundNo + 1} - Match ${
-                  apiMatch.positionInRound + 1
-                }`,
-                tournamentRoundText: `${apiMatch.roundNo + 1}`,
+                name: `Round ${apiMatch.roundNo} - Match ${apiMatch.positionInRound}`,
+                tournamentRoundText: `${apiMatch.roundNo}`,
                 startTime: apiMatch.scheduledUtc || null,
                 state:
                   apiMatch.status === "Completed"
@@ -766,10 +762,8 @@ const ViewBracket = ({
               lower.push({
                 id: apiMatch.id,
                 matchId: apiMatch.id,
-                name: `Losers R${apiMatch.roundNo + 1} - M${
-                  apiMatch.positionInRound + 1
-                }`,
-                tournamentRoundText: `LR ${apiMatch.roundNo + 1}`,
+                name: `Losers R${apiMatch.roundNo} - M${apiMatch.positionInRound}`,
+                tournamentRoundText: `LR ${apiMatch.roundNo}`,
                 startTime: apiMatch.scheduledUtc || null,
                 state:
                   apiMatch.status === "Completed"
@@ -822,7 +816,7 @@ const ViewBracket = ({
               upper.push({
                 id: apiMatch.id,
                 matchId: apiMatch.id,
-                name: `Finals - Match ${apiMatch.positionInRound + 1}`,
+                name: `Finals - Match ${apiMatch.positionInRound}`,
                 tournamentRoundText: `Finals`,
                 startTime: apiMatch.scheduledUtc || null,
                 state:
