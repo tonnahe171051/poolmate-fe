@@ -1,0 +1,323 @@
+/* Player Profile Page Styling */
+.player-profile-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #FAFBFF;
+  display: flex;
+  position: relative;
+}
+
+.player-profile-main {
+  flex: 1;
+  margin-left: 306px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* Header */
+.player-profile-header {
+  margin: 40px 0 0 0;
+  background: #E5B300;
+  border-radius: 10px;
+  border: 1px solid white;
+  padding: 20px;
+  position: relative;
+  width: 100%;
+  height: 150px;
+  display: flex;
+  align-items: center;
+}
+
+.player-profile-header-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 50px;
+}
+
+.player-profile-back-btn {
+  background: rgba(255, 255, 255, 0.30);
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  height: 36px;
+  padding: 8px 24px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  transition: all 0.3s ease;
+}
+
+.player-profile-back-btn:hover {
+  background: rgba(255, 255, 255, 0.40) !important;
+  color: white !important;
+  transform: translateY(-1px);
+}
+
+/* Content */
+.player-profile-content {
+  max-width: 1200px;
+  margin: -60px auto 50px auto;
+  padding: 0 50px;
+  position: relative;
+  z-index: 10;
+}
+
+/* Player Info Card */
+.player-profile-info-card {
+  background: white;
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.1);
+  border-radius: 12px;
+  border: 2px solid #EBEBEE;
+  padding: 40px;
+  margin-bottom: 32px;
+}
+
+.player-profile-avatar-section {
+  display: flex;
+  align-items: center;
+  gap: 32px;
+}
+
+.player-profile-avatar-wrapper {
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  overflow: hidden;
+  box-shadow: 0px 4px 8px rgba(0, 0, 0, 0.15);
+  border: 4px solid #E5B300;
+}
+
+.player-profile-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.player-profile-details {
+  flex: 1;
+}
+
+.player-profile-name-section {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 12px;
+}
+
+.player-profile-name {
+  color: #413B89;
+  font-size: 32px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  margin: 0;
+}
+
+.player-profile-meta {
+  color: rgba(73, 69, 79, 0.80);
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.player-profile-location,
+.player-profile-email {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Stats Section */
+.player-profile-stats-section {
+  margin-bottom: 32px;
+}
+
+.player-profile-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+  gap: 20px;
+}
+
+.player-profile-stat-card {
+  background: white;
+  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  border: 1px solid #EBEBEE;
+  padding: 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  transition: all 0.3s ease;
+}
+
+.player-profile-stat-card:hover {
+  box-shadow: 0px 4px 12px rgba(0, 0, 0, 0.12);
+  transform: translateY(-2px);
+}
+
+.player-profile-stat-icon {
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: rgba(229, 179, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 28px;
+  color: #E5B300;
+}
+
+.player-profile-stat-icon.win-icon {
+  background: rgba(14, 173, 105, 0.1);
+  color: #0EAD69;
+}
+
+.player-profile-stat-content {
+  flex: 1;
+}
+
+.player-profile-stat-label {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  margin: 0 0 8px 0;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.player-profile-stat-value {
+  color: #413B89;
+  font-size: 32px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  margin: 0 0 4px 0;
+  line-height: 1;
+}
+
+.player-profile-stat-value.fargo-rating {
+  color: #E5B300;
+}
+
+.player-profile-stat-sublabel {
+  color: rgba(73, 69, 79, 0.60);
+  font-size: 12px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+}
+
+.player-profile-fargo-card {
+  border: 2px solid #E5B300;
+  background: linear-gradient(135deg, rgba(229, 179, 0, 0.05) 0%, white 100%);
+}
+
+/* Section Cards */
+.player-profile-match-history-card,
+.player-profile-tournaments-card {
+  background: white;
+  box-shadow: 0px 2px 6px rgba(0, 0, 0, 0.08);
+  border-radius: 10px;
+  border: 1px solid #EBEBEE;
+  padding: 32px;
+  margin-bottom: 24px;
+}
+
+.player-profile-section-title {
+  color: #413B89;
+  font-size: 24px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  margin: 0 0 24px 0;
+}
+
+/* Loading & Empty States */
+.player-profile-loading-container,
+.player-profile-empty-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 20px;
+}
+
+.player-profile-loading-container p,
+.player-profile-empty-container p {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.player-profile-create-profile-btn {
+  background: #E5B300;
+  border: none;
+  border-radius: 8px;
+  height: 48px;
+  padding: 0 32px;
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+}
+
+.player-profile-create-profile-btn:hover {
+  background: #D4A500 !important;
+  transform: translateY(-2px);
+  box-shadow: 0 4px 12px rgba(229, 179, 0, 0.3);
+}
+
+.player-profile-empty-hint {
+  color: rgba(73, 69, 79, 0.60);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  margin-top: -8px;
+  text-align: center;
+  max-width: 400px;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .player-profile-main {
+    margin-left: 0;
+  }
+  
+  .player-profile-content,
+  .player-profile-header-content {
+    padding: 0 20px;
+  }
+  
+  .player-profile-stats-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .player-profile-avatar-section {
+    flex-direction: column;
+    text-align: center;
+  }
+  
+  .player-profile-name-section {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .player-profile-name {
+    font-size: 24px;
+  }
+  
+  .player-profile-stats-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .player-profile-stat-value {
+    font-size: 24px;
+  }
+}

@@ -256,48 +256,42 @@
   padding: 18px 16px;
 }
 
-.expertise-section,
 .fargorate-section,
-.ratings-section,
-.robustness-section {
-  margin-bottom: 20px;
+.ratings-section {
+  margin-bottom: 24px;
 }
 
-.expertise-section h4,
 .fargorate-section h4,
-.ratings-section h4,
-.robustness-section h4 {
+.ratings-section h4 {
   color: rgba(34, 34, 34, 0.90);
-  font-size: 16px; /* Tăng từ 12px lên 16px */
+  font-size: 16px;
   font-family: 'Outfit', sans-serif;
-  font-weight: 600; /* Tăng độ đậm từ 500 lên 600 */
-  margin: 0 0 16px 0; /* Tăng margin bottom */
+  font-weight: 600;
+  margin: 0 0 12px 0;
 }
 
-.expertise-tag {
-  background: white;
-  border: 1px solid #CECECE;
-  border-radius: 30px;
-  color: rgba(73, 69, 79, 0.80);
-  font-size: 16px; /* Tăng từ 14px lên 16px */
+.fargorate-value,
+.robustness-value {
+  color: rgba(34, 34, 34, 0.90);
+  font-size: 20px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  margin: 0 0 8px 0;
+}
+
+.fargorate-id {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 14px;
   font-family: 'Outfit', sans-serif;
   font-weight: 400;
-  padding: 8px 18px; /* Tăng padding */
-  display: inline-flex;
-  align-items: center;
-  gap: 10px; /* Tăng gap */
 }
 
-.trophy-icon {
-  color: #0EAD69;
-  font-size: 18px; /* Tăng từ 16px lên 18px */
-}
-
-.fargorate-value {
-  color: rgba(34, 34, 34, 0.90);
-  font-size: 16px; /* Tăng từ 12px lên 16px */
+.fargorate-loading,
+.robustness-loading {
+  color: rgba(73, 69, 79, 0.50);
+  font-size: 14px;
   font-family: 'Outfit', sans-serif;
-  font-weight: 500;
+  font-style: italic;
 }
 
 /* Responsive Design */

@@ -25,6 +25,19 @@ const BuilderDashboard = () => {
       try {
         setLoading(true);
         const data = await tournamentService.getTournamentDetail(id);
+        
+        // Fetch status summary if tournament is started to get real match stats
+        if (data.isStarted) {
+          try {
+            const statusSummary = await tournamentService.getStatusSummary(id);
+            // Merge status-summary data for accurate progress
+            data.matches = statusSummary.matches;
+            data.completionPercent = statusSummary.completionPercent;
+          } catch (error) {
+            console.warn("Failed to fetch status summary:", error);
+          }
+        }
+        
         setTournament(data);
       } catch (error) {
         console.error("Error fetching tournament:", error);
@@ -54,10 +67,11 @@ const BuilderDashboard = () => {
   const calculateProgress = () => {
     if (!tournament) return { percentage: 0, completed: 0, total: 0 };
     
-    // Get real data from backend
-    const totalMatches = tournament.totalMatches || 0;
-    const completedMatches = tournament.completedMatches || 0;
-    const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
+    // Use matches object from status-summary API if available
+    const totalMatches = tournament.matches?.total || tournament.totalMatches || 0;
+    const completedMatches = tournament.matches?.completed || tournament.completedMatches || 0;
+    const percentage = tournament.completionPercent || 
+      (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
     
     return { percentage, completed: completedMatches, total: totalMatches };
   };
@@ -88,22 +102,28 @@ const BuilderDashboard = () => {
 
   const handleNavigateToViewer = () => {
     navigate(`/builder/${id}/viewer`);
+    // Scroll to top when navigating
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateToSetup = () => {
     navigate(`/builder/edit/${id}`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateToPlayers = () => {
     navigate(`/builder/${id}/players`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateToTables = () => {
-    navigate(`/builder/${id}/schedule`); // or whatever route for tables
+    navigate(`/builder/${id}/schedule`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNavigateToBracket = () => {
     navigate(`/builder/${id}/bracket`);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   if (loading) {
@@ -243,7 +263,7 @@ const BuilderDashboard = () => {
                   {tournament.isStarted ? (
                     <div className="progress-status">
                       <ClockCircleOutlined style={{ marginRight: '8px' }} />
-                      <span className="live-badge">LIVE</span>
+                      <span className="live-badge">In Progress</span>
                     </div>
                   ) : (
                     <div className="progress-status">

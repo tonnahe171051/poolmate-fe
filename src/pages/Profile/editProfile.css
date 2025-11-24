@@ -1,0 +1,319 @@
+/* Edit Profile Page */
+.edit-profile-page-custom {
+  width: 100%;
+  min-height: 100vh;
+  background: #FAFBFF;
+  display: flex;
+  position: relative;
+}
+
+.edit-profile-page-custom .edit-profile-main {
+  flex: 1;
+  margin-left: 306px;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 40px 50px;
+}
+
+/* Header */
+.edit-profile-header {
+  margin-bottom: 30px;
+}
+
+.header-content {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.edit-profile-page-custom .header-title {
+  color: #413B89;
+  font-size: 20px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  letter-spacing: 1.2px;
+}
+
+.edit-profile-page-custom .profile-id {
+  color: rgba(65, 59, 137, 0.70);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+}
+
+/* Card */
+.edit-profile-page-custom .edit-profile-card {
+  background: white;
+  border-radius: 10px;
+  border: 2px solid #EBEBEE;
+  box-shadow: 0px 4px 6px rgba(0, 0, 0, 0.15);
+  padding: 40px;
+  max-width: 600px;
+}
+
+.edit-profile-page-custom .edit-profile-card .ant-card-body {
+  padding: 0;
+}
+
+.edit-profile-page-custom .back-btn {
+  background: transparent;
+  border: none;
+  color: #413B89;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 400;
+  padding: 0;
+  margin-bottom: 30px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.back-btn:hover {
+  color: rgba(255, 255, 255, 0.80) !important;
+  background: transparent !important;
+}
+
+/* Form Section */
+.form-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.edit-profile-page-custom .form-group label {
+  color: rgba(31, 31, 31, 0.70);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+}
+
+.edit-profile-page-custom .form-group label.required::after {
+  content: " *";
+  color: #ff4d4f;
+}
+
+/* Inputs */
+.edit-profile-page-custom .ant-input,
+.edit-profile-page-custom .ant-select-selector {
+  background: white;
+  border: 1px solid #CECECE;
+  border-radius: 5px;
+  color: rgba(34, 34, 34, 0.90);
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+  padding: 8px 12px;
+  height: 40px;
+}
+
+.edit-profile-page-custom .ant-input::placeholder {
+  color: rgba(31, 31, 31, 0.40);
+}
+
+.edit-profile-page-custom .ant-input:hover,
+.edit-profile-page-custom .ant-select-selector:hover {
+  border-color: #E5B300;
+}
+
+.edit-profile-page-custom .ant-input:focus,
+.edit-profile-page-custom .ant-select-focused .ant-select-selector {
+  border-color: #E5B300;
+  box-shadow: 0 0 0 2px rgba(229, 179, 0, 0.2);
+}
+
+.edit-profile-page-custom .ant-input:disabled {
+  background: #F5F5F5;
+  color: rgba(0, 0, 0, 0.25);
+  cursor: not-allowed;
+}
+
+.edit-profile-page-custom .ant-select-arrow {
+  color: rgba(31, 31, 31, 0.60);
+}
+
+.edit-profile-page-custom .ant-select-selection-placeholder {
+  color: rgba(31, 31, 31, 0.40);
+}
+
+/* Email Group */
+.email-group {
+  display: flex;
+  gap: 12px;
+}
+
+.email-input {
+  flex: 1;
+}
+
+.change-email-btn {
+  background: #3B5998;
+  border: none;
+  border-radius: 4px;
+  color: white;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  padding: 0 20px;
+  height: 40px;
+  white-space: nowrap;
+}
+
+.change-email-btn:hover {
+  background: #4A6AAA !important;
+  color: white !important;
+}
+
+/* Fargo Rating Group */
+.fargo-rating-group {
+  display: flex;
+  gap: 12px;
+}
+
+.fargo-input {
+  flex: 1;
+}
+
+.edit-profile-page-custom .get-fargo-btn {
+  background: #E5B300;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  padding: 0 20px;
+  height: 40px;
+  white-space: nowrap;
+}
+
+.edit-profile-page-custom .get-fargo-btn:hover {
+  background: #D4A500 !important;
+  color: white !important;
+}
+
+/* Phone Group */
+.phone-group {
+  display: flex;
+  gap: 12px;
+}
+
+.country-code-select {
+  width: 120px;
+}
+
+.phone-input {
+  flex: 1;
+}
+
+/* Select Dropdown */
+.edit-profile-page-custom .ant-select-dropdown {
+  background: white;
+  border: 1px solid #EBEBEE;
+}
+
+.edit-profile-page-custom .ant-select-item {
+  color: rgba(34, 34, 34, 0.90);
+  font-family: 'Outfit', sans-serif;
+}
+
+.edit-profile-page-custom .ant-select-item:hover {
+  background: #F5F5F5;
+}
+
+.edit-profile-page-custom .ant-select-item-option-selected {
+  background: rgba(229, 179, 0, 0.1);
+}
+
+/* Validation Error */
+.validation-error {
+  color: #ff4d4f;
+  font-size: 12px;
+  font-family: 'Outfit', sans-serif;
+  margin-top: 4px;
+  font-style: italic;
+}
+
+.edit-profile-card .ant-input.error {
+  border-color: #ff4d4f;
+}
+
+.edit-profile-page-custom .ant-input.error:focus {
+  border-color: #ff4d4f;
+  box-shadow: 0 0 0 2px rgba(255, 77, 79, 0.2);
+}
+
+/* Form Actions */
+.edit-profile-page-custom .form-actions {
+  margin-top: 10px;
+}
+
+.edit-profile-page-custom .update-btn {
+  background: #E5B300;
+  border: none;
+  border-radius: 5px;
+  color: white;
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  padding: 10px 40px;
+  height: 44px;
+}
+
+.edit-profile-page-custom .update-btn:hover {
+  background: #D4A500 !important;
+  color: white !important;
+}
+
+/* Loading */
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  gap: 20px;
+}
+
+.edit-profile-page-custom .loading-container p {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 16px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.edit-profile-page-custom .ant-spin-dot-item {
+  background-color: #E5B300;
+}
+
+/* Responsive */
+@media (max-width: 1024px) {
+  .edit-profile-page-custom .edit-profile-main {
+    margin-left: 0;
+    padding: 20px;
+  }
+  
+  .edit-profile-page-custom .edit-profile-card {
+    max-width: 100%;
+    padding: 24px;
+  }
+}
+
+@media (max-width: 768px) {
+  .edit-profile-page-custom .email-group,
+  .edit-profile-page-custom .fargo-rating-group,
+  .edit-profile-page-custom .phone-group {
+    flex-direction: column;
+  }
+  
+  .edit-profile-page-custom .country-code-select {
+    width: 100%;
+  }
+}

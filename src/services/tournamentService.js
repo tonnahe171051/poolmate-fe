@@ -185,6 +185,38 @@ const tournamentService = {
     }
   },
 
+  // Complete stage (POST /api/tournaments/{tournamentId}/stages/{stageNo}/complete)
+  // When completing the final stage, tournament will auto-complete
+  completeStage: async (tournamentId, stageNo, payload) => {
+    try {
+      console.log(`🚀 Calling POST /api/Tournaments/${tournamentId}/stages/${stageNo}/complete`);
+      console.log('📦 Payload:', JSON.stringify(payload));
+      console.log('📊 Payload type:', typeof payload);
+      console.log('📊 Is empty object?', payload === null ? 'null' : (Object.keys(payload || {}).length === 0 ? 'yes' : 'no'));
+      
+      const config = {
+        headers: {
+          'Content-Type': 'application/json',
+        },
+      };
+      
+      const response = await axiosInstance.post(
+        `/Tournaments/${tournamentId}/stages/${stageNo}/complete`,
+        payload,  // Always send payload (even if empty object {})
+        config
+      );
+      
+      console.log('✅ Complete stage response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error("❌ Error completing stage:", error);
+      console.error("🐞 Response data:", error.response?.data);
+      console.error("🐞 Response status:", error.response?.status);
+      console.error("🐞 Request config:", error.config);
+      throw error;
+    }
+  },
+
   // Update match (PUT /api/Matches/{id})
   updateMatch: async (matchId, updateData) => {
     try {
@@ -222,6 +254,32 @@ const tournamentService = {
       return response.data;
     } catch (error) {
       console.error("Error fetching tournament tables:", error);
+      throw error;
+    }
+  },
+
+  // Start tournament (POST /api/tournaments/{id}/start)
+  startTournament: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.post(
+        `/Tournaments/${tournamentId}/start`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error starting tournament:", error);
+      throw error;
+    }
+  },
+
+  // Get tournament status summary (GET /api/tournaments/{id}/status-summary)
+  getStatusSummary: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/status-summary`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching status summary:", error);
       throw error;
     }
   },

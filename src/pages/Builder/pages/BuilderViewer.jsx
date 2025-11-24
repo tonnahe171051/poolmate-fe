@@ -13,22 +13,68 @@ const BuilderViewer = () => {
   const [tournament, setTournament] = useState(null);
   const [loading, setLoading] = useState(true);
 
+  const fetchTournamentData = async () => {
+    try {
+      setLoading(true);
+      const data = await tournamentService.getTournamentDetail(id);
+      
+      // Fetch status summary if tournament is started
+      if (data.isStarted) {
+        try {
+          const statusSummary = await tournamentService.getStatusSummary(id);
+          // Merge status-summary data structure into tournament
+          data.matches = statusSummary.matches;
+          data.tables = statusSummary.tables;
+          data.completionPercent = statusSummary.completionPercent;
+          data.runtime = statusSummary.runtime;
+        } catch (error) {
+          console.warn("Failed to fetch status summary:", error);
+        }
+      }
+      
+      setTournament(data);
+    } catch (error) {
+      console.error("Error fetching tournament:", error);
+      message.error("Failed to load tournament data");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   useEffect(() => {
-    const fetchTournamentData = async () => {
+    fetchTournamentData();
+  }, [id]);
+
+  // Auto-refresh status summary every 5 seconds when tournament is running
+  useEffect(() => {
+    if (!tournament?.isStarted) return;
+
+    const refreshStatusSummary = async () => {
       try {
-        setLoading(true);
-        const data = await tournamentService.getTournamentDetail(id);
-        setTournament(data);
+        const statusSummary = await tournamentService.getStatusSummary(id);
+        setTournament(prev => ({
+          ...prev,
+          matches: statusSummary.matches,
+          tables: statusSummary.tables,
+          completionPercent: statusSummary.completionPercent,
+          runtime: statusSummary.runtime,
+        }));
       } catch (error) {
-        console.error("Error fetching tournament:", error);
-        message.error("Failed to load tournament data");
-      } finally {
-        setLoading(false);
+        // Silent refresh, don't spam console
       }
     };
 
+    // Refresh every 5 seconds
+    const intervalId = setInterval(refreshStatusSummary, 5000);
+
+    return () => clearInterval(intervalId);
+  }, [id, tournament?.isStarted]);
+
+  // Callback when tournament is started
+  const handleTournamentStarted = () => {
+    // Reload tournament data to get updated status
     fetchTournamentData();
-  }, [id]);
+  };
 
   if (loading) {
     return (
@@ -69,7 +115,10 @@ const BuilderViewer = () => {
         <div className="viewer-main">
           {/* Left: Tournament Status */}
           <div className="viewer-main__left">
-            <TournamentStatus tournament={tournament} />
+            <TournamentStatus 
+              tournament={tournament} 
+              onTournamentStarted={handleTournamentStarted}
+            />
           </div>
 
           {/* Center: Bracket */}

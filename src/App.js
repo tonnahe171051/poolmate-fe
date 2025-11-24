@@ -4,6 +4,8 @@ import ChatBot from "./components/ChatBot/ChatBot";
 import PoolmateFooter from "./components/Footer";
 import PoolmateHeader from "./components/Header";
 import { OrganizerDashboard, Profile } from "./pages";
+import PlayerProfile from "./pages/Profile/PlayerProfile";
+import EditProfile from "./pages/Profile/EditProfile";
 import HomePage from "./pages/Home";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -78,7 +80,7 @@ const queryClient = new QueryClient({
 const AppContent = () => {
   const location = useLocation();
   const chatBotRef = useRef();
-  const isProfilePage = location.pathname === "/profile";
+  const isProfilePage = location.pathname === "/profile" || location.pathname === "/player-profile" || location.pathname === "/profile/edit";
   const isPostPage = location.pathname === "/post";
   const hideFooter = isProfilePage || isPostPage;
 
@@ -88,6 +90,8 @@ const AppContent = () => {
       <Routes>
         <Route path="/" element={<HomePage chatBotRef={chatBotRef} />} />
         <Route path="/profile" element={<Profile />} />
+        <Route path="/player-profile" element={<PlayerProfile />} />
+        <Route path="/profile/edit" element={<EditProfile />} />
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin/users" element={<ManageUsers />} />

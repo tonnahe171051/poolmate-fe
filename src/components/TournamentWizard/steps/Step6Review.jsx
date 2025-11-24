@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Image, Spin } from "antd";
+import { Alert, Button, Image, Spin, message } from "antd";
 import { useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { tournamentService } from "../../../services";
 import { formatDate } from "../../../utils/format/format";
 import "../stepStyles/Step6Review.css";
@@ -36,6 +37,18 @@ const Step6Review = ({
   onClear,
   onBack,
 }) => {
+  const navigate = useNavigate();
+
+  // Handle finish button click
+  const handleFinish = () => {
+    if (tournamentId) {
+      message.success("Tournament created successfully!");
+      navigate(`/builder/${tournamentId}/dashboard`);
+    } else {
+      message.error("Tournament ID not found");
+    }
+  };
+
   // Fetch fresh tournament data from API
   const {
     data: apiTournamentData,
@@ -256,7 +269,7 @@ const Step6Review = ({
           <Button onClick={onClear} style={{ marginRight: 8 }}>
             Clear
           </Button>
-          <Button type="primary" onClick={onFinish} className="finish-button">
+          <Button type="primary" onClick={handleFinish} className="finish-button">
             Finish
           </Button>
         </div>

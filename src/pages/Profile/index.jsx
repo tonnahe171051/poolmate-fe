@@ -3,15 +3,13 @@ import { Avatar, Button, Card, Tag, Input, message, Upload, Select } from "antd"
 import {
   EditOutlined,
   UserOutlined,
-  MessageOutlined, // eslint-disable-line no-unused-vars
-  FileTextOutlined, // eslint-disable-line no-unused-vars
   TrophyOutlined,
   UploadOutlined,
 } from "@ant-design/icons";
 import ReactCountryFlag from "react-country-flag";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
-import { profileService, mediaService } from "../../services";
+import { profileService, mediaService, playerService, fargoService } from "../../services";
 import { COUNTRIES, getCountryByName, getCountryByCode } from "../../constants/countries";
 import Sidebar from "../../components/Sidebar";
 import "./profile.css";
@@ -23,6 +21,9 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
+  const [playerProfile, setPlayerProfile] = useState(null);
+  const [fargoData, setFargoData] = useState(null);
+  const [loadingFargo, setLoadingFargo] = useState(false);
   const [userProfile, setUserProfile] = useState({
     firstName: "",
     lastName: "",
@@ -57,6 +58,9 @@ const Profile = () => {
             phoneNumber: profileData.phoneNumber || "",
             email: profileData.email || "",
           });
+          
+          // Load player profile
+          await loadPlayerProfile();
         } catch (error) {
           console.error("Failed to load profile:", error);
           message.error("Không thể tải thông tin profile");
@@ -68,6 +72,37 @@ const Profile = () => {
 
     loadProfile();
   }, [user]);
+
+  // Load player profile and fargo data
+  const loadPlayerProfile = async () => {
+    try {
+      const profiles = await playerService.getMyProfiles();
+      if (profiles && profiles.length > 0) {
+        const profile = profiles[0];
+        setPlayerProfile(profile);
+        
+        // Load Fargo data if fargoId exists
+        if (profile.fargoId) {
+          loadFargoData(profile.fargoId);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load player profile:", error);
+      // It's okay if player profile doesn't exist yet
+    }
+  };
+
+  const loadFargoData = async (fargoId) => {
+    try {
+      setLoadingFargo(true);
+      const data = await fargoService.getPlayerByFargoId(fargoId);
+      setFargoData(data);
+    } catch (error) {
+      console.error("Failed to load Fargo data:", error);
+    } finally {
+      setLoadingFargo(false);
+    }
+  };
 
   // Validation function
   const validateForm = () => {
@@ -456,46 +491,35 @@ const Profile = () => {
               </div>
             </Card>
 
-            <Card className="about-card">
-              <h3 className="about-title">
-                About{" "}
-                <span className="name-highlight">
-                  {userProfile.firstName || user?.userName || "User"}
-                </span>
-              </h3>
-              <p className="about-text">
-                {userProfile.firstName && userProfile.lastName
-                  ? `${userProfile.firstName} ${userProfile.lastName} from ${
-                      userProfile.city || "Unknown"
-                    }, ${getCountryByCode(userProfile.country)?.name || userProfile.country || "Unknown"}. Nickname: ${
-                      userProfile.nickname || "Not set"
-                    }.`
-                  : "No information provided yet. Click Edit to add your information."}
-              </p>
-            </Card>
+            {/* Removed About Card */}
           </div>
 
           {/* Right Side - Expertise Info */}
           <div className="profile-expertise">
             <Card className="expertise-card">
-              <div className="expertise-section">
-                <h4>Expertise In</h4>
-                <Tag className="expertise-tag">
-                  <TrophyOutlined className="trophy-icon" />8 Ball
-                </Tag>
-              </div>
-
               <div className="fargorate-section">
-                <h4>Fargorate id:</h4>
-                <div className="fargorate-value">+91 49652845732</div>
+                <h4>FargoRate</h4>
+                {loadingFargo ? (
+                  <div className="fargorate-loading">Loading...</div>
+                ) : fargoData ? (
+                  <div className="fargorate-value">{fargoData.rating || "N/A"}</div>
+                ) : (
+                  <div className="fargorate-value">N/A</div>
+                )}
+                {playerProfile?.fargoId && (
+                  <div className="fargorate-id">ID: {playerProfile.fargoId}</div>
+                )}
               </div>
 
               <div className="ratings-section">
-                <h4>Ratings</h4>
-              </div>
-
-              <div className="robustness-section">
-                <h4>Robutness</h4>
+                <h4>Robustness</h4>
+                {loadingFargo ? (
+                  <div className="robustness-loading">Loading...</div>
+                ) : fargoData ? (
+                  <div className="robustness-value">{fargoData.robustness || "0"}</div>
+                ) : (
+                  <div className="robustness-value">0</div>
+                )}
               </div>
             </Card>
           </div>

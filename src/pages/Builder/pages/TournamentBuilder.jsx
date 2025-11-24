@@ -202,7 +202,10 @@ const TournamentBuilder = () => {
           <Button
             size="small"
             icon={<EyeOutlined />}
-            onClick={() => handleViewTournament(record.id)}
+            onClick={() => {
+              handleViewTournament(record.id);
+              window.scrollTo({ top: 0, behavior: 'smooth' });
+            }}
           >
             View
           </Button>

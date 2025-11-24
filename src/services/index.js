@@ -10,3 +10,5 @@ export { default as tableService } from "./tableService";
 export { default as adminService } from "./adminService";
 export { default as tournamentHubService } from "./tournamentHubService";
 export { default as organizerService } from "./organizerService";
+export { default as fargoService } from "./fargoService";
+export { default as playerService } from "./playerService";

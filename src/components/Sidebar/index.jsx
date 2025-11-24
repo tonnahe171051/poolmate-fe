@@ -3,6 +3,8 @@ import { NavLink } from "react-router-dom";
 import {
   UserOutlined,
   MessageOutlined,
+  TrophyOutlined,
+  EditOutlined,
 } from "@ant-design/icons";
 import styles from "./sidebar.module.css";
 
@@ -12,6 +14,18 @@ const sidebarItems = [
     icon: <UserOutlined />,
     label: "Profile",
     path: "/profile",
+  },
+  {
+    key: "player-profile",
+    icon: <TrophyOutlined />,
+    label: "Player Profile",
+    path: "/player-profile",
+  },
+  {
+    key: "edit-profile",
+    icon: <EditOutlined />,
+    label: "Edit Profile",
+    path: "/profile/edit",
   },
   {
     key: "social-feed",
