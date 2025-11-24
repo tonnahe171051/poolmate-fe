@@ -7,11 +7,9 @@ import {
   MATCH_STATES,
   createTheme,
 } from "@g-loot/react-tournament-brackets";
-import { Alert } from "antd";
+import { Alert, Tag } from "antd";
 import { antdTheme } from "../../theme/antdTheme";
 import { useDrop } from "react-dnd";
-import CountryFlag from "../common/CountryFlag";
-
 const ViewBracket = ({
   mode = "single",
   players = [],
@@ -56,13 +54,67 @@ const ViewBracket = ({
     return p;
   };
 
+  // Format datetime to "HH:mm - DD-MM-YYYY"
+  const formatMatchTime = (dateString) => {
+    if (!dateString) return null;
+
+    try {
+      const date = new Date(dateString);
+
+      // Check if valid date
+      if (isNaN(date.getTime())) return null;
+
+      const hours = date.getHours().toString().padStart(2, "0");
+      const minutes = date.getMinutes().toString().padStart(2, "0");
+      const day = date.getDate().toString().padStart(2, "0");
+      const month = (date.getMonth() + 1).toString().padStart(2, "0");
+      const year = date.getFullYear();
+
+      return `${hours}:${minutes} - ${day}-${month}-${year}`;
+    } catch (error) {
+      console.error("Error formatting date:", error);
+      return null;
+    }
+  };
+
+  // Get match status display text
+  const getMatchStatusText = (status) => {
+    switch (status) {
+      case "NotStarted":
+        return "Not Started";
+      case "InProgress":
+        return "In Progress";
+      case "Completed":
+        return "Completed";
+      case "Cancelled":
+        return "Cancelled";
+      default:
+        return "";
+    }
+  };
+
+  // Get status tag color for Ant Design Tag
+  const getStatusTagColor = (status) => {
+    switch (status) {
+      case "NotStarted":
+        return "default";
+      case "InProgress":
+        return "processing";
+      case "Completed":
+        return "success";
+      case "Cancelled":
+        return "error";
+      default:
+        return "default";
+    }
+  };
+
   const seededPlayers = useMemo(() => {
     const base = (players || []).map((p, idx) => {
       const player = {
         id: p?.id ?? String(idx + 1),
         name: p?.name ?? `Player ${idx + 1}`,
         seed: p?.seed ?? idx + 1,
-        country: p?.country ?? null,
       };
       return player;
     });
@@ -123,6 +175,11 @@ const ViewBracket = ({
                   resultText: null,
                 };
 
+            const statusText = getMatchStatusText(apiMatch.status);
+            const matchName = statusText
+              ? `Match ${apiMatch.positionInRound} ${statusText}`
+              : `Match ${apiMatch.positionInRound}`;
+
             return {
               id: apiMatch.id,
               matchId: apiMatch.id, // Store original match ID
@@ -130,10 +187,8 @@ const ViewBracket = ({
               positionInRound: apiMatch.positionInRound,
               bracket: apiMatch.bracket,
               status: apiMatch.status,
-              name: `Round ${apiMatch.roundNo + 1} - Match ${
-                apiMatch.positionInRound + 1
-              }`,
-              tournamentRoundText: `${apiMatch.roundNo + 1}`,
+              name: matchName,
+              tournamentRoundText: `${apiMatch.roundNo}`,
               startTime: apiMatch.scheduledUtc || null,
               state:
                 apiMatch.status === "Completed"
@@ -188,7 +243,6 @@ const ViewBracket = ({
               id: assignedPlayer.id,
               name: assignedPlayer.name,
               seed: assignedPlayer.seed,
-              country: assignedPlayer.country,
             });
           } else {
             console.log(`  ⚪ Slot ${i} (Seed ${i + 1}): TBD`);
@@ -285,11 +339,235 @@ const ViewBracket = ({
     }
   }, [seededPlayers, bracketSize, empty, apiData]);
 
+  // Custom match component with Digital Pool style
+  const CustomStyledMatch = (props) => {
+    const { match } = props;
+
+    // Add click handler
+    const handleMatchClick = (e) => {
+      e?.stopPropagation();
+      if (onMatchClick && match) {
+        if (match.apiMatchData) {
+          onMatchClick(match.apiMatchData);
+        } else {
+          onMatchClick(match);
+        }
+      }
+    };
+
+    const participant1 = match?.participants?.[0];
+    const participant2 = match?.participants?.[1];
+    const status = match.apiMatchData?.status;
+    const statusText = status ? getMatchStatusText(status) : "";
+    const statusColor = status ? getStatusTagColor(status) : "default";
+
+    return (
+      <div
+        style={{
+          position: "relative",
+          cursor: onMatchClick ? "pointer" : "default",
+          width: "100%",
+          height: "auto",
+          minHeight: "100%",
+          display: "flex",
+          alignItems: "center",
+          gap: "8px",
+        }}
+        onClick={handleMatchClick}
+        role="button"
+        tabIndex={0}
+        onKeyPress={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            handleMatchClick(e);
+          }
+        }}
+      >
+        {/* Match Number - Outside left */}
+        <div
+          style={{
+            fontSize: "14px",
+            fontWeight: "700",
+            color: "#E5B300",
+            minWidth: "24px",
+            textAlign: "center",
+          }}
+        >
+          {match.apiMatchData?.positionInRound || ""}
+        </div>
+
+        <div
+          style={{
+            background: "#fff",
+            border: "2px solid #E5B300",
+            borderRadius: "6px",
+            padding: "6px 10px",
+            paddingTop: statusText ? "22px" : "6px",
+            paddingBottom: "6px",
+            minHeight: "85px",
+            display: "flex",
+            flexDirection: "column",
+            justifyContent: "space-between",
+            boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+            flex: 1,
+            position: "relative",
+            overflow: "visible",
+          }}
+        >
+          {/* Status Badge - Top Right */}
+          {statusText && (
+            <Tag
+              color={statusColor}
+              style={{
+                position: "absolute",
+                top: "4px",
+                right: "4px",
+                margin: 0,
+                fontSize: "10px",
+                lineHeight: "16px",
+                padding: "0 6px",
+                zIndex: 1,
+              }}
+            >
+              {statusText}
+            </Tag>
+          )}
+
+          {/* Player 1 Row */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "2px 0",
+              borderBottom: "1px solid #e0e0e0",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flex: 1,
+              }}
+            >
+              <span
+                style={{
+                  background: participant1?.isWinner ? "#E5B300" : "#f5f5f5",
+                  color: participant1?.isWinner ? "#fff" : "#666",
+                  padding: "1px 6px",
+                  borderRadius: "3px",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  minWidth: "24px",
+                  textAlign: "center",
+                }}
+              >
+                1
+              </span>
+              <span
+                style={{
+                  fontSize: "13px",
+                  fontWeight: participant1?.isWinner ? "700" : "500",
+                  color: participant1?.isWinner ? "#1a1a1a" : "#333",
+                  flex: 1,
+                }}
+              >
+                {participant1?.name || "TBD"}
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: "15px",
+                fontWeight: "700",
+                color: participant1?.isWinner ? "#E5B300" : "#666",
+                minWidth: "20px",
+                textAlign: "right",
+              }}
+            >
+              {participant1?.resultText || "0"}
+            </span>
+          </div>
+
+          {/* Player 2 Row */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              padding: "2px 0",
+            }}
+          >
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                gap: "8px",
+                flex: 1,
+              }}
+            >
+              <span
+                style={{
+                  background: participant2?.isWinner ? "#E5B300" : "#f5f5f5",
+                  color: participant2?.isWinner ? "#fff" : "#666",
+                  padding: "1px 6px",
+                  borderRadius: "3px",
+                  fontSize: "11px",
+                  fontWeight: "600",
+                  minWidth: "24px",
+                  textAlign: "center",
+                }}
+              >
+                2
+              </span>
+              <span
+                style={{
+                  fontSize: "13px",
+                  fontWeight: participant2?.isWinner ? "700" : "500",
+                  color: participant2?.isWinner ? "#1a1a1a" : "#333",
+                  flex: 1,
+                }}
+              >
+                {participant2?.name || "TBD"}
+              </span>
+            </div>
+            <span
+              style={{
+                fontSize: "15px",
+                fontWeight: "700",
+                color: participant2?.isWinner ? "#E5B300" : "#666",
+                minWidth: "20px",
+                textAlign: "right",
+              }}
+            >
+              {participant2?.resultText || "0"}
+            </span>
+          </div>
+
+          {/* Match Info Footer */}
+          <div
+            style={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              marginTop: "2px",
+              paddingTop: "2px",
+              borderTop: "1px solid #e0e0e0",
+            }}
+          >
+            <span style={{ fontSize: "10px", color: "#999" }}>
+              {match.startTime || "Not Scheduled"}
+            </span>
+          </div>
+        </div>
+      </div>
+    );
+  };
+
   // Simple clickable match component (without drag-drop)
   const ClickableMatch = (props) => {
     const { match, ...restProps } = props;
 
-    // Enhance match participants
+    // Enhance match participants for non-API matches
     const enhancedMatch = useMemo(() => {
       if (!match || !match.participants) return match;
 
@@ -298,16 +576,17 @@ const ViewBracket = ({
         participants: match.participants.map((participant) => {
           if (!participant) return participant;
 
-          // Find player data to get country
-          const playerData = seededPlayers.find((p) => p.id === participant.id);
-
           return {
             ...participant,
-            country: playerData?.country || participant.country,
           };
         }),
       };
     }, [match]);
+
+    // Always use custom styled match when we have API data
+    if (apiData && match) {
+      return <CustomStyledMatch match={match} />;
+    }
 
     // Add click handler
     const handleMatchClick = (e) => {
@@ -361,12 +640,8 @@ const ViewBracket = ({
         participants: match.participants.map((participant) => {
           if (!participant) return participant;
 
-          // Find player data to get country
-          const playerData = seededPlayers.find((p) => p.id === participant.id);
-
           return {
             ...participant,
-            country: playerData?.country || participant.country,
           };
         }),
       };
@@ -605,24 +880,7 @@ const ViewBracket = ({
         />
 
         {/* Actual match component with enhanced data */}
-        <Match
-          {...restProps}
-          match={enhancedMatch}
-          // Custom participant renderer to show flags
-          renderParticipant={(participant) => (
-            <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
-              {participant.country && (
-                <CountryFlag
-                  countryCode={participant.country}
-                  size="small"
-                  showTooltip={false}
-                  style={{ marginRight: 4 }}
-                />
-              )}
-              <span>{participant.name}</span>
-            </div>
-          )}
-        />
+        <Match {...restProps} match={enhancedMatch} />
       </div>
     );
   };
@@ -662,6 +920,9 @@ const ViewBracket = ({
         );
         const losersBracket = apiData.brackets.find(
           (b) => b.bracketSide === "Losers"
+        );
+        const finalsBracket = apiData.brackets.find(
+          (b) => b.bracketSide === "Finals"
         );
 
         const upper = [];
@@ -703,14 +964,17 @@ const ViewBracket = ({
                     resultText: null,
                   };
 
+              const statusText = getMatchStatusText(apiMatch.status);
+              const matchName = statusText
+                ? `Match ${apiMatch.positionInRound} ${statusText}`
+                : `Match ${apiMatch.positionInRound}`;
+
               upper.push({
                 id: apiMatch.id,
                 matchId: apiMatch.id,
-                name: `Round ${apiMatch.roundNo + 1} - Match ${
-                  apiMatch.positionInRound + 1
-                }`,
-                tournamentRoundText: `${apiMatch.roundNo + 1}`,
-                startTime: apiMatch.scheduledUtc || null,
+                name: matchName,
+                tournamentRoundText: `${apiMatch.roundNo}`,
+                startTime: formatMatchTime(apiMatch.scheduledUtc),
                 state:
                   apiMatch.status === "Completed"
                     ? MATCH_STATES.DONE
@@ -760,20 +1024,83 @@ const ViewBracket = ({
                     resultText: null,
                   };
 
+              const statusText = getMatchStatusText(apiMatch.status);
+              const matchName = statusText
+                ? `Match ${apiMatch.positionInRound} ${statusText}`
+                : `Match ${apiMatch.positionInRound}`;
+
               lower.push({
                 id: apiMatch.id,
                 matchId: apiMatch.id,
-                name: `Losers R${apiMatch.roundNo + 1} - M${
-                  apiMatch.positionInRound + 1
-                }`,
-                tournamentRoundText: `LR ${apiMatch.roundNo + 1}`,
-                startTime: apiMatch.scheduledUtc || null,
+                name: matchName,
+                tournamentRoundText: `LR ${apiMatch.roundNo}`,
+                startTime: formatMatchTime(apiMatch.scheduledUtc),
                 state:
                   apiMatch.status === "Completed"
                     ? MATCH_STATES.DONE
                     : MATCH_STATES.SCHEDULED,
                 participants: [participant1, participant2],
                 nextMatchId: apiMatch.nextWinnerMatchId || null,
+                apiMatchData: apiMatch,
+              });
+            });
+          });
+        }
+
+        // Add Finals bracket matches to upper bracket (as final match)
+        if (finalsBracket?.rounds) {
+          finalsBracket.rounds.forEach((round) => {
+            round.matches.forEach((apiMatch) => {
+              const participant1 = apiMatch.player1
+                ? {
+                    id: apiMatch.player1.tpId || `p1-${apiMatch.id}`,
+                    name: apiMatch.player1.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player1.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP1?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p1-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              const participant2 = apiMatch.player2
+                ? {
+                    id: apiMatch.player2.tpId || `p2-${apiMatch.id}`,
+                    name: apiMatch.player2.name || "TBD",
+                    isWinner: apiMatch.winner?.tpId === apiMatch.player2.tpId,
+                    status: null,
+                    resultText: apiMatch.scoreP2?.toString() || null,
+                  }
+                : {
+                    id: `tbd-p2-${apiMatch.id}`,
+                    name: "TBD",
+                    isWinner: false,
+                    status: null,
+                    resultText: null,
+                  };
+
+              const statusText = getMatchStatusText(apiMatch.status);
+              const matchName = statusText
+                ? `Match ${apiMatch.positionInRound} ${statusText}`
+                : `Match ${apiMatch.positionInRound}`;
+
+              upper.push({
+                id: apiMatch.id,
+                matchId: apiMatch.id,
+                name: matchName,
+                tournamentRoundText: `Finals`,
+                startTime: formatMatchTime(apiMatch.scheduledUtc),
+                state:
+                  apiMatch.status === "Completed"
+                    ? MATCH_STATES.DONE
+                    : MATCH_STATES.SCHEDULED,
+                participants: [participant1, participant2],
+                nextMatchId: apiMatch.nextWinnerMatchId || null,
+                nextLooserMatchId: apiMatch.nextLoserMatchId || null,
                 apiMatchData: apiMatch,
               });
             });
@@ -988,6 +1315,8 @@ const ViewBracket = ({
           roundHeader: { backgroundColor: primary, fontColor: "#fff" },
           connectorColor: "#d9d9d9",
           connectorColorHighlight: primary,
+          matchHeight: 140,
+          boxHeight: 130,
           ...(styleOptions || {}),
         },
       };

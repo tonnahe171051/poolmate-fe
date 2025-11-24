@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { message } from "antd";
 import tournamentService from "../services/tournamentService";
@@ -6,8 +6,9 @@ import tournamentService from "../services/tournamentService";
 export const useStep4Preview = (tournamentId, tournamentData) => {
   const queryClient = useQueryClient();
   const [previewMode, setPreviewMode] = useState(null); // null | 'preview' | 'created'
-  const [bracketGenerationMode, setBracketGenerationMode] = useState(null); // null | 'empty' | 'random'
+  const [bracketGenerationMode, setBracketGenerationMode] = useState(null); // null | 'auto' (was 'random') | 'empty'
   const [manualAssignments, setManualAssignments] = useState([]); // For manual player assignments
+  const [manualClearMode, setManualClearMode] = useState(false); // Track if user clicked Clear
 
   // Fetch tournament details
   const { data: currentTournamentData, isLoading: isLoadingTournament } =
@@ -57,7 +58,11 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
   } = useQuery({
     queryKey: ["bracketPreview", tournamentId],
     queryFn: () => tournamentService.previewBracket(tournamentId),
-    enabled: !!tournamentId && !existingBracket && previewMode === "preview",
+    enabled:
+      !!tournamentId &&
+      !existingBracket &&
+      previewMode === "preview" &&
+      bracketGenerationMode !== "empty", // Don't fetch in empty mode
     retry: false,
     staleTime: 0,
   });
@@ -68,6 +73,54 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     queryFn: () => tournamentService.getTournamentPlayers(tournamentId),
     enabled: !!tournamentId,
   });
+
+  // Auto-convert preview to manual assignments when preview loads
+  // Skip if in empty mode (manual clear)
+  useEffect(() => {
+    if (
+      !bracketPreview ||
+      manualAssignments.length > 0 ||
+      bracketGenerationMode === "empty"
+    )
+      return;
+
+    const stage1 = bracketPreview.stage1;
+    const firstRound = stage1?.rounds?.[0];
+    if (!firstRound?.matches) return;
+
+    const bracketSize =
+      stage1?.bracketSize ?? (firstRound.matches.length || 0) * 2;
+    const slots = new Array(bracketSize).fill(null);
+
+    firstRound.matches.forEach((m, matchIdx) => {
+      const base = matchIdx * 2;
+      slots[base] = { name: m.p1Name, seed: m.p1Seed };
+      slots[base + 1] = { name: m.p2Name, seed: m.p2Seed };
+    });
+
+    const mapNameToTpId = (name, seed) => {
+      if (!name) return null;
+      const found = (tournamentPlayers || []).find((tp) => {
+        if (!tp) return false;
+        if (tp.displayName === name) return true;
+        if (seed && tp.seed === seed) return true;
+        return false;
+      });
+      return found ? found.id : null;
+    };
+
+    const assignments = slots.map((s, idx) => ({
+      slotPosition: idx,
+      tpId: s ? mapNameToTpId(s.name, s.seed) : null,
+    }));
+
+    setManualAssignments(assignments);
+  }, [
+    bracketPreview,
+    tournamentPlayers,
+    manualAssignments.length,
+    bracketGenerationMode,
+  ]);
 
   // Create bracket mutation - Only called on Next button
   const createBracketMutation = useMutation({
@@ -108,15 +161,19 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Handle preview bracket with mode selection
   const handlePreviewBracket = (mode) => {
+    setManualClearMode(false); // Exit manual clear mode
     setBracketGenerationMode(mode);
     setPreviewMode("preview");
-    if (mode === "random") {
+    if (mode === "auto" || mode === "random") {
       refetchPreview();
     }
   };
 
   // Handle regenerate random bracket
   const handleRegenerateRandom = () => {
+    setManualClearMode(false); // Exit manual clear mode
+    // Clear existing assignments so new preview can be auto-converted
+    setManualAssignments([]);
     refetchPreview();
     message.info("Regenerating bracket...");
   };
@@ -177,11 +234,17 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     }
 
     try {
-      const type = bracketGenerationMode === "empty" ? "Manual" : "Automatic";
+      // Always send Manual type with current manualAssignments
+      // (which were auto-populated from preview and optionally modified by user)
+      const assignmentsToSend = manualAssignments.map((a) => ({
+        SlotPosition: a.slotPosition,
+        TpId: a.tpId,
+      }));
+
       await createBracketMutation.mutateAsync({
         tournamentId,
-        type,
-        manualAssignments: type === "Manual" ? manualAssignments : undefined,
+        type: "Manual",
+        manualAssignments: assignmentsToSend,
       });
       return true;
     } catch (error) {
@@ -190,10 +253,13 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
   };
 
   const handleRefresh = () => {
-    setPreviewMode(null);
-    setBracketGenerationMode(null);
+    // Set to manual clear mode - show empty bracket
+    setManualClearMode(true);
+    setPreviewMode("preview");
+    setBracketGenerationMode("empty");
     setManualAssignments([]);
-    refetchPreview();
+    // Invalidate queries so next load will be fresh
+    queryClient.invalidateQueries(["bracketPreview", tournamentId]); // Clear cached preview
     queryClient.invalidateQueries(["bracket", tournamentId]);
     queryClient.invalidateQueries(["tournament", tournamentId]);
   };
@@ -209,6 +275,29 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     );
   }, [existingBracket]);
 
+  // Auto-initialize preview on mount (after hasBracket is defined)
+  // Skip if user manually cleared (manual clear mode)
+  useEffect(() => {
+    if (
+      tournamentId &&
+      currentTournamentData &&
+      !hasBracket &&
+      !previewMode &&
+      !manualClearMode
+    ) {
+      setBracketGenerationMode("auto");
+      setPreviewMode("preview");
+      refetchPreview();
+    }
+  }, [
+    tournamentId,
+    currentTournamentData,
+    hasBracket,
+    previewMode,
+    manualClearMode,
+    refetchPreview,
+  ]);
+
   // Compute bracket mode (single/double)
   const bracketModeComputed = useMemo(() => {
     const bracketType =
@@ -220,13 +309,8 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     return bracketType.toLowerCase().includes("double") ? "double" : "single";
   }, [currentTournamentData, bracketPreview, existingBracket]);
 
-  // Prepare players for bracket visualization from preview
+  // Prepare players for bracket visualization from manual assignments
   const playersForBracket = useMemo(() => {
-    if (bracketGenerationMode === "empty") {
-      // Return empty slots for manual mode
-      return [];
-    }
-
     if (!bracketPreview?.stage1?.rounds?.[0]?.matches) return [];
 
     const players = [];
@@ -250,7 +334,7 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     });
 
     return players;
-  }, [bracketPreview, bracketGenerationMode]);
+  }, [bracketPreview]);
 
   // Transform preview data to bracket data format
   const bracketDataFromPreview = useMemo(() => {

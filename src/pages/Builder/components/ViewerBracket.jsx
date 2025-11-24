@@ -1,27 +1,34 @@
-import React, { useEffect, useState, useMemo, useCallback } from "react";
+import {
+  ApiOutlined,
+  CheckCircleOutlined,
+  DisconnectOutlined,
+  FilterOutlined,
+  ProjectOutlined,
+  ReloadOutlined,
+  RollbackOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
 import {
   Alert,
+  Badge,
+  Button,
   Card,
+  message,
   Radio,
+  Select,
   Space,
   Spin,
+  Tabs,
   Typography,
-  Button,
-  Select,
-  Badge,
 } from "antd";
-import {
-  ReloadOutlined,
-  FilterOutlined,
-  TrophyOutlined,
-  ApiOutlined,
-  DisconnectOutlined,
-} from "@ant-design/icons";
-import { useTournamentHub } from "../../../hooks/useTournamentHub";
-import { useAuth } from "../../../contexts/AuthContext";
-import tournamentService from "../../../services/tournamentService";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
+import { useAuth } from "../../../contexts/AuthContext";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
+import tournamentService from "../../../services/tournamentService";
 import MatchDetailModal from "./MatchDetailModal";
+import StageCompletionModal from "./StageCompletionModal";
+import { showBracketResetConfirm } from "./TournamentActions";
 import "./viewerBracket.css";
 
 const { Text } = Typography;
@@ -36,6 +43,10 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   const [filterMode, setFilterMode] = useState("all"); // all, winners, losers, draw
   const [selectedMatch, setSelectedMatch] = useState(null);
   const [modalVisible, setModalVisible] = useState(false);
+  const [stageModalVisible, setStageModalVisible] = useState(false);
+  const [selectedStageNo, setSelectedStageNo] = useState(null);
+  const [actionLoading, setActionLoading] = useState(false);
+  const [activeTab, setActiveTab] = useState("bracket");
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
@@ -142,7 +153,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
               id: match.player1.tpId,
               name: match.player1.name,
               seed: match.player1.seed,
-              country: match.player1.country,
               fargoRating: match.player1.fargoRating,
             });
           }
@@ -151,7 +161,6 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
               id: match.player2.tpId,
               name: match.player2.name,
               seed: match.player2.seed,
-              country: match.player2.country,
               fargoRating: match.player2.fargoRating,
             });
           }
@@ -196,6 +205,34 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     }
   }, [currentStage, filterMode]);
 
+  // Get correct raceTo value based on bracket type and tournament settings
+  const getRaceToForMatch = (match) => {
+    if (!tournament) return 7; // Fallback
+
+    const bracketSide = match?.bracket || match?.bracketSide || "Winners";
+
+    // Check if it's a Finals match
+    if (
+      bracketSide === "Finals" ||
+      bracketSide.toLowerCase().includes("final")
+    ) {
+      return tournament.finalsRaceTo || tournament.winnersRaceTo || 7;
+    }
+
+    // Winners bracket
+    if (bracketSide === "Winners") {
+      return tournament.winnersRaceTo || 7;
+    }
+
+    // Losers bracket
+    if (bracketSide === "Losers") {
+      return tournament.losersRaceTo || tournament.winnersRaceTo || 7;
+    }
+
+    // Default to winners raceTo
+    return tournament.winnersRaceTo || 7;
+  };
+
   // Handle match click
   const handleMatchClick = (match) => {
     // Ensure match has required properties
@@ -218,7 +255,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
       scheduledDisplay: match?.scheduledDisplay || match?.scheduledUtc,
       nextWinnerMatchId: match?.nextWinnerMatchId || match?.nextMatchId,
       nextLoserMatchId: match?.nextLoserMatchId,
-      raceTo: match?.raceTo || 7,
+      raceTo: match?.raceTo || getRaceToForMatch(match),
     };
 
     setSelectedMatch(normalizedMatch);
@@ -244,6 +281,38 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     // Refresh the entire bracket to get latest data
     await handleRefresh();
     setModalVisible(false);
+  };
+
+  // Handle stage completion
+  const handleCompleteStage = () => {
+    if (currentStage) {
+      setSelectedStageNo(currentStage.stageNo);
+      setStageModalVisible(true);
+    }
+  };
+
+  const handleStageCompleted = () => {
+    setStageModalVisible(false);
+    handleRefresh();
+  };
+
+  // Handle bracket reset
+  const handleResetBracket = async () => {
+    showBracketResetConfirm(tournament?.name || "this tournament", async () => {
+      try {
+        setActionLoading(true);
+        await tournamentService.resetBracket(effectiveTournamentId);
+        message.success("Bracket reset successfully!");
+        handleRefresh();
+      } catch (error) {
+        console.error("Error resetting bracket:", error);
+        message.error(
+          error.response?.data?.message || "Failed to reset bracket"
+        );
+      } finally {
+        setActionLoading(false);
+      }
+    });
   };
 
   if (loading) {
@@ -287,123 +356,183 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
   return (
     <div className="viewer-bracket">
-      {/* Header with filters */}
-      <div className="viewer-bracket__header">
-        <Space size={16} wrap>
-          {/* Connection status */}
-          <Badge
-            status={
-              isConnected ? "success" : isConnecting ? "processing" : "default"
-            }
-            text={
-              <Space size={4}>
-                {isConnected ? <ApiOutlined /> : <DisconnectOutlined />}
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  {isConnected
-                    ? "Live"
-                    : isConnecting
-                    ? "Connecting..."
-                    : "Offline"}
-                </Text>
-              </Space>
-            }
-          />
-
-          {/* Stage selector (if multi-stage) */}
-          {bracketData.isMultiStage && bracketData.stages?.length > 1 && (
-            <Select
-              value={selectedStage}
-              onChange={setSelectedStage}
-              style={{ minWidth: 150 }}
-            >
-              {bracketData.stages.map((stage, idx) => (
-                <Option key={idx} value={idx}>
-                  <Space>
-                    <TrophyOutlined />
-                    Stage {stage.stageNo + 1}
-                  </Space>
-                </Option>
-              ))}
-            </Select>
-          )}
-
-          {/* Filter mode */}
-          <Radio.Group
-            value={filterMode}
-            onChange={(e) => setFilterMode(e.target.value)}
-            buttonStyle="solid"
-          >
-            <Radio.Button value="all">
+      {/* Tabs for Bracket and Status */}
+      <Tabs
+        activeKey={activeTab}
+        onChange={setActiveTab}
+        items={[
+          {
+            key: "bracket",
+            label: (
               <Space>
-                <FilterOutlined />
-                Show All
+                <ProjectOutlined />
+                Bracket
               </Space>
-            </Radio.Button>
-            <Radio.Button value="draw">Draw Round</Radio.Button>
-            {bracketMode === "double" && (
+            ),
+            children: (
               <>
-                <Radio.Button value="winners">Winners Side</Radio.Button>
-                <Radio.Button value="losers">Losers Side</Radio.Button>
+                {/* Header with filters */}
+                <div className="viewer-bracket__header">
+                  <Space
+                    size={16}
+                    wrap
+                    style={{ justifyContent: "space-between", width: "100%" }}
+                  >
+                    <Space size={16} wrap>
+                      {/* Connection status */}
+                      <Badge
+                        status={
+                          isConnected
+                            ? "success"
+                            : isConnecting
+                            ? "processing"
+                            : "default"
+                        }
+                        text={
+                          <Space size={4}>
+                            {isConnected ? (
+                              <ApiOutlined />
+                            ) : (
+                              <DisconnectOutlined />
+                            )}
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {isConnected
+                                ? "Live"
+                                : isConnecting
+                                ? "Connecting..."
+                                : "Offline"}
+                            </Text>
+                          </Space>
+                        }
+                      />
+
+                      {/* Stage selector (if multi-stage) */}
+                      {bracketData.isMultiStage &&
+                        bracketData.stages?.length > 1 && (
+                          <Select
+                            value={selectedStage}
+                            onChange={setSelectedStage}
+                            style={{ minWidth: 150 }}
+                          >
+                            {bracketData.stages.map((stage, idx) => (
+                              <Option key={idx} value={idx}>
+                                <Space>
+                                  <TrophyOutlined />
+                                  Stage {stage.stageNo + 1}
+                                </Space>
+                              </Option>
+                            ))}
+                          </Select>
+                        )}
+
+                      {/* Filter mode */}
+                      {bracketMode === "double" && (
+                        <Radio.Group
+                          value={filterMode}
+                          onChange={(e) => setFilterMode(e.target.value)}
+                          buttonStyle="solid"
+                        >
+                          <Radio.Button value="all">
+                            <Space>
+                              <FilterOutlined />
+                              Show All
+                            </Space>
+                          </Radio.Button>
+                          <Radio.Button value="winners">
+                            Winners Side
+                          </Radio.Button>
+                          <Radio.Button value="losers">
+                            Losers Side
+                          </Radio.Button>
+                        </Radio.Group>
+                      )}
+
+                      {/* Refresh button */}
+                      <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
+                        Refresh
+                      </Button>
+                    </Space>
+
+                    {/* Action buttons */}
+                    <Space size={8}>
+                      <Button
+                        type="primary"
+                        icon={<CheckCircleOutlined />}
+                        onClick={handleCompleteStage}
+                        disabled={!currentStage || actionLoading}
+                      >
+                        Complete Stage
+                      </Button>
+                      <Button
+                        danger
+                        icon={<RollbackOutlined />}
+                        onClick={handleResetBracket}
+                        loading={actionLoading}
+                      >
+                        Reset Bracket
+                      </Button>
+                    </Space>
+                  </Space>
+
+                  {/* Stage info */}
+                  {currentStage && (
+                    <Space size={8} style={{ marginTop: 8 }}>
+                      <Text type="secondary">Type: {currentStage.type}</Text>
+                      <Text type="secondary">•</Text>
+                      <Text type="secondary">
+                        Bracket Size: {currentStage.bracketSize}
+                      </Text>
+                      <Text type="secondary">•</Text>
+                      <Text type="secondary">
+                        Ordering: {currentStage.ordering}
+                      </Text>
+                    </Space>
+                  )}
+                </div>
+
+                {/* Bracket content */}
+                <div className="viewer-bracket__content">
+                  <Card
+                    size="small"
+                    bodyStyle={{
+                      padding: 16,
+                      minHeight: 500,
+                      overflow: "auto",
+                    }}
+                  >
+                    {filteredBrackets && filteredBrackets.length > 0 ? (
+                      <ViewBracket
+                        mode={bracketMode}
+                        players={transformedPlayers}
+                        seedMethod={
+                          currentStage.ordering?.toLowerCase() || "random"
+                        }
+                        doubleFinals={bracketMode === "double"}
+                        bracketSize={currentStage.bracketSize}
+                        empty={false}
+                        isInteractive={false}
+                        onMatchClick={handleMatchClick}
+                        filterMode={filterMode}
+                        apiData={{
+                          stage: currentStage,
+                          brackets: filteredBrackets,
+                        }}
+                      />
+                    ) : (
+                      <Alert
+                        message="No Matches"
+                        description="No matches found for the selected filter."
+                        type="info"
+                        showIcon
+                      />
+                    )}
+                  </Card>
+                </div>
               </>
-            )}
-          </Radio.Group>
-
-          {/* Refresh button */}
-          <Button icon={<ReloadOutlined />} onClick={handleRefresh}>
-            Refresh
-          </Button>
-        </Space>
-
-        {/* Stage info */}
-        {currentStage && (
-          <Space size={8} style={{ marginTop: 8 }}>
-            <Text type="secondary">Type: {currentStage.type}</Text>
-            <Text type="secondary">•</Text>
-            <Text type="secondary">
-              Bracket Size: {currentStage.bracketSize}
-            </Text>
-            <Text type="secondary">•</Text>
-            <Text type="secondary">Ordering: {currentStage.ordering}</Text>
-          </Space>
-        )}
-      </div>
-
-      {/* Bracket content */}
-      <div className="viewer-bracket__content">
-        <Card
-          size="small"
-          bodyStyle={{
-            padding: 16,
-            minHeight: 500,
-            overflow: "auto",
-          }}
-        >
-          {filteredBrackets && filteredBrackets.length > 0 ? (
-            <ViewBracket
-              mode={bracketMode}
-              players={transformedPlayers}
-              seedMethod={currentStage.ordering?.toLowerCase() || "random"}
-              doubleFinals={bracketMode === "double"}
-              bracketSize={currentStage.bracketSize}
-              empty={false}
-              isInteractive={false}
-              onMatchClick={handleMatchClick}
-              filterMode={filterMode}
-              apiData={{
-                stage: currentStage,
-                brackets: filteredBrackets,
-              }}
-            />
-          ) : (
-            <Alert
-              message="No Matches"
-              description="No matches found for the selected filter."
-              type="info"
-              showIcon
-            />
-          )}
-        </Card>
-      </div>
+            ),
+          },
+        ]}
+      />
 
       {/* Match detail modal */}
       <MatchDetailModal
@@ -415,6 +544,15 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
           setSelectedMatch(null);
         }}
         onUpdate={handleMatchUpdate}
+      />
+
+      {/* Stage completion modal */}
+      <StageCompletionModal
+        visible={stageModalVisible}
+        tournamentId={effectiveTournamentId}
+        stageNo={selectedStageNo}
+        onClose={() => setStageModalVisible(false)}
+        onComplete={handleStageCompleted}
       />
     </div>
   );

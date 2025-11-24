@@ -283,6 +283,32 @@ const tournamentService = {
       throw error;
     }
   },
+
+  // Get player stats
+  getPlayerStats: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/players/stats`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching player stats:", error);
+      throw error;
+    }
+  },
+
+  // Reset bracket
+  resetBracket: async (tournamentId) => {
+    try {
+      const response = await axiosInstance.post(
+        `/Tournaments/${tournamentId}/bracket/reset`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error resetting bracket:", error);
+      throw error;
+    }
+  },
 };
 
 export default tournamentService;

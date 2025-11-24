@@ -289,8 +289,8 @@ const MatchDetailModal = ({
   const isPlayer2Winner = match.winner?.tpId === match.player2?.tpId;
 
   // Safe accessors for match properties
-  const roundNumber = (match.roundNo ?? 0) + 1;
-  const matchPosition = (match.positionInRound ?? 0) + 1;
+  const roundNumber = match.roundNo ?? 1; // API returns roundNo starting from 1
+  const matchPosition = match.positionInRound ?? 1; // API returns positionInRound starting from 1
 
   return (
     <Modal
@@ -344,58 +344,6 @@ const MatchDetailModal = ({
       <Spin spinning={loading}>
         <Space direction="vertical" size={20} style={{ width: "100%" }}>
           {/* Match Info Bar */}
-          <Card size="small" style={{ background: "#fafafa" }}>
-            <Row gutter={[24, 16]} align="middle">
-              <Col span={6}>
-                <Space direction="vertical" size={0}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Bracket Side
-                  </Text>
-                  <Tag
-                    color={
-                      (match.bracket || match.bracketSide || "Winners") ===
-                      "Winners"
-                        ? "blue"
-                        : "orange"
-                    }
-                    style={{ margin: 0 }}
-                  >
-                    {match.bracket || match.bracketSide || "Winners"}
-                  </Tag>
-                </Space>
-              </Col>
-              <Col span={6}>
-                <Space direction="vertical" size={0}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Round
-                  </Text>
-                  <Text strong style={{ fontSize: 16 }}>
-                    {roundNumber}
-                  </Text>
-                </Space>
-              </Col>
-              <Col span={6}>
-                <Space direction="vertical" size={0}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Position
-                  </Text>
-                  <Text strong style={{ fontSize: 16 }}>
-                    #{matchPosition}
-                  </Text>
-                </Space>
-              </Col>
-              <Col span={6}>
-                <Space direction="vertical" size={0}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    Match Type
-                  </Text>
-                  <Text strong style={{ fontSize: 16 }}>
-                    {match.isBye ? "BYE" : "Regular"}
-                  </Text>
-                </Space>
-              </Col>
-            </Row>
-          </Card>
 
           {/* Race To Section */}
           <Card
@@ -432,7 +380,51 @@ const MatchDetailModal = ({
               )}
             </Space>
           </Card>
+          {/* Players - Side by Side */}
+          <div style={{ position: "relative" }}>
+            <Row gutter={24}>
+              <Col span={12}>
+                {renderPlayerCard(
+                  match.player1,
+                  scoreP1,
+                  setScoreP1,
+                  isPlayer1Winner
+                )}
+              </Col>
+              <Col span={12}>
+                {renderPlayerCard(
+                  match.player2,
+                  scoreP2,
+                  setScoreP2,
+                  isPlayer2Winner
+                )}
+              </Col>
+            </Row>
 
+            {/* VS Badge */}
+            <div
+              style={{
+                position: "absolute",
+                top: "50%",
+                left: "50%",
+                transform: "translate(-50%, -50%)",
+                background: "#1890ff",
+                color: "#fff",
+                width: 48,
+                height: 48,
+                borderRadius: "50%",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 16,
+                fontWeight: "bold",
+                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
+                zIndex: 1,
+              }}
+            >
+              VS
+            </div>
+          </div>
           {/* Schedule & Table */}
           <Card
             size="small"
@@ -501,52 +493,6 @@ const MatchDetailModal = ({
               </Col>
             </Row>
           </Card>
-
-          {/* Players - Side by Side */}
-          <div style={{ position: "relative" }}>
-            <Row gutter={24}>
-              <Col span={12}>
-                {renderPlayerCard(
-                  match.player1,
-                  scoreP1,
-                  setScoreP1,
-                  isPlayer1Winner
-                )}
-              </Col>
-              <Col span={12}>
-                {renderPlayerCard(
-                  match.player2,
-                  scoreP2,
-                  setScoreP2,
-                  isPlayer2Winner
-                )}
-              </Col>
-            </Row>
-
-            {/* VS Badge */}
-            <div
-              style={{
-                position: "absolute",
-                top: "50%",
-                left: "50%",
-                transform: "translate(-50%, -50%)",
-                background: "#1890ff",
-                color: "#fff",
-                width: 48,
-                height: 48,
-                borderRadius: "50%",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                fontSize: 16,
-                fontWeight: "bold",
-                boxShadow: "0 4px 12px rgba(0, 0, 0, 0.15)",
-                zIndex: 1,
-              }}
-            >
-              VS
-            </div>
-          </div>
 
           {/* Alerts */}
           {match.isBye && (

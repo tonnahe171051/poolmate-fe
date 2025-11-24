@@ -1,0 +1,405 @@
+import React, { useState, useEffect, useCallback } from "react";
+import { useParams } from "react-router-dom";
+import { Spin, message } from "antd";
+import { PlusOutlined, MinusOutlined } from "@ant-design/icons";
+import { useAuth } from "../../contexts/AuthContext";
+import { useTournamentHub } from "../../hooks/useTournamentHub";
+import liveScoreService from "../../services/liveScoreService";
+import CountryFlag from "../../components/common/CountryFlag";
+import "./tableScoreControl.css";
+
+const TableScoreControl = ({
+  tableId: propTableId,
+  tournamentId: propTournamentId,
+  compact = false,
+  embedded = false,
+  onMatchUpdate,
+}) => {
+  const { tableId: urlTableId } = useParams();
+  const { token } = useAuth();
+  const [loading, setLoading] = useState(true);
+  const [match, setMatch] = useState(null);
+  const [tournamentId, setTournamentId] = useState(propTournamentId);
+  const [currentRack, setCurrentRack] = useState(1);
+  const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0 });
+  const [updating, setUpdating] = useState(false);
+
+  const tableId = propTableId || urlTableId;
+
+  // Handle match updates from SignalR
+  const handleMatchUpdated = useCallback(
+    (matchData) => {
+      if (match && matchData.id === match.id) {
+        setMatch((prevMatch) => ({
+          ...prevMatch,
+          player1: {
+            ...prevMatch.player1,
+            score:
+              matchData.scoreP1 !== undefined
+                ? matchData.scoreP1
+                : prevMatch.player1.score,
+          },
+          player2: {
+            ...prevMatch.player2,
+            score:
+              matchData.scoreP2 !== undefined
+                ? matchData.scoreP2
+                : prevMatch.player2.score,
+          },
+          status: matchData.status || prevMatch.status,
+          rowVersion: matchData.rowVersion || prevMatch.rowVersion,
+        }));
+
+        // Update current rack
+        const totalRacks = (matchData.scoreP1 || 0) + (matchData.scoreP2 || 0);
+        setCurrentRack(totalRacks + 1);
+
+        // Notify parent if callback provided
+        if (onMatchUpdate) {
+          onMatchUpdate(matchData);
+        }
+      }
+    },
+    [match, onMatchUpdate]
+  );
+
+  // Connect to SignalR for realtime updates
+  const { isConnected } = useTournamentHub(tournamentId, token, {
+    autoConnect: !!tournamentId,
+    onMatchUpdated: handleMatchUpdated,
+  });
+
+  // Fetch active match for this table
+  useEffect(() => {
+    const fetchMatch = async () => {
+      if (!tableId) return;
+
+      try {
+        setLoading(true);
+
+        // Extract tournamentId and tableId from URL if needed
+        // Assuming tableId format: "tournamentId-tableId" or just "tableId"
+        const parts = tableId.toString().split("-");
+        let tid, tid2;
+
+        if (parts.length === 2) {
+          tid = parseInt(parts[0]);
+          tid2 = parseInt(parts[1]);
+        } else {
+          // If only tableId, we need to get it from somewhere
+          // For now, try to fetch with just tableId
+          tid2 = parseInt(tableId);
+        }
+
+        // Try to get active match
+        let matchData = null;
+
+        // If we have both tournamentId and tableId
+        if (tid && tid2) {
+          setTournamentId(tid);
+          matchData = await liveScoreService.getActiveMatchForTable(tid, tid2);
+        }
+
+        if (matchData) {
+          setMatch({
+            id: matchData.id,
+            matchNumber: matchData.matchNumber,
+            raceTo: matchData.raceTo || 9,
+            player1: {
+              name: matchData.player1?.name || "TBD",
+              country: matchData.player1?.country || "",
+              score: matchData.scoreP1 || 0,
+              fargoRating: matchData.player1?.fargoRating,
+            },
+            player2: {
+              name: matchData.player2?.name || "TBD",
+              country: matchData.player2?.country || "",
+              score: matchData.scoreP2 || 0,
+              fargoRating: matchData.player2?.fargoRating,
+            },
+            status: matchData.status || "InProgress",
+            tableId: tid2,
+            rowVersion: matchData.rowVersion,
+          });
+
+          const totalRacks =
+            (matchData.scoreP1 || 0) + (matchData.scoreP2 || 0);
+          setCurrentRack(totalRacks + 1);
+        }
+      } catch (error) {
+        console.error("Error fetching match:", error);
+        message.error("Failed to load match data");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchMatch();
+  }, [tableId]);
+
+  // Timer effect
+  useEffect(() => {
+    if (match?.status === "InProgress") {
+      const interval = setInterval(() => {
+        setElapsedTime((prev) => {
+          let newMinutes = prev.minutes + 1;
+          let newHours = prev.hours;
+
+          if (newMinutes >= 60) {
+            newMinutes = 0;
+            newHours += 1;
+          }
+
+          return { hours: newHours, minutes: newMinutes };
+        });
+      }, 60000); // Update every minute
+
+      return () => clearInterval(interval);
+    }
+  }, [match?.status]);
+
+  const handleScoreChange = async (player, delta) => {
+    if (!match || updating) return;
+
+    const newScore =
+      player === 1
+        ? Math.max(0, match.player1.score + delta)
+        : Math.max(0, match.player2.score + delta);
+
+    // Prevent score from exceeding raceTo
+    if (newScore > match.raceTo) return;
+
+    // Prevent decrementing below 0
+    if (newScore < 0) return;
+
+    // Update local state optimistically
+    const updatedMatch = {
+      ...match,
+      [player === 1 ? "player1" : "player2"]: {
+        ...match[player === 1 ? "player1" : "player2"],
+        score: newScore,
+      },
+    };
+
+    setMatch(updatedMatch);
+
+    // Update current rack
+    const totalRacks = updatedMatch.player1.score + updatedMatch.player2.score;
+    setCurrentRack(totalRacks + 1);
+
+    // Call API to update match score with rowVersion
+    try {
+      setUpdating(true);
+      const response = await liveScoreService.updateLiveScore(match.id, {
+        scoreP1: updatedMatch.player1.score,
+        scoreP2: updatedMatch.player2.score,
+        rowVersion: match.rowVersion,
+      });
+
+      // Update with response data including new rowVersion
+      if (response.match) {
+        setMatch({
+          ...updatedMatch,
+          rowVersion: response.match.rowVersion,
+        });
+      }
+
+      if (!compact) {
+        message.success("Score updated");
+      }
+    } catch (error) {
+      console.error("Error updating score:", error);
+
+      // Handle conflict (409)
+      if (error.response?.status === 409) {
+        message.error("Match data has changed. Refreshing...");
+        // Reload match data
+        const parts = tableId.toString().split("-");
+        if (parts.length === 2) {
+          const tid = parseInt(parts[0]);
+          const tid2 = parseInt(parts[1]);
+          const freshMatch = await liveScoreService.getActiveMatchForTable(
+            tid,
+            tid2
+          );
+          if (freshMatch) {
+            setMatch({
+              ...match,
+              player1: { ...match.player1, score: freshMatch.scoreP1 || 0 },
+              player2: { ...match.player2, score: freshMatch.scoreP2 || 0 },
+              rowVersion: freshMatch.rowVersion,
+            });
+            const totalRacks =
+              (freshMatch.scoreP1 || 0) + (freshMatch.scoreP2 || 0);
+            setCurrentRack(totalRacks + 1);
+          }
+        }
+      } else {
+        message.error("Failed to update score");
+
+        // Revert on error
+        setMatch(match);
+        const prevTotalRacks = match.player1.score + match.player2.score;
+        setCurrentRack(prevTotalRacks + 1);
+      }
+    } finally {
+      setUpdating(false);
+    }
+  };
+  const handleRefCall = () => {
+    message.info("Referee called!");
+    // TODO: Implement referee notification system
+  };
+
+  if (loading) {
+    return (
+      <div className="table-control-loading">
+        <Spin size="large" tip="Loading table..." />
+      </div>
+    );
+  }
+
+  if (!match) {
+    return (
+      <div className="table-control-empty">
+        <p>No active match on this table</p>
+      </div>
+    );
+  }
+
+  const formatTime = (hours, minutes) => {
+    const sign = hours < 0 || minutes < 0 ? "-" : "";
+    const absHours = Math.abs(hours);
+    const absMinutes = Math.abs(minutes);
+    return `${sign}${absHours} hrs ${absMinutes} mins`;
+  };
+
+  return (
+    <div
+      className={`table-control ${compact ? "table-control--compact" : ""} ${
+        embedded ? "table-control--embedded" : ""
+      }`}
+    >
+      {!compact && (
+        <div className="table-control__header">
+          <h1 className="table-control__title">
+            Table {match.tableId} - Match {match.matchNumber}
+          </h1>
+          <div className="table-control__race">
+            <span>
+              Race to {match.raceTo}/{match.raceTo}
+            </span>
+            {isConnected && (
+              <span
+                className="connection-status connected"
+                title="Live updates active"
+              >
+                ●
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      <div className="table-control__content">
+        {/* Player 1 Card */}
+        <div className="player-card player-card--left">
+          <div className="player-card__header">
+            <CountryFlag
+              countryCode={match.player1.country}
+              size="large"
+              showTooltip={false}
+              style={{
+                width: "60px",
+                height: "60px",
+                borderRadius: "50%",
+              }}
+            />
+            <div className="player-card__info">
+              <h2 className="player-card__name">{match.player1.name}</h2>
+            </div>
+          </div>
+          <div className="player-card__score">{match.player1.score}</div>
+          <div className="player-card__controls">
+            <button
+              className="score-btn score-btn--add"
+              onClick={() => handleScoreChange(1, 1)}
+              disabled={updating || match.player1.score >= match.raceTo}
+            >
+              <PlusOutlined />
+            </button>
+            <button
+              className="score-btn score-btn--subtract"
+              onClick={() => handleScoreChange(1, -1)}
+              disabled={updating || match.player1.score <= 0}
+            >
+              <MinusOutlined />
+            </button>
+          </div>
+        </div>
+
+        {/* Center Info */}
+        <div className="table-control__center">
+          <div className="rack-display">
+            <span className="rack-label">Rack {currentRack}</span>
+          </div>
+        </div>
+
+        {/* Player 2 Card */}
+        <div className="player-card player-card--right player-card--winner">
+          <div className="player-card__header">
+            <CountryFlag
+              countryCode={match.player2.country}
+              size="large"
+              showTooltip={false}
+              style={{
+                width: "60px",
+                height: "60px",
+                borderRadius: "50%",
+              }}
+            />
+            <div className="player-card__info">
+              <h2 className="player-card__name">{match.player2.name}</h2>
+            </div>
+          </div>
+          <div className="player-card__score">{match.player2.score}</div>
+          <div className="player-card__controls">
+            <button
+              className="score-btn score-btn--add"
+              onClick={() => handleScoreChange(2, 1)}
+              disabled={updating || match.player2.score >= match.raceTo}
+            >
+              <PlusOutlined />
+            </button>
+            <button
+              className="score-btn score-btn--subtract"
+              onClick={() => handleScoreChange(2, -1)}
+              disabled={updating || match.player2.score <= 0}
+            >
+              <MinusOutlined />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Footer */}
+      {!compact && (
+        <div className="table-control__footer">
+          <button className="ref-button" onClick={handleRefCall}>
+            REF
+          </button>
+          <div className="match-time">
+            Match Time : {formatTime(elapsedTime.hours, elapsedTime.minutes)}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+TableScoreControl.defaultProps = {
+  compact: false,
+  embedded: false,
+};
+
+export default TableScoreControl;
