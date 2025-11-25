@@ -264,6 +264,43 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     queryClient.invalidateQueries(["tournament", tournamentId]);
   };
 
+  // Clear existing bracket
+  const clearBracketMutation = useMutation({
+    mutationFn: async (tournamentId) => {
+      return await tournamentService.resetBracket(tournamentId);
+    },
+    onSuccess: () => {
+      message.success("Bracket cleared successfully!");
+      setPreviewMode(null);
+      setBracketGenerationMode(null);
+      setManualAssignments([]);
+      setManualClearMode(false);
+      queryClient.invalidateQueries(["bracket", tournamentId]);
+      queryClient.invalidateQueries(["tournament", tournamentId]);
+      queryClient.invalidateQueries(["bracketPreview", tournamentId]);
+    },
+    onError: (error) => {
+      console.error("Clear bracket error:", error);
+      const errorMessage =
+        error.response?.data?.message || "Failed to clear bracket";
+      message.error(errorMessage);
+    },
+  });
+
+  const handleClearExistingBracket = async () => {
+    if (!tournamentId) {
+      message.error("Tournament ID is required");
+      return false;
+    }
+
+    try {
+      await clearBracketMutation.mutateAsync(tournamentId);
+      return true;
+    } catch (error) {
+      return false;
+    }
+  };
+
   // Check if bracket already exists
   // UPDATED: Check for null instead of just checking existence
   const hasBracket = useMemo(() => {
@@ -386,6 +423,7 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     isLoadingExistingBracket,
     previewError,
     isCreating: createBracketMutation.isPending,
+    isClearing: clearBracketMutation.isPending,
     previewMode,
     bracketGenerationMode,
     manualAssignments,
@@ -395,6 +433,7 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     handleRemoveAssignment,
     handleCreateBracket,
     handleRefresh,
+    handleClearExistingBracket,
     tournamentPlayers,
   };
 };

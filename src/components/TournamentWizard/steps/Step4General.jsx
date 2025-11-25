@@ -9,8 +9,13 @@ import {
   Spin,
   Typography,
   Tag,
+  Modal,
 } from "antd";
-import { ReloadOutlined, CheckCircleOutlined } from "@ant-design/icons";
+import {
+  ReloadOutlined,
+  CheckCircleOutlined,
+  DeleteOutlined,
+} from "@ant-design/icons";
 import { useStep4Preview } from "../../../hooks/useStep4Preview";
 import { BracketPreviewSection } from "../sections/BracketPreviewSection";
 import StepForm from "../StepForm";
@@ -32,6 +37,7 @@ const Step4General = (props) => {
     isLoadingExistingBracket,
     previewError,
     isCreating,
+    isClearing,
     previewMode,
     bracketGenerationMode,
     manualAssignments,
@@ -41,6 +47,7 @@ const Step4General = (props) => {
     handleRemoveAssignment,
     handleCreateBracket,
     handleRefresh,
+    handleClearExistingBracket,
     tournamentPlayers,
   } = useStep4Preview(tournamentId, tournamentData);
 
@@ -75,6 +82,20 @@ const Step4General = (props) => {
     }
   };
 
+  const handleClearBracket = () => {
+    Modal.confirm({
+      title: "Clear Bracket",
+      content:
+        "Are you sure you want to clear this bracket? This action cannot be undone.",
+      okText: "Yes, Clear Bracket",
+      okType: "danger",
+      cancelText: "Cancel",
+      onOk: async () => {
+        await handleClearExistingBracket();
+      },
+    });
+  };
+
   // Loading state
   if (isLoadingTournament || isLoadingExistingBracket) {
     return (
@@ -102,6 +123,38 @@ const Step4General = (props) => {
         {...props}
         onNext={handleNextWithBracketCreation}
         onClear={handleClearWrapper}
+        customActions={
+          <div className="step-form__actions">
+            <div className="step-form__actions-left">
+              <Button onClick={onBack} size="large">
+                Back
+              </Button>
+            </div>
+
+            <div className="step-form__actions-right">
+              <Button
+                danger
+                icon={<DeleteOutlined />}
+                onClick={handleClearBracket}
+                size="large"
+                loading={isClearing}
+                disabled={isClearing}
+                style={{ marginRight: 16 }}
+              >
+                Clear Bracket
+              </Button>
+
+              <Button
+                type="primary"
+                onClick={handleNextWithBracketCreation}
+                size="large"
+                className="step-form__next-btn"
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        }
       >
         <Card size="small" style={{ marginBottom: 16 }}>
           <Space direction="vertical" size={8} style={{ width: "100%" }}>

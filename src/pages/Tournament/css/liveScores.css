@@ -154,19 +154,19 @@
 
 .live-scores-wrapper .player-name {
   font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.3px;
   font-size: 16px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #333;
+  color: #1a1a1a !important;
   min-width: 0;
 }
 
 .live-scores-wrapper .player-name--muted {
-  color: #999;
-  font-weight: 600;
+  color: #555 !important;
+  font-weight: 700;
 }
 
 /* Score Display */

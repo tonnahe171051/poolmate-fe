@@ -36,6 +36,18 @@ export const createTournamentFields = ({
   },
 
   {
+    name: "description",
+    label: "Description",
+    type: "textarea",
+    placeholder: "Enter tournament description (optional)",
+    required: false,
+    span: 24,
+    rows: 4,
+    maxLength: 500,
+    showCount: true,
+  },
+
+  {
     name: "startDate",
     label: "Start Date & Time",
     type: "datetime",
