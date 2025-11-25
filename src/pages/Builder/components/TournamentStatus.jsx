@@ -8,16 +8,34 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
   const [isStarting, setIsStarting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
-  // Calculate progress
+  // Calculate progress - Per Stage (Cách 1)
   const calculateProgress = () => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0 };
+    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '' };
     
     // Use matches object from status-summary API
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
     const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
     
-    return { percentage, completed: completedMatches, total: totalMatches };
+    // Calculate stage info
+    const currentStage = tournament?.currentStageNo || 1;
+    const totalStages = tournament?.totalStages || tournament?.stages?.length || 
+                        (tournament?.bracketType === 1 ? 2 : 1);
+    
+    const stageInfo = `Stage ${currentStage}/${totalStages}`;
+    const stageProgress = `${completedMatches}/${totalMatches} matches`;
+    
+    if (tournament?.totalStages > 1) {
+      console.log('📊 Multi-Stage Progress:', { stageInfo, stageProgress, percentage });
+    }
+    
+    return { 
+      percentage, 
+      completed: completedMatches, 
+      total: totalMatches,
+      stageInfo,
+      stageProgress
+    };
   };
 
   const handleStartTournament = () => {
@@ -266,7 +284,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
           <>
             <div className="progress-section-new">
               <div className="progress-header-new">
-                <span className="progress-label-new">Tournament Progress</span>
+                <span className="progress-label-new">Tournament Progress - {progress.stageInfo}</span>
               </div>
               
               <div className="progress-bar-new">
@@ -279,7 +297,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
               </div>
               
               <div className="progress-info-row">
-                <span className="progress-matches">{progress.completed} of {progress.total} matches</span>
+                <span className="progress-matches">{progress.stageProgress}</span>
                 <span className="progress-badge-status">In Progress</span>
               </div>
             </div>

@@ -65,7 +65,7 @@ const BuilderDashboard = () => {
   };
 
   const calculateProgress = () => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0 };
+    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '' };
     
     // Use matches object from status-summary API if available
     const totalMatches = tournament.matches?.total || tournament.totalMatches || 0;
@@ -73,7 +73,15 @@ const BuilderDashboard = () => {
     const percentage = tournament.completionPercent || 
       (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
     
-    return { percentage, completed: completedMatches, total: totalMatches };
+    // Calculate stage info
+    const currentStage = tournament?.currentStageNo || 1;
+    const totalStages = tournament?.totalStages || tournament?.stages?.length || 
+                        (tournament?.bracketType === 1 ? 2 : 1);
+    
+    const stageInfo = `Stage ${currentStage}/${totalStages}`;
+    const stageProgress = `${completedMatches} of ${totalMatches} matches`;
+    
+    return { percentage, completed: completedMatches, total: totalMatches, stageInfo, stageProgress };
   };
 
   const getTodoList = () => {
@@ -258,7 +266,7 @@ const BuilderDashboard = () => {
                 <div className="progress-header">
                   <div className="progress-text">
                     <span className="progress-percentage-large">{progress.percentage}%</span>
-                    <span className="progress-subtitle">complete ({progress.completed} of {progress.total} matches)</span>
+                    <span className="progress-subtitle">{progress.stageInfo} - {progress.stageProgress}</span>
                   </div>
                   {tournament.isStarted ? (
                     <div className="progress-status">
