@@ -412,14 +412,22 @@ export const BracketPreviewSection = ({
                   <Tag color="blue">Players: {transformedPlayers.length}</Tag>
                 </Space>
               }
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                height: bracketHeight,
+              }}
               bodyStyle={{
-                padding: 16,
-                minHeight: bracketHeight,
+                padding: 20,
                 overflow: "auto",
+                background: "#FAFBFC",
+                flex: 1,
+                display: "flex",
+                flexDirection: "column",
               }}
             >
               {calculatedBracketSize >= 2 ? (
-                <>
+                <div style={{ flex: 1, minHeight: 0 }}>
                   <ViewBracket
                     key={`bracket-${manualAssignments.length}-${transformedPlayers.length}`}
                     mode={effectiveBracketMode}
@@ -433,7 +441,7 @@ export const BracketPreviewSection = ({
                     isInteractive={true}
                     onAssignPlayer={onAssignPlayer}
                   />
-                </>
+                </div>
               ) : (
                 <Alert
                   message="Invalid Bracket Size"

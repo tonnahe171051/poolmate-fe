@@ -112,6 +112,21 @@ const MatchDetailModal = ({
         return;
       }
 
+      // Additional validation: prevent ambiguous/tie results when both players reach raceTo
+      if (
+        raceTo &&
+        scoreP1 !== null &&
+        scoreP2 !== null &&
+        scoreP1 >= raceTo &&
+        scoreP2 >= raceTo &&
+        scoreP1 === scoreP2
+      ) {
+        message.error(
+          "Both players cannot reach the race-to value with the same score. Adjust scores so one player has a higher score."
+        );
+        return;
+      }
+
       // Determine winner if scores are provided
       let determinedWinner = winnerTpId;
       if (!determinedWinner && raceTo && scoreP1 !== null && scoreP2 !== null) {

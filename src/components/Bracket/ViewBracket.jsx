@@ -629,7 +629,7 @@ const ViewBracket = ({
 
   // Custom Match Component for interactive mode with Drop functionality
   const InteractiveMatch = (props) => {
-    const { match, ...restProps } = props;
+    const { match } = props;
 
     // MOVED: Enhance match participants FIRST (before any conditional logic)
     const enhancedMatch = useMemo(() => {
@@ -749,13 +749,22 @@ const ViewBracket = ({
       }
     };
 
-    // If not interactive, render normal match with click handler
+    // If not interactive, render with Digital Pool style
     if (!isInteractive) {
+      const participant1 = enhancedMatch?.participants?.[0];
+      const participant2 = enhancedMatch?.participants?.[1];
+
       return (
         <div
           style={{
             position: "relative",
             cursor: onMatchClick ? "pointer" : "default",
+            width: "100%",
+            height: "auto",
+            minHeight: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
           }}
           onClick={handleMatchClick}
           role="button"
@@ -766,19 +775,171 @@ const ViewBracket = ({
             }
           }}
         >
-          <Match {...restProps} match={enhancedMatch} />
+          {/* Match Number - Outside left */}
+          <div
+            style={{
+              fontSize: "14px",
+              fontWeight: "700",
+              color: "#E5B300",
+              minWidth: "24px",
+              textAlign: "center",
+            }}
+          >
+            {enhancedMatch.id
+              ? enhancedMatch.id.split("-m")[1]
+                ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+                : ""
+              : ""}
+          </div>
+
+          <div
+            style={{
+              background: "#fff",
+              border: "2px solid #E5B300",
+              borderRadius: "6px",
+              padding: "6px 10px",
+              minHeight: "85px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+              flex: 1,
+              position: "relative",
+              overflow: "visible",
+            }}
+          >
+            {/* Player 1 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+                borderBottom: "1px solid #e0e0e0",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: participant1?.isWinner ? "#E5B300" : "#f5f5f5",
+                    color: participant1?.isWinner ? "#fff" : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  1
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: participant1?.isWinner ? "700" : "500",
+                    color: participant1?.isWinner ? "#1a1a1a" : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {participant1?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: participant1?.isWinner ? "#E5B300" : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {participant1?.resultText || "-"}
+              </span>
+            </div>
+
+            {/* Player 2 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: participant2?.isWinner ? "#E5B300" : "#f5f5f5",
+                    color: participant2?.isWinner ? "#fff" : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  2
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: participant2?.isWinner ? "700" : "500",
+                    color: participant2?.isWinner ? "#1a1a1a" : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {participant2?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: participant2?.isWinner ? "#E5B300" : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {participant2?.resultText || "-"}
+              </span>
+            </div>
+          </div>
         </div>
       );
     }
 
-    // If not droppable (losers bracket or later rounds), render normal match with click handler
+    // If not droppable (losers bracket or later rounds), render with Digital Pool style
     if (!isDroppable) {
+      const participant1 = enhancedMatch?.participants?.[0];
+      const participant2 = enhancedMatch?.participants?.[1];
+
       return (
         <div
           style={{
             position: "relative",
             opacity: 0.6,
             cursor: onMatchClick ? "pointer" : "default",
+            width: "100%",
+            height: "auto",
+            minHeight: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
           }}
           onClick={handleMatchClick}
           role="button"
@@ -789,7 +950,150 @@ const ViewBracket = ({
             }
           }}
         >
-          <Match {...restProps} match={enhancedMatch} />
+          {/* Match Number - Outside left */}
+          <div
+            style={{
+              fontSize: "14px",
+              fontWeight: "700",
+              color: "#E5B300",
+              minWidth: "24px",
+              textAlign: "center",
+            }}
+          >
+            {enhancedMatch.id
+              ? enhancedMatch.id.split("-m")[1]
+                ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+                : ""
+              : ""}
+          </div>
+
+          <div
+            style={{
+              background: "#fff",
+              border: "2px solid #E5B300",
+              borderRadius: "6px",
+              padding: "6px 10px",
+              minHeight: "85px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+              flex: 1,
+              position: "relative",
+              overflow: "visible",
+            }}
+          >
+            {/* Player 1 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+                borderBottom: "1px solid #e0e0e0",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: participant1?.isWinner ? "#E5B300" : "#f5f5f5",
+                    color: participant1?.isWinner ? "#fff" : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  1
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: participant1?.isWinner ? "700" : "500",
+                    color: participant1?.isWinner ? "#1a1a1a" : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {participant1?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: participant1?.isWinner ? "#E5B300" : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {participant1?.resultText || "-"}
+              </span>
+            </div>
+
+            {/* Player 2 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: participant2?.isWinner ? "#E5B300" : "#f5f5f5",
+                    color: participant2?.isWinner ? "#fff" : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  2
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: participant2?.isWinner ? "700" : "500",
+                    color: participant2?.isWinner ? "#1a1a1a" : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {participant2?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: participant2?.isWinner ? "#E5B300" : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {participant2?.resultText || "-"}
+              </span>
+            </div>
+          </div>
         </div>
       );
     }
@@ -879,8 +1183,187 @@ const ViewBracket = ({
           title="Drop zone active"
         />
 
-        {/* Actual match component with enhanced data */}
-        <Match {...restProps} match={enhancedMatch} />
+        {/* Actual match component with Digital Pool styling */}
+        <div
+          style={{
+            position: "relative",
+            width: "100%",
+            height: "auto",
+            minHeight: "100%",
+            display: "flex",
+            alignItems: "center",
+            gap: "8px",
+          }}
+        >
+          {/* Match Number - Outside left */}
+          <div
+            style={{
+              fontSize: "14px",
+              fontWeight: "700",
+              color: "#E5B300",
+              minWidth: "24px",
+              textAlign: "center",
+            }}
+          >
+            {enhancedMatch.id
+              ? enhancedMatch.id.split("-m")[1]
+                ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+                : ""
+              : ""}
+          </div>
+
+          <div
+            style={{
+              background: "#fff",
+              border: "2px solid #E5B300",
+              borderRadius: "6px",
+              padding: "6px 10px",
+              minHeight: "85px",
+              display: "flex",
+              flexDirection: "column",
+              justifyContent: "space-between",
+              boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+              flex: 1,
+              position: "relative",
+              overflow: "visible",
+            }}
+          >
+            {/* Player 1 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+                borderBottom: "1px solid #e0e0e0",
+                position: "relative",
+                zIndex: 5,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: enhancedMatch.participants?.[0]?.isWinner
+                      ? "#E5B300"
+                      : "#f5f5f5",
+                    color: enhancedMatch.participants?.[0]?.isWinner
+                      ? "#fff"
+                      : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  1
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: enhancedMatch.participants?.[0]?.isWinner
+                      ? "700"
+                      : "500",
+                    color: enhancedMatch.participants?.[0]?.isWinner
+                      ? "#1a1a1a"
+                      : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {enhancedMatch.participants?.[0]?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: enhancedMatch.participants?.[0]?.isWinner
+                    ? "#E5B300"
+                    : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {enhancedMatch.participants?.[0]?.resultText || "-"}
+              </span>
+            </div>
+
+            {/* Player 2 Row */}
+            <div
+              style={{
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                padding: "2px 0",
+                position: "relative",
+                zIndex: 5,
+              }}
+            >
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: "8px",
+                  flex: 1,
+                }}
+              >
+                <span
+                  style={{
+                    background: enhancedMatch.participants?.[1]?.isWinner
+                      ? "#E5B300"
+                      : "#f5f5f5",
+                    color: enhancedMatch.participants?.[1]?.isWinner
+                      ? "#fff"
+                      : "#666",
+                    padding: "1px 6px",
+                    borderRadius: "3px",
+                    fontSize: "11px",
+                    fontWeight: "600",
+                    minWidth: "24px",
+                    textAlign: "center",
+                  }}
+                >
+                  2
+                </span>
+                <span
+                  style={{
+                    fontSize: "13px",
+                    fontWeight: enhancedMatch.participants?.[1]?.isWinner
+                      ? "700"
+                      : "500",
+                    color: enhancedMatch.participants?.[1]?.isWinner
+                      ? "#1a1a1a"
+                      : "#333",
+                    flex: 1,
+                  }}
+                >
+                  {enhancedMatch.participants?.[1]?.name || "TBD"}
+                </span>
+              </div>
+              <span
+                style={{
+                  fontSize: "15px",
+                  fontWeight: "700",
+                  color: enhancedMatch.participants?.[1]?.isWinner
+                    ? "#E5B300"
+                    : "#666",
+                  minWidth: "20px",
+                  textAlign: "right",
+                }}
+              >
+                {enhancedMatch.participants?.[1]?.resultText || "-"}
+              </span>
+            </div>
+          </div>
+        </div>
       </div>
     );
   };
