@@ -418,7 +418,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
                               <Option key={idx} value={idx}>
                                 <Space>
                                   <TrophyOutlined />
-                                  Stage {stage.stageNo + 1}
+                                  Stage{stage.stageNo}
                                 </Space>
                               </Option>
                             ))}
