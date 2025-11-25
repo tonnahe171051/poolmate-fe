@@ -136,7 +136,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     fetchBracket();
   }, [effectiveTournamentId]);
 
-  // Transform API data to ViewBracket format
+  // Transform API data to ViewBracket format (hooks must be called before any early return)
   const transformedPlayers = useMemo(() => {
     if (!bracketData?.stages?.[selectedStage]) return [];
 
@@ -314,6 +314,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     });
   };
 
+  // Conditional rendering based on loading/error/no data states
   if (loading) {
     return (
       <div className="viewer-bracket viewer-bracket--loading">
