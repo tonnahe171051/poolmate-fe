@@ -12,7 +12,6 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
   message,
   Radio,
   Select,
@@ -106,7 +105,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   );
 
   // Connect to SignalR hub
-  const { isConnected, isConnecting, connectionState } = useTournamentHub(
+  const { isConnected, isConnecting } = useTournamentHub(
     effectiveTournamentId,
     token,
     {
@@ -491,42 +490,36 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
                 </div>
 
                 {/* Bracket content */}
-                <div className="viewer-bracket__content">
-                  <Card
-                    size="small"
-                    bodyStyle={{
-                      padding: 16,
-                      minHeight: 500,
-                      overflow: "auto",
-                    }}
-                  >
-                    {filteredBrackets && filteredBrackets.length > 0 ? (
-                      <ViewBracket
-                        mode={bracketMode}
-                        players={transformedPlayers}
-                        seedMethod={
-                          currentStage.ordering?.toLowerCase() || "random"
-                        }
-                        doubleFinals={bracketMode === "double"}
-                        bracketSize={currentStage.bracketSize}
-                        empty={false}
-                        isInteractive={false}
-                        onMatchClick={handleMatchClick}
-                        filterMode={filterMode}
-                        apiData={{
-                          stage: currentStage,
-                          brackets: filteredBrackets,
-                        }}
-                      />
-                    ) : (
-                      <Alert
-                        message="No Matches"
-                        description="No matches found for the selected filter."
-                        type="info"
-                        showIcon
-                      />
-                    )}
-                  </Card>
+                <div
+                  className="viewer-bracket__content"
+                  data-filter-mode={filterMode}
+                >
+                  {filteredBrackets && filteredBrackets.length > 0 ? (
+                    <ViewBracket
+                      mode={bracketMode}
+                      players={transformedPlayers}
+                      seedMethod={
+                        currentStage.ordering?.toLowerCase() || "random"
+                      }
+                      doubleFinals={bracketMode === "double"}
+                      bracketSize={currentStage.bracketSize}
+                      empty={false}
+                      isInteractive={false}
+                      onMatchClick={handleMatchClick}
+                      filterMode={filterMode}
+                      apiData={{
+                        stage: currentStage,
+                        brackets: filteredBrackets,
+                      }}
+                    />
+                  ) : (
+                    <Alert
+                      message="No Matches"
+                      description="No matches found for the selected filter."
+                      type="info"
+                      showIcon
+                    />
+                  )}
                 </div>
               </>
             ),

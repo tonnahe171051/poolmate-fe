@@ -4,6 +4,29 @@
   height: 100%;
 }
 
+/* Make Ant Design Tabs fill full height */
+.viewer-bracket > .ant-tabs {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  height: 100%;
+}
+
+.viewer-bracket > .ant-tabs > .ant-tabs-content-holder {
+  flex: 1;
+  overflow: hidden;
+}
+
+.viewer-bracket > .ant-tabs > .ant-tabs-content-holder > .ant-tabs-content {
+  height: 100%;
+}
+
+.viewer-bracket > .ant-tabs > .ant-tabs-content-holder > .ant-tabs-content > .ant-tabs-tabpane {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
 .viewer-bracket__header {
   display: flex;
   align-items: center;
@@ -13,6 +36,7 @@
   background: #F9FAFB;
   gap: 16px;
   flex-wrap: wrap;
+  flex-shrink: 0; /* Prevent header from shrinking */
 }
 
 .bracket-tabs {
@@ -85,6 +109,13 @@
   padding: 20px;
   overflow: auto;
   background: #FAFBFC;
+  display: flex;
+  flex-direction: column;
+}
+
+.viewer-bracket__content > div {
+  flex: 1;
+  min-height: 0;
 }
 
 .placeholder {
