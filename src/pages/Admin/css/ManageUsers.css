@@ -11,7 +11,7 @@
   margin-bottom: 24px;
 }
 
-.manage-users-header h4 {
+.manage-users-header h2 {
   margin: 0;
 }
 
@@ -26,6 +26,20 @@
 
 .table-card .ant-table-wrapper {
   overflow-x: auto;
+}
+
+/* Statistics Cards */
+.manage-users .ant-statistic {
+  text-align: center;
+}
+
+.manage-users .ant-statistic-title {
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.65);
+}
+
+.manage-users .ant-statistic-content {
+  font-size: 22px;
 }
 
 /* User Detail Modal */
@@ -45,9 +59,24 @@
   flex: 1;
 }
 
+/* Activity Log Cards */
+.manage-users .activity-stat-card {
+  text-align: center;
+}
+
+.manage-users .activity-stat-card .ant-statistic-content {
+  font-size: 24px;
+  font-weight: bold;
+}
+
 /* Table custom styles */
 .ant-table-tbody > tr > td {
   vertical-align: middle;
+}
+
+/* Filter tags */
+.manage-users .ant-tag {
+  margin-bottom: 4px;
 }
 
 /* Responsive */
@@ -62,13 +91,24 @@
     align-items: flex-start;
   }
 
-  .manage-users-header button {
+  .manage-users-header .ant-space {
     width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .manage-users-header button {
+    flex: 1;
+    min-width: 100px;
   }
 
   .user-detail-header {
     flex-direction: column;
     align-items: center;
     text-align: center;
+  }
+
+  /* Statistics cards on mobile */
+  .manage-users .ant-col {
+    margin-bottom: 8px;
   }
 }

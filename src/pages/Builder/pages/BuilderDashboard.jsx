@@ -304,7 +304,10 @@ const BuilderDashboard = () => {
                 <div className="detail-row">
                   <span className="detail-label">Status</span>
                   <span className="detail-value">
-                    {tournament.status === 0 ? "Upcoming" : tournament.status === 1 ? "In Progress" : "Completed"}
+                    {tournament.isStarted 
+                      ? (tournament.standings?.champion ? "Completed" : "In Progress")
+                      : "Upcoming"
+                    }
                   </span>
                 </div>
 

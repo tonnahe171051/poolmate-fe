@@ -50,9 +50,44 @@
 
 /* Player sections - keep reasonable width */
 .builder-matches-page__container .bracket.match-player.player-left {
-  flex: 0 0 750px !important;
+  flex: 0 0 450px !important;
 }
 
 .builder-matches-page__container .bracket.match-player.player-right {
-  flex: 0 0 750px !important;
+  flex: 0 0 450px !important;
+}
+
+/* Player name truncation - prevent overflow */
+.builder-matches-page__container .bracket.match-player .player-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 350px !important;
+}
+
+/* Table number column - fixed width */
+.builder-matches-page__container .bracket.match-table {
+  flex: 0 0 50px !important;
+  min-width: 50px;
+}
+
+/* Match content - ensure proper flex layout */
+.builder-matches-page__container .bracket.match-content {
+  flex: 1;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+}
+
+/* Match score - ensure center alignment */
+.builder-matches-page__container .bracket.match-score {
+  flex: 1 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+/* Match time - fixed width */
+.builder-matches-page__container .bracket.match-time {
+  flex: 0 0 120px !important;
 }

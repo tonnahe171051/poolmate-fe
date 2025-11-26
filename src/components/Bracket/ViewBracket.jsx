@@ -846,7 +846,11 @@ const ViewBracket = ({
                     fontWeight: participant1?.isWinner ? "700" : "500",
                     color: participant1?.isWinner ? "#1a1a1a" : "#333",
                     flex: 1,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
+                  title={participant1?.name || "TBD"}
                 >
                   {participant1?.name || "TBD"}
                 </span>
@@ -901,7 +905,11 @@ const ViewBracket = ({
                     fontWeight: participant2?.isWinner ? "700" : "500",
                     color: participant2?.isWinner ? "#1a1a1a" : "#333",
                     flex: 1,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
+                  title={participant2?.name || "TBD"}
                 >
                   {participant2?.name || "TBD"}
                 </span>
@@ -1021,7 +1029,11 @@ const ViewBracket = ({
                     fontWeight: participant1?.isWinner ? "700" : "500",
                     color: participant1?.isWinner ? "#1a1a1a" : "#333",
                     flex: 1,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
+                  title={participant1?.name || "TBD"}
                 >
                   {participant1?.name || "TBD"}
                 </span>
@@ -1076,7 +1088,11 @@ const ViewBracket = ({
                     fontWeight: participant2?.isWinner ? "700" : "500",
                     color: participant2?.isWinner ? "#1a1a1a" : "#333",
                     flex: 1,
+                    overflow: "hidden",
+                    textOverflow: "ellipsis",
+                    whiteSpace: "nowrap",
                   }}
+                  title={participant2?.name || "TBD"}
                 >
                   {participant2?.name || "TBD"}
                 </span>

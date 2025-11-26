@@ -1,4 +1,4 @@
-  import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import {
   Card,
   Table,
@@ -15,10 +15,10 @@ import {
   Col,
   Dropdown,
   message,
+  Statistic,
 } from 'antd';
 import {
   SearchOutlined,
-  PlusOutlined,
   LockOutlined,
   UnlockOutlined,
   EyeOutlined,
@@ -32,6 +32,8 @@ import {
   DownloadOutlined,
   HistoryOutlined,
   TeamOutlined,
+  SafetyCertificateOutlined,
+  FilterOutlined,
 } from '@ant-design/icons';
 import AdminLayout from '../components/AdminLayout';
 import CountryFlag from '../../../components/common/CountryFlag';
@@ -51,17 +53,24 @@ const ManageUsers = () => {
   const [isActivityLogVisible, setIsActivityLogVisible] = useState(false);
   const [activityLog, setActivityLog] = useState(null);
   const [statistics, setStatistics] = useState(null);
-  const [searchText, setSearchText] = useState('');
+  
+  // Filter states - theo đúng API documentation
+  const [searchTerm, setSearchTerm] = useState('');
   const [selectedStatus, setSelectedStatus] = useState('all');
   const [selectedCountry, setSelectedCountry] = useState('all');
+  const [selectedRole, setSelectedRole] = useState('all');
+  const [emailConfirmed, setEmailConfirmed] = useState('all');
+  // const [twoFactorEnabled, setTwoFactorEnabled] = useState('all'); // Removed 2FA filter
   const [selectedRows, setSelectedRows] = useState([]);
+  const [sortBy] = useState('createdAt');
+  const [isDescending] = useState(true);
   
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [totalRecords, setTotalRecords] = useState(0);
 
-  // Fetch users từ backend
+  // Fetch users từ backend - sử dụng API mới
   const fetchUsers = useCallback(async () => {
     try {
       setLoading(true);
@@ -69,11 +78,13 @@ const ManageUsers = () => {
       const params = {
         pageIndex: currentPage,
         pageSize: pageSize,
+        sortBy: sortBy,
+        isDescending: isDescending,
       };
 
-      // Add search term
-      if (searchText) {
-        params.searchTerm = searchText;
+      // Add search term (theo đúng tên param trong tài liệu)
+      if (searchTerm) {
+        params.searchTerm = searchTerm;
       }
 
       // Add status filter
@@ -83,25 +94,108 @@ const ManageUsers = () => {
         params.isLockedOut = true;
       }
 
-      const data = await adminService.getAllUsers(params);
+      // Add country filter
+      if (selectedCountry !== 'all') {
+        params.country = selectedCountry;
+      }
+
+      // Add role filter
+      if (selectedRole !== 'all') {
+        params.role = selectedRole;
+      }
+
+      // Add email confirmed filter
+      if (emailConfirmed !== 'all') {
+        params.emailConfirmed = emailConfirmed === 'true';
+      }
+
+      // 2FA filter removed
+
+      const data = await adminService.getUsers(params);
+      
+      console.log('[ManageUsers] API Response:', data);
+      console.log('[ManageUsers] Response type:', typeof data);
+      console.log('[ManageUsers] Is Array?:', Array.isArray(data));
+      console.log('[ManageUsers] Response keys:', data && typeof data === 'object' ? Object.keys(data) : 'N/A');
+      
+      // Handle both response formats:
+      // Format 1: { items: [...], pageIndex, pageSize, totalRecords, totalPages }
+      // Format 2: { pageIndex, pageSize, totalRecords, totalPages, items: [...] }
+      // Format 3: { data: [...] } - wrapped in data
+      // Format 4: Direct array [...]
+      let usersData = [];
+      let totalCount = 0;
+      
+      console.log('[ManageUsers] Checking response structure...');
+      console.log('[ManageUsers] data.data:', data.data);
+      console.log('[ManageUsers] data.success:', data.success);
+      console.log('[ManageUsers] All top-level keys:', Object.keys(data));
+      
+      // data.data có thể là object pagination wrapper
+      const paginationData = data.data;
+      console.log('[ManageUsers] paginationData type:', typeof paginationData);
+      console.log('[ManageUsers] paginationData keys:', paginationData ? Object.keys(paginationData) : 'null/undefined');
+      console.log('[ManageUsers] paginationData.$values:', paginationData?.$values);
+      console.log('[ManageUsers] paginationData.users:', paginationData?.users);
+      console.log('[ManageUsers] paginationData.items:', paginationData?.items);
+      
+      if (Array.isArray(data)) {
+        // If response is direct array
+        usersData = data;
+        totalCount = data.length;
+        console.log('[ManageUsers] Using format: Direct array');
+      } else if (paginationData?.$values && Array.isArray(paginationData.$values)) {
+        // Entity Framework Core response format - data.data.$values
+        usersData = paginationData.$values;
+        totalCount = paginationData.totalRecords || paginationData.$values.length || 0;
+        console.log('[ManageUsers] Using format: data.data.$values (EF Core)');
+      } else if (paginationData?.users && Array.isArray(paginationData.users)) {
+        // If data.data has users property
+        usersData = paginationData.users;
+        totalCount = paginationData.totalRecords || 0;
+        console.log('[ManageUsers] Using format: data.data.users');
+      } else if (paginationData?.items && Array.isArray(paginationData.items)) {
+        // If data.data has items property
+        usersData = paginationData.items;
+        totalCount = paginationData.totalRecords || 0;
+        console.log('[ManageUsers] Using format: data.data.items');
+      } else if (data.items && Array.isArray(data.items)) {
+        // If response has items property
+        usersData = data.items;
+        totalCount = data.totalRecords || 0;
+        console.log('[ManageUsers] Using format: items property');
+      } else if (data.data && Array.isArray(data.data)) {
+        // If response has data property containing array
+        usersData = data.data;
+        totalCount = data.totalRecords || data.data.length || 0;
+        console.log('[ManageUsers] Using format: data property (direct array)');
+      } else {
+        // If entire response is single user or object, wrap in array
+        console.warn('[ManageUsers] Unexpected response format:', data);
+        usersData = [];
+        totalCount = 0;
+      }
       
       // Normalize data - handle both camelCase and PascalCase from backend
-      const normalizedUsers = data.items?.map(user => ({
+      const normalizedUsers = usersData.map(user => ({
         ...user,
         lockoutEnd: user.lockoutEnd || user.LockoutEnd,
         isLockedOut: user.isLockedOut ?? user.IsLockedOut ?? false,
         lockoutEnabled: user.lockoutEnabled ?? user.LockoutEnabled ?? true,
-      })) || [];
+      }));
+      
+      console.log('[ManageUsers] Normalized users count:', normalizedUsers.length);
+      console.log('[ManageUsers] First user:', normalizedUsers[0]);
       
       setUsers(normalizedUsers);
-      setTotalRecords(data.totalRecords || 0);
+      setTotalRecords(totalCount);
     } catch (error) {
       console.error('Failed to fetch users:', error);
       message.error('Failed to load users. Please try again.');
     } finally {
       setLoading(false);
     }
-  }, [currentPage, pageSize, searchText, selectedStatus]);
+  }, [currentPage, pageSize, searchTerm, selectedStatus, selectedCountry, selectedRole, emailConfirmed, sortBy, isDescending]);
 
   useEffect(() => {
     fetchUsers();
@@ -111,7 +205,20 @@ const ManageUsers = () => {
   useEffect(() => {
     const fetchStatistics = async () => {
       try {
-        const stats = await adminService.getUserStatistics();
+        const response = await adminService.getUserStatistics();
+        console.log('[ManageUsers] Statistics FULL response:', response);
+        console.log('[ManageUsers] Statistics response type:', typeof response);
+        console.log('[ManageUsers] Statistics response keys:', Object.keys(response));
+        
+        // Handle wrapped response: { statusCode, success, message, data: {...} }
+        const stats = response?.data || response;
+        console.log('[ManageUsers] Statistics data:', stats);
+        console.log('[ManageUsers] Statistics data keys:', stats ? Object.keys(stats) : 'null');
+        console.log('[ManageUsers] totalUsers:', stats?.totalUsers);
+        console.log('[ManageUsers] activeUsers:', stats?.activeUsers);
+        console.log('[ManageUsers] lockedUsers:', stats?.lockedUsers);
+        console.log('[ManageUsers] emailConfirmationRate:', stats?.emailConfirmationRate);
+        
         setStatistics(stats);
       } catch (error) {
         console.error('Failed to fetch statistics:', error);
@@ -122,7 +229,7 @@ const ManageUsers = () => {
 
   // Handle search with debounce
   const handleSearch = (value) => {
-    setSearchText(value);
+    setSearchTerm(value);
     setCurrentPage(1); // Reset to page 1 khi search
   };
 
@@ -136,10 +243,24 @@ const ManageUsers = () => {
     setCurrentPage(1);
   };
 
+  const handleRoleFilter = (value) => {
+    setSelectedRole(value);
+    setCurrentPage(1);
+  };
+
+  const handleEmailConfirmedFilter = (value) => {
+    setEmailConfirmed(value);
+    setCurrentPage(1);
+  };
+
+  // 2FA filter handler removed
+
   const handleClearFilters = () => {
-    setSearchText('');
+    setSearchTerm('');
     setSelectedStatus('all');
     setSelectedCountry('all');
+    setSelectedRole('all');
+    setEmailConfirmed('all');
     setCurrentPage(1);
   };
 
@@ -147,10 +268,17 @@ const ManageUsers = () => {
   const handleViewUser = async (user) => {
     try {
       setLoading(true);
-      const userDetail = await adminService.getUserById(user.id);
+      const response = await adminService.getUserById(user.id);
+      console.log('[ManageUsers] getUserById response:', response);
+      
+      // Handle wrapped response: { statusCode, success, message, data: {...} }
+      const userDetail = response?.data || response;
+      console.log('[ManageUsers] userDetail:', userDetail);
+      
       setSelectedUser(userDetail);
       setIsModalVisible(true);
     } catch (error) {
+      console.error('[ManageUsers] Failed to load user details:', error);
       message.error('Failed to load user details');
     } finally {
       setLoading(false);
@@ -160,16 +288,13 @@ const ManageUsers = () => {
   // Handle lock/unlock user
   const handleToggleLock = async (user) => {
     try {
-      // Fetch user detail to get latest lockout info
-      const userDetail = await adminService.getUserById(user.id);
-      
-      // Check if user is currently locked
-      const isLocked = userDetail.isLockedOut || (userDetail.lockoutEnd && new Date(userDetail.lockoutEnd) > new Date());
+      // Use the current user data from table, không cần fetch lại
+      const isLocked = user.isLockedOut || (user.lockoutEnd && new Date(user.lockoutEnd) > new Date());
       const action = isLocked ? 'reactivate' : 'deactivate';
       const actionText = isLocked ? 'Unlock' : 'Lock';
       
-      // Check if account is protected
-      if (!isLocked && userDetail.lockoutEnabled === false) {
+      // Check if account is protected (only when trying to lock)
+      if (!isLocked && user.lockoutEnabled === false) {
         Modal.warning({
           title: 'Protected Account',
           content: 'Cannot deactivate this user. This is a protected account (VIP/Admin) with lockout protection enabled.',
@@ -177,40 +302,68 @@ const ManageUsers = () => {
         return;
       }
 
+      // Check if already in desired state
+      if (isLocked && action === 'deactivate') {
+        message.info('User is already deactivated');
+        return;
+      }
+      if (!isLocked && action === 'reactivate') {
+        message.info('User is already active');
+        return;
+      }
+
       Modal.confirm({
         title: `${actionText} User`,
-        content: `Are you sure you want to ${action} ${userDetail.userName || userDetail.email}?`,
+        content: `Are you sure you want to ${action} ${user.userName || user.email}?`,
         okText: 'Yes',
         cancelText: 'No',
         onOk: async () => {
           try {
+            let response;
             if (action === 'deactivate') {
-              await adminService.deactivateUser(user.id);
-              message.success(`User has been locked successfully!`);
+              response = await adminService.deactivateUser(user.id);
+              console.log('[handleToggleLock] Deactivate response:', response);
             } else {
-              await adminService.reactivateUser(user.id);
-              message.success(`User has been unlocked successfully!`);
+              response = await adminService.reactivateUser(user.id);
+              console.log('[handleToggleLock] Reactivate response:', response);
             }
             
-            // Fetch updated user detail and update in list
-            const updatedUserDetail = await adminService.getUserById(user.id);
+            // Immediately update user in list without refetching
             setUsers(prevUsers => 
               prevUsers.map(u => 
                 u.id === user.id 
-                  ? { ...u, ...updatedUserDetail }
+                  ? { 
+                      ...u, 
+                      isLockedOut: action === 'deactivate',
+                      lockoutEnd: action === 'deactivate' ? '9999-12-31T23:59:59Z' : null
+                    }
                   : u
               )
             );
+            
+            message.success(`User has been ${action === 'deactivate' ? 'locked' : 'unlocked'} successfully!`);
+            
+            // Re-fetch statistics to update locked users count
+            try {
+              const statsResponse = await adminService.getUserStatistics();
+              const updatedStats = statsResponse?.data || statsResponse;
+              console.log('[handleToggleLock] Updated statistics:', updatedStats);
+              setStatistics(updatedStats);
+            } catch (statsError) {
+              console.error('[handleToggleLock] Failed to update statistics:', statsError);
+            }
           } catch (error) {
             console.error('[handleToggleLock] Error:', error);
-            const errorMsg = error.response?.data?.message || error.response?.data?.title || `Failed to ${action} user`;
+            const errorData = error.response?.data;
+            // Handle wrapped error response
+            const errorMsg = errorData?.message || errorData?.data?.message || errorData?.title || `Failed to ${action} user`;
             message.error(errorMsg);
           }
         },
       });
     } catch (error) {
-      console.error('[handleToggleLock] Error fetching user detail:', error);
-      message.error('Failed to load user information');
+      console.error('[handleToggleLock] Error:', error);
+      message.error('Failed to process request');
     }
   };
 
@@ -218,21 +371,30 @@ const ManageUsers = () => {
   const handleViewActivityLog = async (user) => {
     try {
       setLoading(true);
-      const log = await adminService.getUserActivityLog(user.id);
+      const response = await adminService.getUserActivityLog(user.id);
+      console.log('[ManageUsers] getUserActivityLog response:', response);
+      
+      // Handle wrapped response: { statusCode, success, message, data: {...} }
+      const log = response?.data || response;
+      console.log('[ManageUsers] activityLog data:', log);
       
       // Backend returns activitySummary structure
       const activitySummary = log?.activitySummary || {};
       
       // Set default values if API returns null/empty
       const logData = {
-        userName: user.userName || user.email,
+        userId: log?.userId || user.id,
+        userName: log?.userName || user.userName || user.email,
+        email: log?.email || user.email,
         // Use activitySummary fields from backend
-        totalLogins: activitySummary.totalLoginAttempts || 0,
-        failedLoginAttempts: activitySummary.totalFailedLoginAttempts || 0,
-        lastActivity: activitySummary.lastActivity || null,
+        totalPlayers: activitySummary.totalPlayers || 0,
         totalTournaments: activitySummary.totalTournaments || 0,
-        totalVenues: activitySummary.totalVenues || 0,
         totalPosts: activitySummary.totalPosts || 0,
+        failedLoginAttempts: activitySummary.failedLoginAttempts || 0,
+        accountCreatedAt: activitySummary.accountCreatedAt || null,
+        lastActivityAt: activitySummary.lastActivityAt || null,
+        lockoutEnd: activitySummary.lockoutEnd || null,
+        isLockedOut: activitySummary.isLockedOut || false,
         recentActivities: log?.recentActivities || []
       };
       
@@ -247,13 +409,19 @@ const ManageUsers = () => {
     }
   };
 
-  // NEW: Handle export users
+  // NEW: Handle export users - theo đúng API params
   const handleExportUsers = async () => {
     try {
-      const blob = await adminService.exportUsers({
-        search: searchText,
-        isLockedOut: selectedStatus === 'Locked' ? true : selectedStatus === 'Active' ? false : undefined,
-      });
+      const params = {};
+      
+      if (searchTerm) params.searchTerm = searchTerm;
+      if (selectedStatus === 'Locked') params.isLockedOut = true;
+      if (selectedStatus === 'Active') params.isLockedOut = false;
+      if (selectedCountry !== 'all') params.country = selectedCountry;
+      if (selectedRole !== 'all') params.role = selectedRole;
+      if (emailConfirmed !== 'all') params.emailConfirmed = emailConfirmed === 'true';
+      
+      const blob = await adminService.exportUsers(params);
 
       const url = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
@@ -288,6 +456,15 @@ const ManageUsers = () => {
           message.success(`${selectedRows.length} user(s) locked successfully!`);
           setSelectedRows([]);
           fetchUsers();
+          
+          // Re-fetch statistics to update counts
+          try {
+            const statsResponse = await adminService.getUserStatistics();
+            const updatedStats = statsResponse?.data || statsResponse;
+            setStatistics(updatedStats);
+          } catch (statsError) {
+            console.error('Failed to update statistics:', statsError);
+          }
         } catch (error) {
           message.error('Failed to lock users');
         }
@@ -312,6 +489,15 @@ const ManageUsers = () => {
           message.success(`${selectedRows.length} user(s) unlocked successfully!`);
           setSelectedRows([]);
           fetchUsers();
+          
+          // Re-fetch statistics to update counts
+          try {
+            const statsResponse = await adminService.getUserStatistics();
+            const updatedStats = statsResponse?.data || statsResponse;
+            setStatistics(updatedStats);
+          } catch (statsError) {
+            console.error('Failed to update statistics:', statsError);
+          }
         } catch (error) {
           message.error('Failed to unlock users');
         }
@@ -335,16 +521,16 @@ const ManageUsers = () => {
 
   // Get role color
   const getRoleColor = (roles) => {
-    if (!roles || roles.length === 0) return 'default';
+    if (!roles || roles.length === 0) return 'blue'; // Default User color
     const role = roles[0]; // Lấy role đầu tiên
     
     switch (role) {
       case 'Admin':
         return 'red';
-      case 'Organizer':
-        return 'gold';
       case 'Player':
         return 'green';
+      case 'User':
+        return 'blue';
       default:
         return 'default';
     }
@@ -513,25 +699,68 @@ const ManageUsers = () => {
               </Button>
             </>
           )}
-          <Button type="primary" icon={<PlusOutlined />} disabled>
-            Add User
-          </Button>
         </Space>
       </div>
+
+      {/* Statistics Cards */}
+      {statistics && (
+        <Row gutter={[16, 16]} style={{ marginBottom: 24 }}>
+          <Col xs={12} sm={6}>
+            <Card size="small">
+              <Statistic 
+                title="Total Users" 
+                value={statistics.totalUsers || 0}
+                prefix={<TeamOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={6}>
+            <Card size="small">
+              <Statistic 
+                title="Active Users" 
+                value={statistics.activeUsers || 0}
+                valueStyle={{ color: '#52c41a' }}
+                prefix={<CheckCircleOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={6}>
+            <Card size="small">
+              <Statistic 
+                title="Deactivated Users" 
+                value={statistics.deactivatedUsers || 0}
+                valueStyle={{ color: '#ff4d4f' }}
+                prefix={<LockOutlined />}
+              />
+            </Card>
+          </Col>
+          <Col xs={12} sm={6}>
+            <Card size="small">
+              <Statistic 
+                title="Email Confirmed %" 
+                value={statistics.emailConfirmationRate || 0}
+                suffix="%"
+                precision={1}
+                prefix={<SafetyCertificateOutlined />}
+              />
+            </Card>
+          </Col>
+        </Row>
+      )}
 
       {/* Filters */}
       <Card className="filters-card">
         <Row gutter={[16, 16]}>
           <Col xs={24} sm={12} md={6}>
             <Input
-              placeholder="Search by name or email"
+              placeholder="Search by name, email, phone..."
               prefix={<SearchOutlined />}
-              value={searchText}
+              value={searchTerm}
               onChange={(e) => handleSearch(e.target.value)}
               allowClear
             />
           </Col>
-          <Col xs={12} sm={6} md={4}>
+          <Col xs={12} sm={6} md={3}>
             <Select
               style={{ width: '100%' }}
               placeholder="Status"
@@ -543,7 +772,32 @@ const ManageUsers = () => {
               <Option value="Locked">Locked</Option>
             </Select>
           </Col>
-          <Col xs={12} sm={6} md={4}>
+          <Col xs={12} sm={6} md={3}>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Role"
+              value={selectedRole}
+              onChange={handleRoleFilter}
+            >
+              <Option value="all">All Roles</Option>
+              <Option value="Admin">Admin</Option>
+              <Option value="Player">Player</Option>
+              <Option value="User">User</Option>
+            </Select>
+          </Col>
+          <Col xs={12} sm={6} md={3}>
+            <Select
+              style={{ width: '100%' }}
+              placeholder="Email Verified"
+              value={emailConfirmed}
+              onChange={handleEmailConfirmedFilter}
+            >
+              <Option value="all">Email Status</Option>
+              <Option value="true">Verified</Option>
+              <Option value="false">Not Verified</Option>
+            </Select>
+          </Col>
+          <Col xs={12} sm={6} md={3}>
             <Select
               style={{ width: '100%' }}
               placeholder="Country"
@@ -562,17 +816,22 @@ const ManageUsers = () => {
               ))}
             </Select>
           </Col>
-          <Col xs={24} sm={12} md={6}>
+          <Col xs={24} sm={12} md={3}>
             <Space>
-              <Button onClick={handleClearFilters}>Clear Filters</Button>
-              <Text type="secondary">
-                {searchText || selectedStatus !== 'all' || selectedCountry !== 'all'
-                  ? `Showing ${users.length} of ${totalRecords}`
-                  : ''}
-              </Text>
+              <Button onClick={handleClearFilters} icon={<FilterOutlined />}>
+                Clear
+              </Button>
             </Space>
           </Col>
         </Row>
+        {/* Active filters summary */}
+        {(searchTerm || selectedStatus !== 'all' || selectedCountry !== 'all' || selectedRole !== 'all' || emailConfirmed !== 'all') && (
+          <div style={{ marginTop: 12 }}>
+            <Text type="secondary">
+              Showing {users.length} of {totalRecords} users with active filters
+            </Text>
+          </div>
+        )}
       </Card>
 
       {/* Table */}
@@ -658,6 +917,9 @@ const ManageUsers = () => {
                   </Tag>
                 )}
               </Descriptions.Item>
+              <Descriptions.Item label="Nickname">
+                {selectedUser.nickname || '-'}
+              </Descriptions.Item>
               <Descriptions.Item label="First Name">
                 {selectedUser.firstName || '-'}
               </Descriptions.Item>
@@ -678,9 +940,6 @@ const ManageUsers = () => {
               <Descriptions.Item label={<><CalendarOutlined /> Created At</>}>
                 {selectedUser.createdAt ? new Date(selectedUser.createdAt).toLocaleString() : '-'}
               </Descriptions.Item>
-              <Descriptions.Item label="Last Updated">
-                {selectedUser.updatedAt ? new Date(selectedUser.updatedAt).toLocaleString() : '-'}
-              </Descriptions.Item>
               <Descriptions.Item label="2FA Enabled">
                 {selectedUser.twoFactorEnabled ? 'Yes' : 'No'}
               </Descriptions.Item>
@@ -689,19 +948,68 @@ const ManageUsers = () => {
                   ? (selectedUser.lockoutEnabled ? 'Yes' : 'No (Protected Account)')
                   : '-'}
               </Descriptions.Item>
-              {selectedUser.lockoutEnd && new Date(selectedUser.lockoutEnd) > new Date() && (
-                <Descriptions.Item label="Locked Until">
-                  <Text type="danger">
-                    {new Date(selectedUser.lockoutEnd).getFullYear() > 9000 
-                      ? 'Permanently Locked' 
-                      : new Date(selectedUser.lockoutEnd).toLocaleString()}
-                  </Text>
-                </Descriptions.Item>
-              )}
               {selectedUser.isLockedOut && (
                 <Descriptions.Item label="Account Status">
-                  <Text type="danger">This account is currently locked</Text>
+                  <Tag color="error"><LockOutlined /> Locked</Tag>
+                  {selectedUser.lockoutEnd && (
+                    <Text type="secondary" style={{ marginLeft: 8 }}>
+                      until {new Date(selectedUser.lockoutEnd).getFullYear() > 9000 
+                        ? 'Permanently' 
+                        : new Date(selectedUser.lockoutEnd).toLocaleString()}
+                    </Text>
+                  )}
                 </Descriptions.Item>
+              )}
+              {/* Linked Player Info */}
+              {selectedUser.linkedPlayerId && (
+                <Descriptions.Item label="Linked Player">
+                  <Tag color="blue">{selectedUser.linkedPlayerName || `Player #${selectedUser.linkedPlayerId}`}</Tag>
+                </Descriptions.Item>
+              )}
+              {/* Activity Stats */}
+              {selectedUser.activityStats && (
+                <>
+                  <Descriptions.Item label="Last Activity">
+                    {selectedUser.activityStats.lastActivityDate 
+                      ? new Date(selectedUser.activityStats.lastActivityDate).toLocaleString()
+                      : 'Never'}
+                    {selectedUser.activityStats.daysSinceLastActivity > 0 && (
+                      <Text type="secondary" style={{ marginLeft: 8 }}>
+                        ({selectedUser.activityStats.daysSinceLastActivity} days ago)
+                      </Text>
+                    )}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Failed Login Attempts">
+                    <Text type={selectedUser.activityStats.failedLoginAttempts > 0 ? 'danger' : 'secondary'}>
+                      {selectedUser.activityStats.failedLoginAttempts || 0}
+                    </Text>
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Account Status">
+                    {selectedUser.activityStats.isActive 
+                      ? <Tag color="success">Active</Tag> 
+                      : <Tag color="default">Inactive</Tag>}
+                  </Descriptions.Item>
+                </>
+              )}
+              {/* Related Data */}
+              {selectedUser.relatedData && (
+                <>
+                  <Descriptions.Item label="Claimed Players">
+                    {selectedUser.relatedData.claimedPlayersCount || 0}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Tournaments Joined">
+                    {selectedUser.relatedData.tournamentsJoinedCount || 0}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Tournaments Organized">
+                    {selectedUser.relatedData.tournamentsOrganizedCount || 0}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Posts Created">
+                    {selectedUser.relatedData.postsCreatedCount || 0}
+                  </Descriptions.Item>
+                  <Descriptions.Item label="Venues Created">
+                    {selectedUser.relatedData.venuesCreatedCount || 0}
+                  </Descriptions.Item>
+                </>
               )}
             </Descriptions>
           </div>
@@ -730,24 +1038,23 @@ const ManageUsers = () => {
       >
         {activityLog ? (
           <div style={{ padding: '16px 0' }}>
+            {/* User Info Header */}
+            <Card style={{ marginBottom: 16 }}>
+              <Space>
+                <Text strong>User:</Text>
+                <Text>{activityLog.userName}</Text>
+                <Text type="secondary">({activityLog.email})</Text>
+              </Space>
+            </Card>
+
             {/* Statistics Summary */}
             <Row gutter={16} style={{ marginBottom: 24 }}>
               <Col span={6}>
                 <Card>
                   <div style={{ textAlign: 'center' }}>
-                    <Text type="secondary">Total Logins</Text>
+                    <Text type="secondary">Players Created</Text>
                     <div style={{ fontSize: 24, fontWeight: 'bold', color: '#1890ff' }}>
-                      {activityLog.totalLogins || 0}
-                    </div>
-                  </div>
-                </Card>
-              </Col>
-              <Col span={6}>
-                <Card>
-                  <div style={{ textAlign: 'center' }}>
-                    <Text type="secondary">Failed Attempts</Text>
-                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#ff4d4f' }}>
-                      {activityLog.failedLoginAttempts || 0}
+                      {activityLog.totalPlayers || 0}
                     </div>
                   </div>
                 </Card>
@@ -765,20 +1072,59 @@ const ManageUsers = () => {
               <Col span={6}>
                 <Card>
                   <div style={{ textAlign: 'center' }}>
-                    <Text type="secondary">Venues</Text>
+                    <Text type="secondary">Posts</Text>
                     <div style={{ fontSize: 24, fontWeight: 'bold', color: '#faad14' }}>
-                      {activityLog.totalVenues || 0}
+                      {activityLog.totalPosts || 0}
+                    </div>
+                  </div>
+                </Card>
+              </Col>
+              <Col span={6}>
+                <Card>
+                  <div style={{ textAlign: 'center' }}>
+                    <Text type="secondary">Failed Login</Text>
+                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#ff4d4f' }}>
+                      {activityLog.failedLoginAttempts || 0}
                     </div>
                   </div>
                 </Card>
               </Col>
             </Row>
 
-            {/* Last Activity */}
-            {activityLog.lastActivity && (
-              <Card style={{ marginBottom: 16, backgroundColor: '#f0f5ff' }}>
-                <Text type="secondary">Last Activity: </Text>
-                <Text strong>{new Date(activityLog.lastActivity).toLocaleString()}</Text>
+            {/* Account Info */}
+            <Row gutter={16} style={{ marginBottom: 16 }}>
+              {activityLog.accountCreatedAt && (
+                <Col span={12}>
+                  <Card size="small" style={{ backgroundColor: '#f6ffed' }}>
+                    <Text type="secondary">Account Created: </Text>
+                    <Text strong>{new Date(activityLog.accountCreatedAt).toLocaleString()}</Text>
+                  </Card>
+                </Col>
+              )}
+              {activityLog.lastActivityAt && (
+                <Col span={12}>
+                  <Card size="small" style={{ backgroundColor: '#f0f5ff' }}>
+                    <Text type="secondary">Last Activity: </Text>
+                    <Text strong>{new Date(activityLog.lastActivityAt).toLocaleString()}</Text>
+                  </Card>
+                </Col>
+              )}
+            </Row>
+
+            {/* Lockout Status */}
+            {activityLog.isLockedOut && (
+              <Card size="small" style={{ marginBottom: 16, backgroundColor: '#fff2f0', borderColor: '#ffccc7' }}>
+                <Space>
+                  <LockOutlined style={{ color: '#ff4d4f' }} />
+                  <Text type="danger">Account is Locked</Text>
+                  {activityLog.lockoutEnd && (
+                    <Text type="secondary">
+                      until {new Date(activityLog.lockoutEnd).getFullYear() > 9000 
+                        ? 'Permanently' 
+                        : new Date(activityLog.lockoutEnd).toLocaleString()}
+                    </Text>
+                  )}
+                </Space>
               </Card>
             )}
 
@@ -796,24 +1142,22 @@ const ManageUsers = () => {
                       <Col>
                         <Space direction="vertical" size={0}>
                           <Text strong>{activity.activityType}</Text>
-                          {activity.details && activity.details.description && (
+                          {activity.description && (
                             <Text type="secondary" style={{ fontSize: 12 }}>
-                              {activity.details.description}
+                              {activity.description}
+                            </Text>
+                          )}
+                          {activity.relatedEntityName && (
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              Related: {activity.relatedEntityName}
                             </Text>
                           )}
                         </Space>
                       </Col>
                       <Col>
-                        <Space direction="vertical" size={0} align="end">
-                          <Text type="secondary" style={{ fontSize: 12 }}>
-                            {new Date(activity.timestamp).toLocaleString()}
-                          </Text>
-                          {activity.ipAddress && (
-                            <Text type="secondary" style={{ fontSize: 12 }}>
-                              IP: {activity.ipAddress}
-                            </Text>
-                          )}
-                        </Space>
+                        <Text type="secondary" style={{ fontSize: 12 }}>
+                          {new Date(activity.activityDate).toLocaleString()}
+                        </Text>
                       </Col>
                     </Row>
                   </Card>
@@ -822,11 +1166,7 @@ const ManageUsers = () => {
             ) : (
               <div style={{ textAlign: 'center', padding: '40px 0' }}>
                 <Text type="secondary">
-                  No detailed activity records available yet.
-                </Text>
-                <br />
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  Activity logging may not be fully implemented in the backend.
+                  No recent activity records available.
                 </Text>
               </div>
             )}

@@ -1,6 +1,8 @@
 /* Manage Players Styles */
 .manage-players {
   padding: 24px;
+  background-color: #f9fafb;
+  min-height: 100vh;
 }
 
 .manage-players-header {
@@ -58,6 +60,38 @@
   margin-bottom: 16px !important;
 }
 
+/* Issue Cards */
+.manage-players .ant-card-hoverable:hover {
+  border-color: #1890ff;
+  box-shadow: 0 4px 12px rgba(24, 144, 255, 0.15);
+}
+
+/* Data Quality Alert */
+.manage-players .ant-alert {
+  margin-bottom: 16px;
+}
+
+/* Merge Modal */
+.merge-player-item {
+  display: flex;
+  align-items: center;
+  padding: 8px 12px;
+  background: #fafafa;
+  border-radius: 4px;
+  margin-bottom: 8px;
+}
+
+/* Statistics Tab Cards */
+.manage-players .ant-card {
+  border-radius: 8px;
+}
+
+/* Badge styling in statistics */
+.manage-players .ant-badge-count {
+  font-size: 14px;
+  font-weight: 600;
+}
+
 /* Table Responsive */
 @media (max-width: 768px) {
   .manage-players {
@@ -73,7 +107,17 @@
     width: 100%;
   }
 
-  .manage-players-header > button {
+  .manage-players-header > button,
+  .manage-players-header > .ant-space {
     width: 100%;
+  }
+
+  .manage-players-header .ant-btn {
+    width: 100%;
+  }
+
+  .player-detail-header {
+    flex-direction: column;
+    text-align: center;
   }
 }
