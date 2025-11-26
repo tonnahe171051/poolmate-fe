@@ -33,6 +33,12 @@ const BuilderDashboard = () => {
             // Merge status-summary data for accurate progress
             data.matches = statusSummary.matches;
             data.completionPercent = statusSummary.completionPercent;
+            // ✅ NEW: Merge standings (champion, runnerUp, additionalPlacements)
+            data.standings = {
+              champion: statusSummary.champion,
+              runnerUp: statusSummary.runnerUp,
+              additionalPlacements: statusSummary.additionalPlacements,
+            };
           } catch (error) {
             console.warn("Failed to fetch status summary:", error);
           }
@@ -65,23 +71,27 @@ const BuilderDashboard = () => {
   };
 
   const calculateProgress = () => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '' };
+    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageProgress: '' };
+    
+    // 🎯 Check if tournament has champion (tournament completed)
+    const hasChampion = !!tournament.standings?.champion;
     
     // Use matches object from status-summary API if available
     const totalMatches = tournament.matches?.total || tournament.totalMatches || 0;
     const completedMatches = tournament.matches?.completed || tournament.completedMatches || 0;
-    const percentage = tournament.completionPercent || 
-      (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
     
-    // Calculate stage info
-    const currentStage = tournament?.currentStageNo || 1;
-    const totalStages = tournament?.totalStages || tournament?.stages?.length || 
-                        (tournament?.bracketType === 1 ? 2 : 1);
+    // 🎯 If champion found = 100%, else calculate based on matches
+    let percentage;
+    if (hasChampion) {
+      percentage = 100; // ✅ Tournament completed when champion is found
+    } else {
+      percentage = tournament.completionPercent || 
+        (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
+    }
     
-    const stageInfo = `Stage ${currentStage}/${totalStages}`;
     const stageProgress = `${completedMatches} of ${totalMatches} matches`;
     
-    return { percentage, completed: completedMatches, total: totalMatches, stageInfo, stageProgress };
+    return { percentage, completed: completedMatches, total: totalMatches, stageProgress };
   };
 
   const getTodoList = () => {
@@ -268,17 +278,6 @@ const BuilderDashboard = () => {
                     <span className="progress-percentage-large">{progress.percentage}%</span>
                     <span className="progress-subtitle">{progress.stageInfo} - {progress.stageProgress}</span>
                   </div>
-                  {tournament.isStarted ? (
-                    <div className="progress-status">
-                      <ClockCircleOutlined style={{ marginRight: '8px' }} />
-                      <span className="live-badge">In Progress</span>
-                    </div>
-                  ) : (
-                    <div className="progress-status">
-                      <ClockCircleOutlined style={{ marginRight: '8px' }} />
-                      <span className="not-started-badge">NOT STARTED</span>
-                    </div>
-                  )}
                 </div>
                 <div className="progress-bar">
                   <div

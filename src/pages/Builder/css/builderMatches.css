@@ -50,9 +50,9 @@
 
 /* Player sections - keep reasonable width */
 .builder-matches-page__container .bracket.match-player.player-left {
-  flex: 0 0 450px !important;
+  flex: 0 0 750px !important;
 }
 
 .builder-matches-page__container .bracket.match-player.player-right {
-  flex: 0 0 450px !important;
+  flex: 0 0 750px !important;
 }

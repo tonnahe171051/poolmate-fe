@@ -8,33 +8,39 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
   const [isStarting, setIsStarting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
-  // Calculate progress - Per Stage (Cách 1)
+  // Calculate progress - Per Stage
+  // 🎯 NEW LOGIC: Progress = 100% when champion is found (not when all matches are done)
   const calculateProgress = () => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '' };
+    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '', hasChampion: false };
+    
+    // Check if tournament has a champion (tournament completed)
+    const hasChampion = !!tournament.standings?.champion;
     
     // Use matches object from status-summary API
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
-    const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
+    
+    // 🎯 NEW LOGIC: If champion found = 100%, else calculate based on matches
+    let percentage;
+    if (hasChampion) {
+      percentage = 100; // ✅ Tournament completed when champion is found
+    } else {
+      percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
+    }
     
     // Calculate stage info
-    const currentStage = tournament?.currentStageNo || 1;
-    const totalStages = tournament?.totalStages || tournament?.stages?.length || 
-                        (tournament?.bracketType === 1 ? 2 : 1);
-    
-    const stageInfo = `Stage ${currentStage}/${totalStages}`;
     const stageProgress = `${completedMatches}/${totalMatches} matches`;
     
-    if (tournament?.totalStages > 1) {
-      console.log('📊 Multi-Stage Progress:', { stageInfo, stageProgress, percentage });
+    if (tournament?.totalStages > 1 || hasChampion) {
+      console.log('📊 Tournament Progress:', { stageProgress, percentage, hasChampion, champion: tournament.standings?.champion?.name });
     }
     
     return { 
       percentage, 
       completed: completedMatches, 
       total: totalMatches,
-      stageInfo,
-      stageProgress
+      stageProgress,
+      hasChampion
     };
   };
 
@@ -103,146 +109,102 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
   };
 
   const handleCompleteTournament = () => {
-    // Determine stage to complete based on bracket type
-    // Double Elimination: Stage 1 (Main) -> Stage 2 (Finals)
-    // Single Elimination: Stage 1 only
-    const isDoubleElimination = tournament?.bracketType === 1;
-    
-    // ✅ FIXED: Use actual current stage, not hardcoded!
-    // Try to get currentStageNo from tournament, fallback to calculating from stages
-    let stageNo = tournament?.currentStageNo;
-    if (!stageNo) {
-      // If currentStageNo not available, try to find first incomplete stage
-      if (tournament?.stages && Array.isArray(tournament.stages)) {
-        const incompleteStage = tournament.stages.find(s => s.status !== 'Completed');
-        stageNo = incompleteStage?.stageNo || 1;
-      } else {
-        stageNo = 1; // Default fallback
-      }
-    }
-    
-    console.log('📝 handleCompleteTournament - stageNo:', stageNo);
-    console.log('📝 Tournament stages:', tournament?.stages);
-    
     Modal.confirm({
       title: "Complete Tournament?",
       icon: <ExclamationCircleOutlined />,
       content: (
         <div>
-          <p>
-            This will complete {isDoubleElimination ? 'the Finals stage' : 'the tournament'} and mark the tournament as finished.
-          </p>
+          <p>This will complete the current stage and advance to the next if applicable.</p>
           <p style={{ marginTop: 12, fontWeight: 600, color: "#d97706" }}>
-            ⚠️ Make sure all matches are completed!
+            ⚠️ Make sure all matches for this stage are completed!
           </p>
         </div>
       ),
-      okText: "Yes, Complete Tournament",
+      okText: "Yes, Complete Stage",
       okType: "primary",
       cancelText: "Cancel",
       onOk: async () => {
-        await completeTournamentProcess(stageNo);
+        await completeTournamentProcess();
       },
     });
   };
 
-  const completeTournamentProcess = async (stageNo) => {
+  const completeTournamentProcess = async () => {
     try {
       setIsCompleting(true);
 
-      // ✅ FIXED: Check if current stage is the final stage
-      // Final stage = last stage of tournament (e.g., stage 1 for Single Elim, stage 2 for Double Elim)
-      // Determine totalStages from tournament data
-      const totalStages = tournament?.totalStages || tournament?.stages?.length || 
-                          (tournament?.bracketType === 1 ? 2 : 1); // Default: 2 for Double Elim, 1 for Single
-      const isFinalStage = stageNo === totalStages;
-      const loadingMsg = isFinalStage ? "Completing tournament..." : `Completing Stage ${stageNo}...`;
+      message.loading({ content: "Completing tournament...", key: "complete", duration: 0 });
       
-      message.loading({ content: loadingMsg, key: "complete", duration: 0 });
+      const statusSummary = await tournamentService.getStatusSummary(tournament.id);
       
-      console.log('📝 Completing stage:', stageNo);
-      console.log('📝 Tournament ID:', tournament.id);
-      console.log('📝 Bracket Type:', tournament.bracketType);
-      console.log('📝 Total Stages:', totalStages);
-      console.log('📝 Is Final Stage:', isFinalStage);
-      
-      // According to backend docs (QUICK_REFERENCE_COMPLETE_TOURNAMENT_API.md):
-      // - Final stage (Single Elim Stage 1 OR Double Elim Stage 2): send {} (empty object)
-      // - Non-final stage (Double Elim Stage 1): send stage2 config with type enum
-      let payload;
-      
-      if (isFinalStage) {
-        // Final stage: empty object (not null!)
-        // Backend expects empty JSON body for final stage completion
-        payload = {};
-      } else {
-        // Stage 1 of Double Elimination: create Stage 2 automatically
-        // type: 0 = Automatic bracket creation, 1 = Manual assignments
-        payload = {
-          stage2: {
-            type: 0, // Automatic - backend creates Stage 2 bracket automatically
-            manualAssignments: null
-          }
-        };
+      // Check if tournament is already completed
+      if (statusSummary.status === 'Completed') {
+        message.destroy("complete");
+        message.warning("Tournament is already completed!");
+        if (onTournamentStarted) {
+          onTournamentStarted();
+        }
+        setIsCompleting(false);
+        return;
       }
       
-      console.log('📝 Payload:', JSON.stringify(payload));
+      // Determine which stage to complete
+      // For single-stage or stage 1, use 1
+      // For stage 2+, try to detect from bracket or use currentStageNo
+      let stageToComplete = 1;
       
-      const result = await tournamentService.completeStage(
+      // If multi-stage, check if stage 1 is already completed
+      if (tournament?.isMultiStage) {
+        // Try stage 2 first if stage 1 was already completed
+        // If stage 2 doesn't exist or isn't ready, fallback to stage 1
+        stageToComplete = tournament?.currentStageNo || 1;
+        
+        // If we still get stage 1 and it's multi-stage, it might need stage 2
+        // But we'll try stage 1 first, and if it fails with "already completed",
+        // we know to try stage 2
+      }
+      
+      await tournamentService.completeStage(
         tournament.id, 
-        stageNo,
-        payload
+        stageToComplete,
+        {}
       );
       
-      console.log('✅ Complete stage result:', result);
+      message.destroy("complete");
+      message.success("Tournament has been completed!");
       
-      message.success({ content: "Stage completed!", key: "complete", duration: 2 });
-      
-      // Notify parent to refresh data
+      // Refresh data
       if (onTournamentStarted) {
         onTournamentStarted();
       }
-
-      if (result.tournamentCompleted) {
-        message.success("Tournament has been completed! 🏆");
-      } else if (result.createdStage2) {
-        message.success(`Stage ${stageNo} completed! Finals created.`);
-      }
       
     } catch (error) {
-      console.error("❌ Error completing stage:", error);
-      console.error("🐞 Error details:", error.response?.data);
-      
-      // Destroy loading message first
       message.destroy("complete");
       
-      const errorMsg = error.response?.data?.message || error.message;
-      const errorDetails = error.response?.data?.errors;
+      const errorMsg = error.response?.data?.message || "Failed to complete tournament";
       
-      if (errorDetails) {
-        console.error("🚨 Validation errors:", errorDetails);
-      }
-      
-      if (error.response?.status === 400) {
-        if (errorMsg.includes("matches") || errorMsg.includes("finished")) {
-          message.error("Cannot complete: Some matches are not finished");
-        } else if (errorMsg.includes("stage") || errorMsg.includes("Stage")) {
-          message.error(errorMsg);
-        } else if (errorMsg.includes("already") || errorMsg.includes("completed")) {
-          message.warning("Stage already completed");
-          // Refresh to get latest state
+      // If stage 1 is already completed and it's multi-stage, try stage 2
+      if (errorMsg.includes("already completed") && tournament?.isMultiStage) {
+        message.loading({ content: "Trying stage 2...", key: "complete", duration: 0 });
+        
+        try {
+          await tournamentService.completeStage(
+            tournament.id, 
+            2,  // Try stage 2
+            {}
+          );
+          message.destroy("complete");
+          message.success("✅ Tournament has been completed!");
+          
           if (onTournamentStarted) {
             onTournamentStarted();
           }
-        } else if (errorMsg.includes("validation")) {
-          message.error("Invalid request. Check console for details.");
-        } else {
-          message.error(errorMsg || "Failed to complete stage");
+        } catch (err) {
+          message.destroy("complete");
+          message.error(err.response?.data?.message || "Failed to complete tournament");
         }
-      } else if (error.response?.status === 404) {
-        message.error("Tournament or stage not found");
       } else {
-        message.error("Failed to complete stage");
+        message.error(errorMsg);
       }
     } finally {
       setIsCompleting(false);
@@ -284,7 +246,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
           <>
             <div className="progress-section-new">
               <div className="progress-header-new">
-                <span className="progress-label-new">Tournament Progress - {progress.stageInfo}</span>
+                <span className="progress-label-new">Tournament Progress</span>
               </div>
               
               <div className="progress-bar-new">
@@ -298,12 +260,11 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
               
               <div className="progress-info-row">
                 <span className="progress-matches">{progress.stageProgress}</span>
-                <span className="progress-badge-status">In Progress</span>
               </div>
             </div>
 
-            {/* Complete Tournament Button - Displayed but backend endpoint may not be ready yet */}
-            {progress.percentage === 100 && (
+            {/* Complete Tournament Button - Show when champion is found (tournament completed) */}
+            {progress.hasChampion && (
               <div className="start-button-container" style={{ marginTop: 12, marginBottom: 0 }}>
                 <Button
                   type="primary"
@@ -311,7 +272,6 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
                   icon={<CheckCircleOutlined />}
                   onClick={handleCompleteTournament}
                   loading={isCompleting}
-                  disabled={progress.percentage < 100}
                   className="start-tournament-btn"
                   style={{ 
                     background: '#10B981',
@@ -337,6 +297,22 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
                 <span className="stat-label">Losers Side</span>
                 <span className="stat-value">{matches.losersSide || 0}</span>
               </div>
+              {matches.knockoutSide !== undefined && (
+                <div className="stat-row sub">
+                  <span className="stat-label">Knockout Side</span>
+                  <span className="stat-value">{matches.knockoutSide || 0}</span>
+                </div>
+              )}
+              {matches.finalsSide !== undefined && (
+                <div className="stat-row sub">
+                  <span className="stat-label">Finals Side</span>
+                  <span className="stat-value">{matches.finalsSide || 0}</span>
+                </div>
+              )}
+              <div className="stat-row sub">
+                <span className="stat-label">Completed</span>
+                <span className="stat-value">{matches.completed || 0}</span>
+              </div>
               <div className="stat-row sub">
                 <span className="stat-label">In Progress</span>
                 <span className="stat-value">{matches.inProgress || 0}</span>
@@ -345,10 +321,12 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
                 <span className="stat-label">Not Started</span>
                 <span className="stat-value">{matches.notStarted || 0}</span>
               </div>
-              <div className="stat-row sub">
-                <span className="stat-label">Completed</span>
-                <span className="stat-value">{matches.completed || 0}</span>
-              </div>
+              {matches.scheduled !== undefined && (
+                <div className="stat-row sub">
+                  <span className="stat-label">Scheduled</span>
+                  <span className="stat-value">{matches.scheduled || 0}</span>
+                </div>
+              )}
 
               <div className="stat-row">
                 <span className="stat-label">TABLES ({tables.total || 0})</span>

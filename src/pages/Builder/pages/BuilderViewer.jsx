@@ -27,6 +27,12 @@ const BuilderViewer = () => {
           data.tables = statusSummary.tables;
           data.completionPercent = statusSummary.completionPercent;
           data.runtime = statusSummary.runtime;
+          // ✅ NEW: Merge standings (champion, runnerUp, additionalPlacements)
+          data.standings = {
+            champion: statusSummary.champion,
+            runnerUp: statusSummary.runnerUp,
+            additionalPlacements: statusSummary.additionalPlacements,
+          };
         } catch (error) {
           console.warn("Failed to fetch status summary:", error);
         }
@@ -58,6 +64,12 @@ const BuilderViewer = () => {
           tables: statusSummary.tables,
           completionPercent: statusSummary.completionPercent,
           runtime: statusSummary.runtime,
+          // ✅ NEW: Merge standings (champion, runnerUp, additionalPlacements)
+          standings: {
+            champion: statusSummary.champion,
+            runnerUp: statusSummary.runnerUp,
+            additionalPlacements: statusSummary.additionalPlacements,
+          },
         }));
       } catch (error) {
         // Silent refresh, don't spam console

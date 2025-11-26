@@ -455,7 +455,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
                     {/* Action buttons */}
                     <Space size={8}>
                       {/* Only show Complete Stage button if there are multiple stages */}
-                      {bracketData?.stages?.length > 1 && (
+                      {(tournament?.isMultiStage || bracketData?.stages?.length > 1) && (
                         <Button
                           type="primary"
                           icon={<CheckCircleOutlined />}
