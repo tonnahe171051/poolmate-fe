@@ -126,7 +126,7 @@ const ViewTournament = () => {
         ) : (
           <>
             {activeTab === "bracket" ? (
-              <TournamentBracket tournament={tournament} />
+              <TournamentBracket tournamentData={tournament} tournamentId={parseInt(id)} />
             ) : activeTab === "overview" ? (
               <TournamentOverview 
                 tournament={tournament} 

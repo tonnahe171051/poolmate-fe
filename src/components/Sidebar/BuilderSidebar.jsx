@@ -6,7 +6,6 @@ import {
   AppstoreOutlined,
   UserOutlined,
   BellOutlined,
-  ThunderboltOutlined,
   CalendarOutlined,
   TrophyOutlined,
   BarChartOutlined,
@@ -50,10 +49,10 @@ const BuilderSidebar = ({ tournamentId, activePage }) => {
       path: `/builder/${tournamentId}/notifications`,
     },
     {
-      key: "quick-actions",
-      icon: <ThunderboltOutlined />,
-      label: "Quick Actions",
-      path: `/builder/${tournamentId}/quick-actions`,
+      key: "matches",
+      icon: <AppstoreOutlined />,
+      label: "Matches",
+      path: `/builder/${tournamentId}/matches`,
     },
     {
       key: "schedule",

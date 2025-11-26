@@ -33,6 +33,7 @@ import TournamentBuilder from "./pages/Builder/pages/TournamentBuilder";
 import TournamentWizard from "./pages/Builder/pages/TournamentWizard";
 import BuilderDashboard from "./pages/Builder/pages/BuilderDashboard";
 import BuilderPlayers from "./pages/Builder/pages/BuilderPlayers";
+import BuilderMatches from "./pages/Builder/pages/BuilderMatches";
 import CreatePost from "./pages/Post/pages/CreatePost";
 import TournamentList from "./pages/Tournament/pages/TournamentList";
 import ViewTournament from "./pages/Tournament/pages/ViewTournament";
@@ -117,6 +118,7 @@ const AppContent = () => {
         <Route path="/builder/edit/:id" element={<TournamentWizard />} />
         <Route path="/builder/:id/dashboard" element={<BuilderDashboard />} />
         <Route path="/builder/:id/players" element={<BuilderPlayers />} />
+        <Route path="/builder/:id/matches" element={<BuilderMatches />} />
         <Route path="/builder/:id/viewer" element={<BuilderViewer />} />
         {/* Table Control Route */}
         <Route path="/table-control/:tableId" element={<TableScoreControl />} />

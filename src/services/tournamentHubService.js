@@ -1,14 +1,20 @@
 import * as signalR from "@microsoft/signalr";
 
 // Extract base URL without /api suffix for SignalR hub
-const getHubUrl = () => {
+const getHubUrl = (token) => {
   const backendUrl =
     process.env.REACT_APP_BACKEND_URL || "https://localhost:7127/api";
   const baseUrl = backendUrl.replace(/\/api\/?$/, ""); // Remove /api suffix
-  return `${baseUrl}/hubs/tournament`;
+  // Token MUST be passed in query string (SignalR limitation)
+  // Not in header like REST APIs
+  const hubUrl = `${baseUrl}/hubs/tournament`;
+  if (token) {
+    return `${hubUrl}?access_token=${token}`;
+  }
+  return hubUrl;
 };
 
-const HUB_URL = getHubUrl();
+// HUB_URL will be set dynamically with token in startConnection()
 
 class TournamentHubService {
   constructor() {
@@ -25,6 +31,7 @@ class TournamentHubService {
 
   /**
    * Start connection to SignalR hub
+   * Token MUST be valid and not expired
    */
   async startConnection(token) {
     if (this.connection?.state === signalR.HubConnectionState.Connected) {
@@ -46,12 +53,10 @@ class TournamentHubService {
     this.isConnecting = true;
 
     try {
+      const hubUrl = getHubUrl(token);
+
       this.connection = new signalR.HubConnectionBuilder()
-        .withUrl(HUB_URL, {
-          accessTokenFactory: () => {
-            console.log("  Providing auth token to SignalR");
-            return token;
-          },
+        .withUrl(hubUrl, {
           skipNegotiation: false,
           transport:
             signalR.HttpTransportType.WebSockets |
@@ -60,19 +65,17 @@ class TournamentHubService {
         .withAutomaticReconnect({
           nextRetryDelayInMilliseconds: (retryContext) => {
             // Exponential backoff: 0s, 2s, 10s, 30s, then 30s
+            const delays = [0, 2000, 10000, 30000, 30000];
+            const delay = delays[Math.min(retryContext.previousRetryCount, delays.length - 1)];
             console.log(
-              `  Reconnect attempt ${retryContext.previousRetryCount + 1}`
+              `[SignalR] Reconnect attempt ${retryContext.previousRetryCount + 1} - waiting ${delay}ms`
             );
-            if (retryContext.previousRetryCount === 0) return 0;
-            if (retryContext.previousRetryCount === 1) return 2000;
-            if (retryContext.previousRetryCount === 2) return 10000;
-            return 30000;
+            return delay;
           },
         })
-        .configureLogging(signalR.LogLevel.Information)
         .build();
 
-      // Register event handlers (case-sensitive - must match backend!)
+      // Register event handlers (case-sensitive - camelCase!)
       this.connection.on("matchUpdated", (matchData) => {
         this.listeners.matchUpdated.forEach((callback) => callback(matchData));
       });
@@ -122,16 +125,10 @@ class TournamentHubService {
       this.isConnecting = false;
       this.notifyConnectionStateChanged("connected", null);
     } catch (error) {
-      console.error("❌ Error starting SignalR connection:", error);
-      console.error("  Error details:", {
-        message: error.message,
-        statusCode: error.statusCode,
-        url: HUB_URL,
-      });
+      console.error("[SignalR] Error starting connection:", error.message);
 
       // Check if connection actually succeeded despite error
       if (this.connection?.state === signalR.HubConnectionState.Connected) {
-        console.log("⚠️ Connection succeeded despite error - continuing");
         this.isConnecting = false;
         this.notifyConnectionStateChanged("connected", null);
         return; // Success!
@@ -142,9 +139,6 @@ class TournamentHubService {
         error.name === "AbortError" ||
         error.message?.includes("stopped during negotiation")
       ) {
-        console.log(
-          "⚠️ Connection aborted (likely React Strict Mode) - ignoring"
-        );
         this.isConnecting = false;
         return; // Don't throw, just exit gracefully
       }
@@ -167,14 +161,15 @@ class TournamentHubService {
         this.currentTournamentId = null;
         this.isConnecting = false;
       } catch (error) {
-        console.error("Failed to stop SignalR:", error.message);
+        console.error("[SignalR] Error stopping connection:", error.message);
         this.isConnecting = false;
       }
     }
   }
 
   /**
-   * Join a tournament room
+   * Join a tournament room/group
+   * MUST be called AFTER connection.start()
    */
   async joinTournament(tournamentId) {
     // Wait for connection to be ready with retry logic
@@ -192,21 +187,26 @@ class TournamentHubService {
       !this.connection ||
       this.connection.state !== signalR.HubConnectionState.Connected
     ) {
-      console.warn(
-        "❌ Cannot join tournament: SignalR not connected after retries"
-      );
-      console.warn("  Connection state:", this.connection?.state);
+      console.error("[SignalR] Cannot join tournament: SignalR not connected");
       return false;
     }
 
     try {
-      console.log(`📡 Invoking JoinTournament(${tournamentId})...`);
-      await this.connection.invoke("JoinTournament", tournamentId);
+      const tournamentIdStr = String(tournamentId);
+      const tournamentIdNum = parseInt(tournamentId);
+      
+      // Try PascalCase first
+      try {
+        await this.connection.invoke("JoinTournament", tournamentIdStr);
+      } catch (pascalError) {
+        // If PascalCase fails, try camelCase with number
+        await this.connection.invoke("joinTournament", tournamentIdNum);
+      }
+      
       this.currentTournamentId = tournamentId;
-      console.log(`✅ Joined tournament ${tournamentId}`);
       return true;
     } catch (error) {
-      console.error("❌ Error joining tournament:", error);
+      console.error("[SignalR] Error joining tournament:", error.message);
       return false;
     }
   }
@@ -223,18 +223,28 @@ class TournamentHubService {
     }
 
     try {
-      await this.connection.invoke("LeaveTournament", tournamentId);
+      const tournamentIdStr = String(tournamentId);
+      const tournamentIdNum = parseInt(tournamentId);
+      
+      // Try PascalCase first
+      try {
+        await this.connection.invoke("LeaveTournament", tournamentIdStr);
+      } catch (pascalError) {
+        // If PascalCase fails, try camelCase with number
+        await this.connection.invoke("leaveTournament", tournamentIdNum);
+      }
+      
       if (this.currentTournamentId === tournamentId) {
         this.currentTournamentId = null;
       }
-      console.log(`Left tournament ${tournamentId}`);
     } catch (error) {
-      console.error("Error leaving tournament:", error);
+      console.error("[SignalR] Error leaving tournament:", error.message);
     }
   }
 
   /**
    * Subscribe to match updates
+   * Returns unsubscribe function
    */
   onMatchUpdated(callback) {
     this.listeners.matchUpdated.push(callback);
@@ -246,7 +256,17 @@ class TournamentHubService {
   }
 
   /**
+   * Unsubscribe from match updates
+   */
+  offMatchUpdated(callback) {
+    this.listeners.matchUpdated = this.listeners.matchUpdated.filter(
+      (cb) => cb !== callback
+    );
+  }
+
+  /**
    * Subscribe to table updates
+   * Returns unsubscribe function
    */
   onTableUpdated(callback) {
     this.listeners.tableUpdated.push(callback);
@@ -258,7 +278,17 @@ class TournamentHubService {
   }
 
   /**
+   * Unsubscribe from table updates
+   */
+  offTableUpdated(callback) {
+    this.listeners.tableUpdated = this.listeners.tableUpdated.filter(
+      (cb) => cb !== callback
+    );
+  }
+
+  /**
    * Subscribe to bracket updates
+   * Returns unsubscribe function
    */
   onBracketUpdated(callback) {
     this.listeners.bracketUpdated.push(callback);
@@ -270,7 +300,17 @@ class TournamentHubService {
   }
 
   /**
+   * Unsubscribe from bracket updates
+   */
+  offBracketUpdated(callback) {
+    this.listeners.bracketUpdated = this.listeners.bracketUpdated.filter(
+      (cb) => cb !== callback
+    );
+  }
+
+  /**
    * Subscribe to connection state changes
+   * Returns unsubscribe function
    */
   onConnectionStateChanged(callback) {
     this.listeners.connectionStateChanged.push(callback);
