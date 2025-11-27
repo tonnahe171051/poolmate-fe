@@ -50,13 +50,14 @@ export const countryRules = [
   },
 ];
 
-// Skill level validation
+// Skill level validation (supports both skill level 1-10 and Fargo rating 0-1000)
 export const skillLevelRules = [
   {
     type: "number",
-    min: 1,
-    max: 10,
-    message: "Skill level must be between 1 and 10",
+    min: 0,
+    max: 1000,
+    message:
+      "Skill level must be between 0 and 1000 (1-10 for skill level, or 0-1000 for Fargo rating)",
   },
 ];
 

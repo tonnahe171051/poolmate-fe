@@ -80,8 +80,6 @@ axiosInstance.interceptors.response.use(
       }
     } else if (response?.status === 403) {
       toast.error("You don't have permission to access this resource.");
-    } else if (response?.status >= 500) {
-      toast.error("Server error. Please try again later.");
     }
 
     return Promise.reject(error);

@@ -345,12 +345,14 @@ const AddPlayer = ({
               placeholder="Select country"
               style={{ height: "40px" }}
               showSearch
-              filterOption={(input, option) =>
-                option.children.toLowerCase().indexOf(input.toLowerCase()) >= 0
-              }
+              optionFilterProp="label"
             >
               {COUNTRIES.map((country) => (
-                <Option key={country.code} value={country.code}>
+                <Option
+                  key={country.code}
+                  value={country.code}
+                  label={`${country.name} (${country.code})`}
+                >
                   {country.name} ({country.code})
                 </Option>
               ))}
@@ -387,17 +389,14 @@ const AddPlayer = ({
             name="skillLevel"
             label="Skill Level (Optional)"
             rules={PLAYER_VALIDATION.skillLevel.rules}
+            tooltip="Enter skill level or Fargo rating (e.g., 1-10 for skill level, or 200-800 for Fargo rating)"
           >
-            <Select
-              placeholder="Select skill level (1-10)"
-              style={{ height: "40px" }}
-            >
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((level) => (
-                <Option key={level} value={level}>
-                  Level {level}
-                </Option>
-              ))}
-            </Select>
+            <InputNumber
+              placeholder="Enter skill level or Fargo rating"
+              style={{ width: "100%", height: "40px", borderRadius: "6px" }}
+              min={0}
+              max={1000}
+            />
           </Form.Item>
         </div>
 
