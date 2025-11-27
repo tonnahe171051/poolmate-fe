@@ -455,17 +455,18 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
                     {/* Action buttons */}
                     <Space size={8}>
-                      {/* Only show Complete Stage button if there are multiple stages */}
-                      {bracketData?.stages?.length > 1 && (
-                        <Button
-                          type="primary"
-                          icon={<CheckCircleOutlined />}
-                          onClick={handleCompleteStage}
-                          disabled={!currentStage || actionLoading}
-                        >
-                          Go to Stage {(currentStage?.stageNo || 0) + 1}
-                        </Button>
-                      )}
+                      {/* Only show Complete Stage button if the current stage can be completed in a multi-stage tournament */}
+                      {bracketData.isMultiStage &&
+                        currentStage?.canComplete && (
+                          <Button
+                            type="primary"
+                            icon={<CheckCircleOutlined />}
+                            onClick={handleCompleteStage}
+                            disabled={!currentStage || actionLoading}
+                          >
+                            Go to Stage {(currentStage?.stageNo || 0) + 1}
+                          </Button>
+                        )}
                       <Button
                         danger
                         icon={<RollbackOutlined />}
