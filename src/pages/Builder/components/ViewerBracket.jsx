@@ -13,6 +13,7 @@ import {
   Badge,
   Button,
   message,
+  Modal,
   Radio,
   Select,
   Space,
@@ -46,6 +47,8 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   const [selectedStageNo, setSelectedStageNo] = useState(null);
   const [actionLoading, setActionLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("bracket");
+  const [advanceNoticeVisible, setAdvanceNoticeVisible] = useState(false);
+  const [editingBlocked, setEditingBlocked] = useState(false);
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
@@ -183,6 +186,16 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
       : "single";
   }, [currentStage]);
 
+  // Show advance-notice modal and block editing when current stage becomes completable
+  useEffect(() => {
+    if (!bracketData || !bracketData.isMultiStage) return;
+    const cs = bracketData.stages?.[selectedStage];
+    if (cs?.canComplete) {
+      setAdvanceNoticeVisible(true);
+      setEditingBlocked(true);
+    }
+  }, [bracketData, selectedStage]);
+
   // Filter brackets based on filter mode
   const filteredBrackets = useMemo(() => {
     if (!currentStage?.brackets) return null;
@@ -234,6 +247,21 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
   // Handle match click
   const handleMatchClick = (match) => {
+    // Block editing if the advance-notice is active
+    if (editingBlocked) {
+      setAdvanceNoticeVisible(true);
+      return;
+    }
+
+    // Prevent editing matches in a completed stage
+    const matchStage = bracketData?.stages?.find(
+      (s) => s.stageNo === match?.stageNo
+    );
+    if (matchStage?.status === "Completed") {
+      message.info("Stage đã hoàn thành và không thể chỉnh sửa.");
+      return;
+    }
+
     // Ensure match has required properties
     const normalizedMatch = {
       id: match?.id || match?.matchId,
@@ -292,7 +320,14 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
   const handleStageCompleted = () => {
     setStageModalVisible(false);
+    message.success(
+      `Stage ${selectedStageNo} đã hoàn thành, có thể sang Stage ${
+        selectedStageNo + 1
+      }.`
+    );
     handleRefresh();
+    // Clear temporary editing block after refresh (completed stage will be non-editable by status)
+    setEditingBlocked(false);
   };
 
   // Handle bracket reset
@@ -302,7 +337,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
         setActionLoading(true);
         await tournamentService.resetBracket(effectiveTournamentId);
         message.success("Bracket reset successfully!");
-        handleRefresh();
+        window.location.reload();
       } catch (error) {
         console.error("Error resetting bracket:", error);
         message.error(
@@ -552,6 +587,49 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
         onClose={() => setStageModalVisible(false)}
         onComplete={handleStageCompleted}
       />
+      {/* Advance-notice modal: shown when a multi-stage stage becomes completable */}
+      <Modal
+        title={
+          currentStage
+            ? `Stage ${currentStage.stageNo} có thể sang Stage ${
+                currentStage.stageNo + 1
+              }`
+            : "Advance Stage"
+        }
+        open={advanceNoticeVisible}
+        onCancel={() => {
+          setAdvanceNoticeVisible(false);
+          setEditingBlocked(false);
+        }}
+        footer={[
+          <Button
+            key="later"
+            onClick={() => {
+              setAdvanceNoticeVisible(false);
+              setEditingBlocked(false);
+            }}
+          >
+            Sau
+          </Button>,
+          <Button
+            key="go"
+            type="primary"
+            onClick={() => {
+              setAdvanceNoticeVisible(false);
+              // Keep editing blocked until stage is actually completed by the modal flow
+              handleCompleteStage();
+            }}
+          >
+            Go to Stage {(currentStage?.stageNo || 0) + 1}
+          </Button>,
+        ]}
+      >
+        <p>
+          Stage {currentStage?.stageNo} đã hoàn thành và có thể sang Stage{" "}
+          {(currentStage?.stageNo || 0) + 1}. Khi thông báo này hiển thị, việc
+          chỉnh sửa tỉ số sẽ bị chặn cho tới khi bạn quyết định.
+        </p>
+      </Modal>
     </div>
   );
 };
