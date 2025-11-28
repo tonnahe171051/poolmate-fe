@@ -219,7 +219,7 @@ const BuilderTables = () => {
 
     try {
       setSubmitting(true);
-      await tableService.createTable(tournamentId, {
+      await tableService.addSingleTable(tournamentId, {
         label: newTable.label.trim(),
         manufacturer: newTable.make,
         sizeFoot: parseFloat(newTable.size),
