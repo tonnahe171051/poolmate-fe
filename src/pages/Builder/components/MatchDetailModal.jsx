@@ -143,7 +143,9 @@ const MatchDetailModal = ({
         scoreP2: scoreP2,
         raceTo: raceTo,
         tableId: tableId,
-        scheduledUtc: scheduledDate ? scheduledDate.toISOString() : null,
+        scheduledUtc: scheduledDate
+          ? scheduledDate.format("YYYY-MM-DDTHH:mm:ss")
+          : null,
         winnerTpId: determinedWinner,
       };
 

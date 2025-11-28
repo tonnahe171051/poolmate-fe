@@ -201,12 +201,10 @@ const Step2AddPlayer = ({
         );
       } else if (status === 404) {
         toast.error("Tournament player not found.");
-      } else if (status === 500) {
-        toast.error("Server error while deleting player. Please try again.");
-      } else if (message) {
-        toast.error(message);
       } else {
-        toast.error("Failed to delete player. Please try again.");
+        toast.error(
+          "Failed to delete player. Tournament may have already started or player has matches scheduled."
+        );
       }
     } finally {
       setDeletingPlayers((prev) => ({ ...prev, [tpId]: false }));

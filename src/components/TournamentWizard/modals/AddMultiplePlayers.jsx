@@ -1,27 +1,11 @@
 import React, { useState } from "react";
-import {
-  Modal,
-  Form,
-  Input,
-  Select,
-  Button,
-  Alert,
-  Space,
-  Typography,
-} from "antd";
+import { Modal, Form, Input, Button, Alert, Space, Typography } from "antd";
 import { UsergroupAddOutlined, InfoCircleOutlined } from "@ant-design/icons";
 import { toast } from "react-toastify";
 import { tournamentPlayerService } from "../../../services";
 
 const { TextArea } = Input;
-const { Option } = Select;
 const { Text } = Typography;
-
-// Player Status Options
-const PLAYER_STATUS_OPTIONS = [
-  { value: "Confirmed", label: "Confirmed", color: "#52c41a" },
-  { value: "Unconfirmed", label: "Unconfirmed", color: "#fa8c16" },
-];
 
 const AddMultiplePlayers = ({ visible, onCancel, onSubmit, tournamentId }) => {
   const [form] = Form.useForm();
@@ -40,7 +24,7 @@ const AddMultiplePlayers = ({ visible, onCancel, onSubmit, tournamentId }) => {
       // Prepare data for API
       const bulkData = {
         lines: values.playerNames.trim(),
-        defaultStatus: values.defaultStatus,
+        // defaultStatus removed
       };
 
       // Call API
@@ -163,7 +147,6 @@ Michael Wilson`;
         form={form}
         layout="vertical"
         initialValues={{
-          defaultStatus: "Confirmed",
           playerNames: "",
         }}
       >
@@ -208,40 +191,6 @@ Michael Wilson`;
               fontFamily: "monospace",
             }}
           />
-        </Form.Item>
-
-        <Form.Item
-          name="defaultStatus"
-          label="Default Status for All Players"
-          rules={[{ required: true, message: "Please select default status" }]}
-          tooltip="All players added will have this status"
-        >
-          <Select
-            placeholder="Select default status"
-            style={{ height: "40px" }}
-          >
-            {PLAYER_STATUS_OPTIONS.map((status) => (
-              <Option key={status.value} value={status.value}>
-                <span
-                  style={{
-                    display: "inline-flex",
-                    alignItems: "center",
-                    gap: "8px",
-                  }}
-                >
-                  <span
-                    style={{
-                      width: "8px",
-                      height: "8px",
-                      borderRadius: "50%",
-                      backgroundColor: status.color,
-                    }}
-                  />
-                  {status.label}
-                </span>
-              </Option>
-            ))}
-          </Select>
         </Form.Item>
 
         <div
