@@ -1,8 +1,7 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams } from "react-router-dom";
 import { Spin, message } from "antd";
 import { PlusOutlined, MinusOutlined } from "@ant-design/icons";
-import { useAuth } from "../../contexts/AuthContext";
 import { useTournamentHub } from "../../hooks/useTournamentHub";
 import liveScoreService from "../../services/liveScoreService";
 import CountryFlag from "../../components/common/CountryFlag";
@@ -16,15 +15,46 @@ const TableScoreControl = ({
   onMatchUpdate,
 }) => {
   const { tableId: urlTableId } = useParams();
-  const { token } = useAuth();
+  const tableId = propTableId || urlTableId;
+  // Remove login requirement: do not use token
+  // Device lock: only allow one device per tableId
+  const [deviceLocked, setDeviceLocked] = useState(false);
+  const deviceIdRef = useRef(null);
+
+  useEffect(() => {
+    // Generate a random device ID for this session
+    if (!deviceIdRef.current) {
+      deviceIdRef.current = `${Date.now()}-${Math.random()
+        .toString(36)
+        .substr(2, 8)}`;
+    }
+    if (!tableId) return;
+    const lockKey = `table_lock_${tableId}`;
+    const existing = localStorage.getItem(lockKey);
+    if (existing && existing !== deviceIdRef.current) {
+      setDeviceLocked(true);
+    } else {
+      localStorage.setItem(lockKey, deviceIdRef.current);
+      setDeviceLocked(false);
+    }
+    // Release lock on unload
+    const releaseLock = () => {
+      if (localStorage.getItem(lockKey) === deviceIdRef.current) {
+        localStorage.removeItem(lockKey);
+      }
+    };
+    window.addEventListener("beforeunload", releaseLock);
+    return () => {
+      releaseLock();
+      window.removeEventListener("beforeunload", releaseLock);
+    };
+  }, [tableId]);
   const [loading, setLoading] = useState(true);
   const [match, setMatch] = useState(null);
   const [tournamentId, setTournamentId] = useState(propTournamentId);
   const [currentRack, setCurrentRack] = useState(1);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0 });
   const [updating, setUpdating] = useState(false);
-
-  const tableId = propTableId || urlTableId;
 
   // Handle match updates from SignalR
   const handleMatchUpdated = useCallback(
@@ -63,8 +93,8 @@ const TableScoreControl = ({
     [match, onMatchUpdate]
   );
 
-  // Connect to SignalR for realtime updates
-  const { isConnected } = useTournamentHub(tournamentId, token, {
+  // Connect to SignalR for realtime updates (no token)
+  const { isConnected } = useTournamentHub(tournamentId, null, {
     autoConnect: !!tournamentId,
     onMatchUpdated: handleMatchUpdated,
   });
@@ -250,6 +280,18 @@ const TableScoreControl = ({
     message.info("Referee called!");
     // TODO: Implement referee notification system
   };
+
+  if (deviceLocked) {
+    return (
+      <div className="table-control-locked">
+        <h2>Table is already being controlled from another device.</h2>
+        <p>
+          Only one device can control each table at a time. Please close the
+          other session and try again.
+        </p>
+      </div>
+    );
+  }
 
   if (loading) {
     return (

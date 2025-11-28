@@ -66,13 +66,23 @@ axiosInstance.interceptors.response.use(
       // Force React Query to invalidate user query
       window.dispatchEvent(new Event("auth-logout"));
 
-      // Only show toast and redirect if not already on auth pages
+      // Only show toast and redirect if not already on auth pages or public pages
       const currentPath = window.location.pathname;
       const authPages = ["/login", "/register", "/forgot-password"];
+      // Public pages that do NOT require login
+      const publicPages = [
+        "/table-control",
+        "/tournaments",
+        "/tournaments/view",
+        "/about",
+        "/contact",
+        "/post",
+      ];
+      // Check if current path is public (allow /table-control/:tableId and /tournaments/view/:id)
+      const isPublic = publicPages.some((p) => currentPath.startsWith(p));
 
-      if (!authPages.includes(currentPath)) {
+      if (!authPages.includes(currentPath) && !isPublic) {
         toast.error("Your session has expired. Please log in again.");
-
         // Delay redirect to allow toast to show
         setTimeout(() => {
           window.location.href = "/login";
