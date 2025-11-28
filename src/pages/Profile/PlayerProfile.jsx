@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
-import { Card, Button, message, Spin, Empty } from "antd";
+import { Card, Button, message, Spin, Empty, Table, Tag, Pagination } from "antd";
 import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
 import CountryFlag from "../../components/common/CountryFlag";
 import { playerService, fargoService } from "../../services";
@@ -14,10 +14,25 @@ const PlayerProfile = () => {
   const [playerProfile, setPlayerProfile] = useState(null);
   const [fargoData, setFargoData] = useState(null);
   const [loadingFargo, setLoadingFargo] = useState(false);
+  
+  // Match History State
+  const [matchesData, setMatchesData] = useState(null);
+  const [matchesLoading, setMatchesLoading] = useState(false);
+  const [matchesPage, setMatchesPage] = useState(1);
+  const [matchesPageSize] = useState(10);
 
   useEffect(() => {
     loadPlayerProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Load matches when profile is loaded
+  useEffect(() => {
+    if (playerProfile) {
+      loadMyMatches(1);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [playerProfile]);
 
   const loadPlayerProfile = async () => {
     try {
@@ -33,13 +48,10 @@ const PlayerProfile = () => {
           loadFargoData(profile.fargoId);
         }
       } else {
-        // No profiles returned but not 404
         setPlayerProfile(null);
       }
     } catch (error) {
       console.error("Failed to load player profile:", error);
-      
-      // If 404, user doesn't have player profile yet
       if (error.response?.status === 404 || error.status === 404) {
         console.log("No player profile found");
         setPlayerProfile(null);
@@ -52,6 +64,20 @@ const PlayerProfile = () => {
     }
   };
 
+  const loadMyMatches = async (pageIndex) => {
+    try {
+      setMatchesLoading(true);
+      const data = await playerService.getMyMatches(pageIndex, matchesPageSize);
+      setMatchesData(data);
+      setMatchesPage(pageIndex);
+    } catch (error) {
+      console.error("Failed to load matches:", error);
+      message.error("Failed to load match history");
+    } finally {
+      setMatchesLoading(false);
+    }
+  };
+
   const handleCreateProfile = async () => {
     try {
       setCreating(true);
@@ -59,14 +85,12 @@ const PlayerProfile = () => {
       
       console.log('📝 Calling POST /api/players...');
       
-      // Call POST /api/players (no body needed - auto creates from user account)
       const newProfile = await playerService.createPlayerProfile();
       
       console.log('✅ Player profile created:', newProfile);
       message.success({ content: "Player profile created successfully!", key: "create", duration: 2 });
       setPlayerProfile(newProfile);
       
-      // Load Fargo data if available
       if (newProfile.fargoId) {
         loadFargoData(newProfile.fargoId);
       }
@@ -78,7 +102,6 @@ const PlayerProfile = () => {
       
       if (error.response?.status === 409 || error.status === 409) {
         message.warning("You already have a player profile. Refreshing...");
-        // Reload to get existing profile
         loadPlayerProfile();
       } else if (error.response?.status === 401 || error.status === 401) {
         message.error("Please login to create player profile");
@@ -114,6 +137,79 @@ const PlayerProfile = () => {
     navigate("/profile");
   };
 
+  // Format match result with color
+  const getResultColor = (result) => {
+    return result === "Win" ? "green" : "red";
+  };
+
+  const getResultText = (result) => {
+    return result === "Win" ? "✓ Win" : "✗ Loss";
+  };
+
+  // Match History Table Columns
+  const matchColumns = [
+    {
+      title: "Tournament",
+      dataIndex: "tournamentName",
+      key: "tournamentName",
+      render: (text) => <strong>{text}</strong>,
+      width: 200,
+    },
+    {
+      title: "Opponent",
+      dataIndex: "opponentName",
+      key: "opponentName",
+      width: 150,
+    },
+    {
+      title: "Round",
+      dataIndex: "roundName",
+      key: "roundName",
+      render: (text) => <small>{text}</small>,
+      width: 100,
+    },
+    {
+      title: "Score",
+      dataIndex: "score",
+      key: "score",
+      render: (text) => <strong>{text}</strong>,
+      width: 100,
+    },
+    {
+      title: "Result",
+      dataIndex: "result",
+      key: "result",
+      render: (result) => (
+        <Tag color={getResultColor(result)}>
+          {getResultText(result)}
+        </Tag>
+      ),
+      width: 80,
+    },
+    {
+      title: "Game Type",
+      dataIndex: "gameType",
+      key: "gameType",
+      render: (text) => <small>{text}</small>,
+      width: 100,
+    },
+    {
+      title: "Date",
+      dataIndex: "matchDate",
+      key: "matchDate",
+      render: (date) => (
+        <small>
+          {date ? new Date(date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          }) : "-"}
+        </small>
+      ),
+      width: 120,
+    },
+  ];
+
   if (loading) {
     return (
       <div className="player-profile-page">
@@ -128,13 +224,11 @@ const PlayerProfile = () => {
     );
   }
 
-  // Show Create Profile UI if no profile exists
   if (!playerProfile) {
     return (
       <div className="player-profile-page">
         <Sidebar />
         <div className="player-profile-main">
-          {/* Header Section */}
           <div className="player-profile-header">
             <div className="player-profile-header-content">
               <Button
@@ -147,7 +241,6 @@ const PlayerProfile = () => {
             </div>
           </div>
 
-          {/* Empty State with Create Button */}
           <div className="player-profile-empty-container">
             <Card style={{ maxWidth: 600, margin: '0 auto', textAlign: 'center', padding: '40px 20px' }}>
               <Empty 
@@ -183,7 +276,6 @@ const PlayerProfile = () => {
       <Sidebar />
       
       <div className="player-profile-main">
-        {/* Header Section */}
         <div className="player-profile-header">
           <div className="player-profile-header-content">
             <Button
@@ -196,9 +288,7 @@ const PlayerProfile = () => {
           </div>
         </div>
 
-        {/* Main Content - HORIZONTAL LAYOUT */}
         <div className="player-profile-content">
-          {/* Profile Card - Avatar + Info + Stats in ONE ROW */}
           <Card className="player-profile-info-card" style={{ padding: '40px' }}>
             <div style={{ 
               display: 'flex', 
@@ -206,7 +296,6 @@ const PlayerProfile = () => {
               alignItems: 'flex-start',
               flexWrap: 'wrap'
             }}>
-              {/* LEFT: Avatar */}
               <div style={{ 
                 display: 'flex', 
                 flexDirection: 'column',
@@ -248,9 +337,7 @@ const PlayerProfile = () => {
                 )}
               </div>
 
-              {/* RIGHT: Name + Contact + Stats Grid */}
               <div style={{ flex: 1, minWidth: 600 }}>
-                {/* Name Section */}
                 <div style={{ marginBottom: 24 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
                     {playerProfile.country && (
@@ -279,7 +366,6 @@ const PlayerProfile = () => {
                     )}
                   </div>
                   
-                  {/* Contact Info */}
                   <div style={{ 
                     display: 'flex', 
                     gap: 24, 
@@ -295,13 +381,11 @@ const PlayerProfile = () => {
                   </div>
                 </div>
 
-                {/* Stats Grid - 4 columns horizontal */}
                 <div style={{
                   display: 'grid',
                   gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
                   gap: 16
                 }}>
-                  {/* Skill Level */}
                   {playerProfile.skillLevel && (
                     <div style={{
                       background: 'rgba(229, 179, 0, 0.1)',
@@ -319,7 +403,6 @@ const PlayerProfile = () => {
                     </div>
                   )}
 
-                  {/* FargoRate */}
                   <div style={{
                     background: '#fff',
                     border: '2px solid #EBEBEE',
@@ -344,7 +427,6 @@ const PlayerProfile = () => {
                     )}
                   </div>
 
-                  {/* Tournaments */}
                   <div style={{
                     background: '#fff',
                     border: '2px solid #EBEBEE',
@@ -353,13 +435,14 @@ const PlayerProfile = () => {
                     textAlign: 'center'
                   }}>
                     <div style={{ fontSize: 11, color: 'rgba(73, 69, 79, 0.70)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 500 }}>
-                      Tournaments
+                      Total Matches
                     </div>
-                    <div style={{ fontSize: 28, fontWeight: 700, color: '#413B89' }}>0</div>
-                    <div style={{ fontSize: 10, color: 'rgba(73, 69, 79, 0.60)' }}>Played</div>
+                    <div style={{ fontSize: 28, fontWeight: 700, color: '#413B89' }}>
+                      {matchesData?.totalRecords || 0}
+                    </div>
+                    <div style={{ fontSize: 10, color: 'rgba(73, 69, 79, 0.60)' }}>Completed</div>
                   </div>
 
-                  {/* Win Rate */}
                   <div style={{
                     background: '#fff',
                     border: '2px solid #EBEBEE',
@@ -370,7 +453,12 @@ const PlayerProfile = () => {
                     <div style={{ fontSize: 11, color: 'rgba(73, 69, 79, 0.70)', marginBottom: 8, textTransform: 'uppercase', fontWeight: 500 }}>
                       Win Rate
                     </div>
-                    <div style={{ fontSize: 28, fontWeight: 700, color: '#0EAD69' }}>0%</div>
+                    <div style={{ fontSize: 28, fontWeight: 700, color: '#0EAD69' }}>
+                      {matchesData?.items && matchesData.items.length > 0
+                        ? Math.round((matchesData.items.filter(m => m.result === "Win").length / matchesData.items.length) * 100)
+                        : 0
+                      }%
+                    </div>
                     <div style={{ fontSize: 10, color: 'rgba(73, 69, 79, 0.60)' }}>Overall</div>
                   </div>
                 </div>
@@ -381,20 +469,41 @@ const PlayerProfile = () => {
           {/* Match History Section */}
           <Card className="player-profile-match-history-card">
             <h2 className="player-profile-section-title">Match History</h2>
-            <Empty 
-              description="No matches played yet"
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-            />
+            {matchesLoading ? (
+              <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                <Spin size="large" tip="Loading matches..." />
+              </div>
+            ) : matchesData?.items && matchesData.items.length > 0 ? (
+              <>
+                <Table
+                  dataSource={matchesData.items}
+                  columns={matchColumns}
+                  rowKey="matchId"
+                  pagination={false}
+                  size="small"
+                  scroll={{ x: 1000 }}
+                />
+                {matchesData.totalPages > 1 && (
+                  <div style={{ marginTop: 16, textAlign: 'center' }}>
+                    <Pagination
+                      current={matchesPage}
+                      total={matchesData.totalRecords}
+                      pageSize={matchesPageSize}
+                      onChange={(page) => loadMyMatches(page)}
+                      showSizeChanger={false}
+                      showTotal={(total, range) => `${range[0]}-${range[1]} of ${total}`}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <Empty 
+                description="No matches played yet"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            )}
           </Card>
 
-          {/* Tournaments Section */}
-          <Card className="player-profile-tournaments-card">
-            <h2 className="player-profile-section-title">Tournaments</h2>
-            <Empty 
-              description="No tournaments joined yet"
-              image={Empty.PRESENTED_IMAGE_SIMPLE}
-            />
-          </Card>
         </div>
       </div>
     </div>

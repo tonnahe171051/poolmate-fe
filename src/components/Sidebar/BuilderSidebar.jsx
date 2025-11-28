@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { Modal, message } from "antd";
 import tournamentService from "../../services/tournamentService";
 import {
@@ -13,11 +13,14 @@ import {
   BarChartOutlined,
   DollarOutlined,
   SettingOutlined,
+  TableOutlined,
 } from "@ant-design/icons";
 import "./builderSidebar.css";
 
-const BuilderSidebar = ({ tournamentId, activePage }) => {
+const BuilderSidebar = ({ tournamentId: propTournamentId, activePage }) => {
   const navigate = useNavigate();
+  const { id: paramId } = useParams();
+  const tournamentId = propTournamentId || paramId;
 
   const menuItems = [
     {
@@ -55,6 +58,12 @@ const BuilderSidebar = ({ tournamentId, activePage }) => {
       icon: <AppstoreOutlined />,
       label: "Matches",
       path: `/builder/${tournamentId}/matches`,
+    },
+    {
+      key: "tables",
+      icon: <TableOutlined />,
+      label: "Tables",
+      path: `/builder/${tournamentId}/tables`,
     },
     {
       key: "schedule",

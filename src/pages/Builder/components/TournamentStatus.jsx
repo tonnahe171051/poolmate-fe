@@ -1,10 +1,12 @@
 import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button, message, Modal } from "antd";
 import { PlayCircleOutlined, ExclamationCircleOutlined, CheckCircleOutlined } from "@ant-design/icons";
 import tournamentService from "../../../services/tournamentService";
 import "./tournamentStatus.css";
 
 const TournamentStatus = ({ tournament, onTournamentStarted }) => {
+  const navigate = useNavigate();
   const [isStarting, setIsStarting] = useState(false);
   const [isCompleting, setIsCompleting] = useState(false);
 
@@ -171,7 +173,12 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
       );
       
       message.destroy("complete");
-      message.success("Tournament has been completed!");
+      message.success("Tournament has been completed successfully!", 2);
+      
+      // Redirect to builder dashboard after 2 seconds
+      setTimeout(() => {
+        navigate("/builder/dashboard");
+      }, 2000);
       
       // Refresh data
       if (onTournamentStarted) {
@@ -194,7 +201,12 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
             {}
           );
           message.destroy("complete");
-          message.success("✅ Tournament has been completed!");
+          message.success("✅ Tournament has been completed successfully!", 2);
+          
+          // Redirect to builder dashboard after 2 seconds
+          setTimeout(() => {
+            navigate("/builder/dashboard");
+          }, 2000);
           
           if (onTournamentStarted) {
             onTournamentStarted();

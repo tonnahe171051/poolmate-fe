@@ -4,7 +4,6 @@ import { Button, Tabs, Spin, Alert } from "antd";
 import {
   LeftOutlined,
   ShareAltOutlined,
-  CodeOutlined,
 } from "@ant-design/icons";
 import TournamentOverview from "./TournamentOverview";
 import TournamentBracket from "./TournamentBracket";
@@ -34,10 +33,6 @@ const ViewTournament = () => {
 
   const handleShare = () => {
     console.log("Share tournament");
-  };
-
-  const handleEmbed = () => {
-    console.log("Embed tournament");
   };
 
   // Show error state if fetch failed
@@ -87,13 +82,6 @@ const ViewTournament = () => {
             {tournament?.name || "Loading..."}
           </h1>
           <div className="view-tournament__actions">
-            <Button
-              icon={<CodeOutlined />}
-              onClick={handleEmbed}
-              className="view-tournament__action-btn"
-            >
-              Embed
-            </Button>
             <Button
               icon={<ShareAltOutlined />}
               onClick={handleShare}

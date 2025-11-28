@@ -42,6 +42,25 @@ const playerService = {
       throw error.response?.data || error;
     }
   },
+
+  /**
+   * Get my match history (completed matches)
+   * GET /api/players/my-matches?pageIndex=1&pageSize=20
+   */
+  getMyMatches: async (pageIndex = 1, pageSize = 20) => {
+    try {
+      const response = await axiosInstance.get("/players/my-matches", {
+        params: {
+          pageIndex,
+          pageSize
+        }
+      });
+      return response.data.data;
+    } catch (error) {
+      console.error("Get my matches error:", error);
+      throw error.response?.data || error;
+    }
+  },
 };
 
 export default playerService;
