@@ -11,6 +11,8 @@
   z-index: 900; /* Below header (header is 1000) */
   display: flex;
   flex-direction: column;
+  box-sizing: border-box;
+  margin-top: 0;
 }
 
 .builder-sidebar__content {

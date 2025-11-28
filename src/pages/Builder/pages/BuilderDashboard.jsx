@@ -26,6 +26,23 @@ const BuilderDashboard = () => {
         setLoading(true);
         const data = await tournamentService.getTournamentDetail(id);
         
+        // Fetch players to calculate proper stats
+        let players = [];
+        try {
+          players = await tournamentService.getTournamentPlayers(id);
+        } catch (error) {
+          console.warn("Failed to fetch tournament players:", error);
+        }
+        
+        // Calculate player stats based on status
+        const confirmedPlayers = players.filter(p => p.status === "Confirmed").length;
+        const unconfirmedPlayers = players.filter(p => p.status === "Pending").length;
+        const waitingListPlayers = players.filter(p => p.status === "Waiting").length;
+        
+        data.confirmedPlayers = confirmedPlayers;
+        data.unconfirmedPlayers = unconfirmedPlayers;
+        data.waitingListPlayers = waitingListPlayers;
+        
         // Fetch status summary if tournament is started to get real match stats
         if (data.isStarted) {
           try {
@@ -135,12 +152,12 @@ const BuilderDashboard = () => {
   };
 
   const handleNavigateToTables = () => {
-    navigate(`/builder/${id}/schedule`);
+    navigate(`/builder/${id}/tables`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  const handleNavigateToBracket = () => {
-    navigate(`/builder/${id}/bracket`);
+  const handleNavigateToMatches = () => {
+    navigate(`/builder/${id}/matches`);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -472,7 +489,7 @@ const BuilderDashboard = () => {
               <div className="stat-card">
                 <div className="stat-card__header">
                   <h3 className="stat-card__title">MATCHES ({progress.total || 0})</h3>
-                  <button className="stat-card__link" onClick={handleNavigateToBracket}>
+                  <button className="stat-card__link" onClick={handleNavigateToMatches}>
                     View All
                   </button>
                 </div>

@@ -2,11 +2,6 @@
   text-align: center;
 }
 
-/* Add padding for fixed header */
-body {
-  padding-top: 80px;
-}
-
 .App-logo {
   height: 40vmin;
   pointer-events: none;

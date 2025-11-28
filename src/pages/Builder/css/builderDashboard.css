@@ -10,7 +10,6 @@
   flex: 1;
   margin-left: 80px;
   padding: 24px;
-  padding-top: 104px; /* 80px header + 24px spacing */
 }
 
 .builder-dashboard__loading,

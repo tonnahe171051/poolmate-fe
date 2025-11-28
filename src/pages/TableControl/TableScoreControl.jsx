@@ -4,6 +4,7 @@ import { Spin, message } from "antd";
 import { PlusOutlined, MinusOutlined } from "@ant-design/icons";
 import { useTournamentHub } from "../../hooks/useTournamentHub";
 import liveScoreService from "../../services/liveScoreService";
+import tableService from "../../services/tableService";
 import CountryFlag from "../../components/common/CountryFlag";
 import "./tableScoreControl.css";
 
@@ -51,6 +52,7 @@ const TableScoreControl = ({
   }, [tableId]);
   const [loading, setLoading] = useState(true);
   const [match, setMatch] = useState(null);
+  const [tableLabel, setTableLabel] = useState(null);
   const [tournamentId, setTournamentId] = useState(propTournamentId);
   const [currentRack, setCurrentRack] = useState(1);
   const [elapsedTime, setElapsedTime] = useState({ hours: 0, minutes: 0 });
@@ -151,6 +153,22 @@ const TableScoreControl = ({
             tableId: tid2,
             rowVersion: matchData.rowVersion,
           });
+
+          // Fetch table label from all tables
+          if (tid && tid2) {
+            try {
+              const allTables = await tableService.getTables(tid);
+              const currentTable = allTables.find(t => t.id === tid2);
+              if (currentTable && currentTable.label) {
+                setTableLabel(currentTable.label);
+              } else {
+                setTableLabel(`Table ${tid2}`);
+              }
+            } catch (error) {
+              console.warn("Failed to fetch table list:", error);
+              setTableLabel(`Table ${tid2}`);
+            }
+          }
 
           const totalRacks =
             (matchData.scoreP1 || 0) + (matchData.scoreP2 || 0);
@@ -325,7 +343,7 @@ const TableScoreControl = ({
       {!compact && (
         <div className="table-control__header">
           <h1 className="table-control__title">
-            Table {match.tableId} - Match {match.matchNumber}
+            {tableLabel || `Table ${match.tableId}`} - Match {match.matchNumber}
           </h1>
           <div className="table-control__race">
             <span>

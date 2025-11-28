@@ -7,12 +7,6 @@ import {
   EyeOutlined,
   AppstoreOutlined,
   UserOutlined,
-  BellOutlined,
-  CalendarOutlined,
-  TrophyOutlined,
-  BarChartOutlined,
-  DollarOutlined,
-  SettingOutlined,
   TableOutlined,
 } from "@ant-design/icons";
 import "./builderSidebar.css";
@@ -36,10 +30,10 @@ const BuilderSidebar = ({ tournamentId: propTournamentId, activePage }) => {
       path: `/builder/${tournamentId}/viewer`,
     },
     {
-      key: "bracket",
+      key: "matches",
       icon: <AppstoreOutlined />,
-      label: "Bracket",
-      path: `/builder/${tournamentId}/bracket`,
+      label: "Matches",
+      path: `/builder/${tournamentId}/matches`,
     },
     {
       key: "players",
@@ -48,52 +42,10 @@ const BuilderSidebar = ({ tournamentId: propTournamentId, activePage }) => {
       path: `/builder/${tournamentId}/players`,
     },
     {
-      key: "notifications",
-      icon: <BellOutlined />,
-      label: "Notifications",
-      path: `/builder/${tournamentId}/notifications`,
-    },
-    {
-      key: "matches",
-      icon: <AppstoreOutlined />,
-      label: "Matches",
-      path: `/builder/${tournamentId}/matches`,
-    },
-    {
       key: "tables",
       icon: <TableOutlined />,
       label: "Tables",
       path: `/builder/${tournamentId}/tables`,
-    },
-    {
-      key: "schedule",
-      icon: <CalendarOutlined />,
-      label: "Schedule",
-      path: `/builder/${tournamentId}/schedule`,
-    },
-    {
-      key: "tournament",
-      icon: <TrophyOutlined />,
-      label: "Tournament",
-      path: `/builder/${tournamentId}/details`,
-    },
-    {
-      key: "statistics",
-      icon: <BarChartOutlined />,
-      label: "Statistics",
-      path: `/builder/${tournamentId}/statistics`,
-    },
-    {
-      key: "payouts",
-      icon: <DollarOutlined />,
-      label: "Payouts",
-      path: `/builder/${tournamentId}/payouts`,
-    },
-    {
-      key: "settings",
-      icon: <SettingOutlined />,
-      label: "Settings",
-      path: `/builder/${tournamentId}/settings`,
     },
   ];
 

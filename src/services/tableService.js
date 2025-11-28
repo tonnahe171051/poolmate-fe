@@ -102,6 +102,22 @@ const tableService = {
       console.error("Error deleting tables:", error);
       throw error;
     }
+  },
+
+  /**
+   * Lấy thông tin chi tiết một bàn
+   * GET /api/tournaments/{tournamentId}/tables/{tableId}
+   */
+  getTableDetail: async (tournamentId, tableId) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/tables/${tableId}`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching table detail:", error);
+      throw error;
+    }
   }
 };
 

@@ -74,9 +74,11 @@
 .table-control__header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 30px;
   padding: 0 20px;
+  gap: 20px;
+  flex-wrap: wrap;
 }
 
 .table-control__title {
@@ -85,6 +87,8 @@
   color: #333;
   margin: 0;
   text-shadow: none;
+  flex: 1;
+  min-width: 300px;
 }
 
 .table-control__race {
@@ -99,6 +103,7 @@
   display: flex;
   align-items: center;
   gap: 12px;
+  white-space: nowrap;
 }
 
 .connection-status {
