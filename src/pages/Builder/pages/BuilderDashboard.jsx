@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { CheckCircleOutlined, ClockCircleOutlined } from "@ant-design/icons";
-import { Spin, Empty, message } from "antd";
+import { CheckCircleOutlined, ClockCircleOutlined, ArrowLeftOutlined } from "@ant-design/icons";
+import { Spin, Empty, message, Button } from "antd";
 import tournamentService from "../../../services/tournamentService";
 import {
   getPlayerTypeLabel,
@@ -161,6 +161,11 @@ const BuilderDashboard = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  const handleBackToBuilder = () => {
+    navigate('/builder');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
   if (loading) {
     return (
       <div className="builder-dashboard">
@@ -197,6 +202,18 @@ const BuilderDashboard = () => {
       <BuilderSidebar tournamentId={id} activePage="dashboard" />
       
       <div className="builder-dashboard__container">
+        {/* Back Button */}
+        <div style={{ padding: '16px 24px', borderBottom: '1px solid #f0f0f0' }}>
+          <Button 
+            type="text" 
+            icon={<ArrowLeftOutlined />}
+            onClick={handleBackToBuilder}
+            style={{ fontSize: '14px' }}
+          >
+            Back to Builder
+          </Button>
+        </div>
+
         <div className="builder-dashboard__content">
           {/* Left Column - TODO List */}
           <div className="builder-dashboard__left">

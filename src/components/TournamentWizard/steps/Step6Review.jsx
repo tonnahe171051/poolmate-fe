@@ -23,11 +23,11 @@ const formatEnumValue = (value) => {
     .trim();
 };
 
-// Helper to format currency
+// Helper to format currency (VND)
 const formatCurrencyValue = (value) => {
   if (value === null || value === undefined) return "N/A";
   if (value === 0) return "Free";
-  return `$${parseFloat(value).toFixed(2)}`;
+  return `${parseFloat(value).toLocaleString('vi-VN')} VND`;
 };
 
 const Step6Review = ({
@@ -45,6 +45,7 @@ const Step6Review = ({
   const handleFinish = () => {
     if (tournamentId) {
       message.success("Tournament created successfully!");
+      // Navigate to tournament dashboard: /builder/:id/dashboard
       navigate(`/builder/${tournamentId}/dashboard`);
     } else {
       message.error("Tournament ID not found");
@@ -215,7 +216,7 @@ const Step6Review = ({
       onBack={onBack}
       onClear={onClear}
       isLastStep={true}
-      nextButtonText="Go to Dashboard"
+      nextButtonText="Finish"
     >
       <div className="review-container">
         <div className="review-header">
@@ -282,18 +283,6 @@ const Step6Review = ({
               </div>
             </div>
           </div>
-        </div>
-      </div>
-
-      <div className="review-actions">
-        <Button onClick={onBack}>Back</Button>
-        <div>
-          <Button onClick={onClear} style={{ marginRight: 8 }}>
-            Clear
-          </Button>
-          <Button type="primary" onClick={handleFinish} className="finish-button">
-            Finish
-          </Button>
         </div>
       </div>
     </StepForm>

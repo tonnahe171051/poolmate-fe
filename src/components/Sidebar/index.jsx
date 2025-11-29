@@ -22,12 +22,6 @@ const sidebarItems = [
     path: "/player-profile",
   },
   {
-    key: "edit-profile",
-    icon: <EditOutlined />,
-    label: "Edit Profile",
-    path: "/profile/edit",
-  },
-  {
     key: "social-feed",
     icon: <MessageOutlined />,
     label: "Social Feed",

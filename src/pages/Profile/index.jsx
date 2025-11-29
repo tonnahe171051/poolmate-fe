@@ -108,18 +108,35 @@ const Profile = () => {
   const validateForm = () => {
     const errors = {};
 
-    // No required fields in edit mode - all fields are optional
-    // Only validate phone number format if provided
+    // Validate FirstName (max 30 characters)
+    if (userProfile.firstName.trim()) {
+      if (userProfile.firstName.trim().length > 30) {
+        errors.firstName = 'First name cannot exceed 30 characters';
+      }
+    }
+
+    // Validate LastName (max 30 characters)
+    if (userProfile.lastName.trim()) {
+      if (userProfile.lastName.trim().length > 30) {
+        errors.lastName = 'Last name cannot exceed 30 characters';
+      }
+    }
+
+    // Validate Nickname (max 30 characters)
+    if (userProfile.nickname.trim()) {
+      if (userProfile.nickname.trim().length > 30) {
+        errors.nickname = 'Nickname cannot exceed 30 characters';
+      }
+    }
+
+    // Validate phone number if provided
+    // Backend regex: ^[\d\s\-\+\(\)]{7,20}$
     if (userProfile.phoneNumber.trim()) {
-      // Check if it's only whitespace
-      if (userProfile.phoneNumber.trim().length === 0) {
-        errors.phoneNumber = 'Phone number cannot be only whitespace';
-      } else {
-        // Match backend regex: optional '+' followed by 10-15 digits
-        const phoneRegex = /^\+?\d{10,15}$/;
-        if (!phoneRegex.test(userProfile.phoneNumber.trim())) {
-          errors.phoneNumber = 'Invalid phone number. Must be 10-15 digits, optional leading \'+\'';
-        }
+      const phoneRegex = /^[\d\s\-\+\(\)]{7,20}$/;
+      const cleanPhone = userProfile.phoneNumber.replace(/[\s\-\(\)]/g, '');
+      
+      if (!phoneRegex.test(userProfile.phoneNumber) || cleanPhone.length < 7) {
+        errors.phoneNumber = 'Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567';
       }
     }
 
@@ -166,13 +183,48 @@ const Profile = () => {
       [field]: value,
     }));
 
-    // Clear validation error for this field
-    if (validationErrors[field]) {
-      setValidationErrors((prev) => ({
-        ...prev,
-        [field]: null,
-      }));
+    // Real-time validation for name fields
+    const errors = { ...validationErrors };
+    
+    if (field === "firstName") {
+      if (value.trim().length > 30) {
+        errors.firstName = "First name cannot exceed 30 characters";
+      } else {
+        errors.firstName = null;
+      }
     }
+    
+    if (field === "lastName") {
+      if (value.trim().length > 50) {
+        errors.lastName = "Last name cannot exceed 50 characters";
+      } else {
+        errors.lastName = null;
+      }
+    }
+    
+    if (field === "nickname") {
+      if (value.trim().length > 50) {
+        errors.nickname = "Nickname cannot exceed 50 characters";
+      } else {
+        errors.nickname = null;
+      }
+    }
+    
+    if (field === "phoneNumber") {
+      if (value.trim()) {
+        const phoneRegex = /^[\d\s\-\+\(\)]{7,20}$/;
+        const cleanPhone = value.replace(/[\s\-\(\)]/g, "");
+        if (!phoneRegex.test(value) || cleanPhone.length < 7) {
+          errors.phoneNumber = "Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567";
+        } else {
+          errors.phoneNumber = null;
+        }
+      } else {
+        errors.phoneNumber = null;
+      }
+    }
+    
+    setValidationErrors(errors);
   };
 
   // Handle avatar upload
@@ -284,6 +336,7 @@ const Profile = () => {
                         }
                         placeholder="Enter your first name"
                         className={validationErrors.firstName ? "error" : ""}
+                        maxLength={30}
                       />
                       {validationErrors.firstName && (
                         <div className="validation-error">
@@ -313,6 +366,7 @@ const Profile = () => {
                         }
                         placeholder="Enter your last name"
                         className={validationErrors.lastName ? "error" : ""}
+                        maxLength={30}
                       />
                       {validationErrors.lastName && (
                         <div className="validation-error">
@@ -382,6 +436,7 @@ const Profile = () => {
                         }
                         placeholder="Enter your nickname"
                         className={validationErrors.nickname ? "error" : ""}
+                        maxLength={30}
                       />
                       {validationErrors.nickname && (
                         <div className="validation-error">
