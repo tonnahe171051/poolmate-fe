@@ -99,7 +99,7 @@ const ManageUsers = () => {
         params.country = selectedCountry;
       }
 
-      // Add role filter
+      // Add role filter (Backend supports: Admin, Player)
       if (selectedRole !== 'all') {
         params.role = selectedRole;
       }
@@ -506,22 +506,22 @@ const ManageUsers = () => {
   };
 
   // Get status color and text based on lockoutEnd or isLockedOut
+  // Status chỉ có: Active (không bị lock) hoặc Lock (bị lock)
   const getStatusInfo = (user) => {
     // Backend có thể trả về isLockedOut hoặc lockoutEnd
     const isLocked = user.isLockedOut || (user.lockoutEnd && new Date(user.lockoutEnd) > new Date());
     
     if (isLocked) {
       return { color: 'error', text: 'Locked' };
-    } else if (user.emailConfirmed) {
-      return { color: 'success', text: 'Active' };
     } else {
-      return { color: 'warning', text: 'Pending' };
+      return { color: 'success', text: 'Active' };
     }
   };
 
   // Get role color
+  // Roles: Admin, Player (2 roles only)
   const getRoleColor = (roles) => {
-    if (!roles || roles.length === 0) return 'blue'; // Default User color
+    if (!roles || roles.length === 0) return 'blue'; // Default Player color
     const role = roles[0]; // Lấy role đầu tiên
     
     switch (role) {
@@ -529,8 +529,6 @@ const ManageUsers = () => {
         return 'red';
       case 'Player':
         return 'green';
-      case 'User':
-        return 'blue';
       default:
         return 'default';
     }
@@ -576,7 +574,7 @@ const ManageUsers = () => {
       key: 'roles',
       width: 120,
       render: (roles) => {
-        const role = roles && roles.length > 0 ? roles[0] : 'User';
+        const role = roles && roles.length > 0 ? roles[0] : 'Player';
         return <Tag color={getRoleColor(roles)}>{role}</Tag>;
       },
     },
@@ -782,7 +780,6 @@ const ManageUsers = () => {
               <Option value="all">All Roles</Option>
               <Option value="Admin">Admin</Option>
               <Option value="Player">Player</Option>
-              <Option value="User">User</Option>
             </Select>
           </Col>
           <Col xs={12} sm={6} md={3}>
@@ -891,7 +888,7 @@ const ManageUsers = () => {
                 </Title>
                 <Space size="large" style={{ marginTop: 8 }}>
                   <Tag color={getRoleColor(selectedUser.roles)}>
-                    {selectedUser.roles && selectedUser.roles.length > 0 ? selectedUser.roles[0] : 'User'}
+                    {selectedUser.roles && selectedUser.roles.length > 0 ? selectedUser.roles[0] : 'Player'}
                   </Tag>
                   <Tag color={getStatusInfo(selectedUser).color}>
                     {getStatusInfo(selectedUser).text}

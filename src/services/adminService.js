@@ -38,7 +38,7 @@ const adminService = {
    * @param {boolean} [params.isLockedOut] - Filter đang bị lock
    * @param {string} [params.country] - Filter theo quốc gia
    * @param {string} [params.city] - Filter theo thành phố
-   * @param {string} [params.role] - Filter theo role: "User", "Admin", "Organizer"
+   * @param {string} [params.role] - Filter theo role: "Admin", "Player"
    * @param {string} [params.createdFrom] - Từ ngày tạo (ISO date)
    * @param {string} [params.createdTo] - Đến ngày tạo (ISO date)
    * @param {string} [params.sortBy] - Sort field: "username", "email", "createdat", "firstname", "lastname", "fullname"
