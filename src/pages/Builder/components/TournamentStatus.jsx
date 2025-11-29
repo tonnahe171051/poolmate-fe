@@ -177,7 +177,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
       
       // Redirect to builder dashboard after 2 seconds
       setTimeout(() => {
-        navigate("/builder/dashboard");
+        navigate(`/builder/${tournament.id}/dashboard`);
       }, 2000);
       
       // Refresh data
@@ -205,7 +205,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
           
           // Redirect to builder dashboard after 2 seconds
           setTimeout(() => {
-            navigate("/builder/dashboard");
+            navigate(`/builder/${tournament.id}/dashboard`);
           }, 2000);
           
           if (onTournamentStarted) {

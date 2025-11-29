@@ -217,6 +217,7 @@ const Step6Review = ({
       onClear={onClear}
       isLastStep={true}
       nextButtonText="Finish"
+      hideClearButton={true}
     >
       <div className="review-container">
         <div className="review-header">

@@ -17,6 +17,7 @@ const StepForm = ({
   children,
   customActions,
   nextButtonText,
+  hideClearButton = false,
 }) => {
   const [formData, setFormData] = useState({});
   const [validationErrors, setValidationErrors] = useState({});
@@ -178,13 +179,15 @@ const StepForm = ({
           </div>
 
           <div className="step-form__actions-right">
-            <Button
-              onClick={handleClear}
-              size="large"
-              style={{ marginRight: 16 }}
-            >
-              Clear
-            </Button>
+            {!hideClearButton && (
+              <Button
+                onClick={handleClear}
+                size="large"
+                style={{ marginRight: 16 }}
+              >
+                Clear
+              </Button>
+            )}
 
             <Button
               type="primary"
