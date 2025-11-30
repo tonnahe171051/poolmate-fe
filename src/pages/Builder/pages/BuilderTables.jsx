@@ -213,6 +213,14 @@ const BuilderTables = () => {
     if (!newTable.label.trim()) errors.label = "Please enter table label";
     if (!newTable.size) errors.size = "Please select table size";
     if (!newTable.make) errors.make = "Please select manufacture";
+    
+    // Validate streaming URL if provided
+    if (newTable.streamingTable && newTable.streamingUrl) {
+      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
+      if (!urlPattern.test(newTable.streamingUrl.trim())) {
+        errors.streamingUrl = "Please enter a valid URL (e.g., https://youtube.com/...)";
+      }
+    }
 
     setValidationErrors(errors);
     if (Object.keys(errors).length > 0) return;
@@ -249,12 +257,17 @@ const BuilderTables = () => {
       errors.numbers = "Numbers must be greater than 0";
     } else if (endNumber < startNumber) {
       errors.numbers = "End Number must be greater than or equal to Start Number";
+    } else if (endNumber - startNumber + 1 > 50) {
+      errors.numbers = "Cannot add more than 50 tables at once";
     }
     if (!size) errors.size = "Please select table size";
     if (!make) errors.make = "Please select manufacture";
 
     setMultipleValidationErrors(errors);
-    if (Object.keys(errors).length > 0) return;
+    if (Object.keys(errors).length > 0) {
+      message.error(Object.values(errors)[0]);
+      return;
+    }
 
     try {
       setSubmitting(true);
@@ -271,7 +284,9 @@ const BuilderTables = () => {
       setAddModalVisible(false);
       fetchTables();
     } catch (error) {
-      message.error("Failed to create tables");
+      // Show API error message
+      const errorMessage = error.response?.data?.message || "Failed to create tables";
+      message.error(errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -537,7 +552,7 @@ const BuilderTables = () => {
                     <Col span={24}>
                       <label className="form-field__label">Streaming URL</label>
                       <Input
-                        placeholder="Enter streaming URL"
+                        placeholder="Enter streaming URL (e.g., https://youtube.com/...)"
                         value={newTable.streamingUrl}
                         onChange={(e) =>
                           setNewTable((prev) => ({
@@ -545,7 +560,11 @@ const BuilderTables = () => {
                             streamingUrl: e.target.value,
                           }))
                         }
+                        status={validationErrors.streamingUrl ? "error" : ""}
                       />
+                      {validationErrors.streamingUrl && (
+                        <div className="error-text">{validationErrors.streamingUrl}</div>
+                      )}
                     </Col>
                   )}
                 </Row>

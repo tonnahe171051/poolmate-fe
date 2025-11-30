@@ -181,6 +181,14 @@ const Step3General = ({
     if (!newTable.make) {
       errors.make = "Please select manufacture";
     }
+    
+    // Validate streaming URL if provided
+    if (newTable.streamingTable && newTable.streamingUrl) {
+      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
+      if (!urlPattern.test(newTable.streamingUrl.trim())) {
+        errors.streamingUrl = "Please enter a valid URL (e.g., https://youtube.com/...)";
+      }
+    }
 
     setValidationErrors(errors);
 
@@ -268,6 +276,8 @@ const Step3General = ({
       errors.numbers = "Numbers must be greater than 0";
     } else if (endNumber < startNumber) {
       errors.numbers = "End Number must be greater than or equal to Start Number";
+    } else if (endNumber - startNumber + 1 > 50) {
+      errors.numbers = "Cannot add more than 50 tables at once";
     }
     
     if (!size) {
@@ -280,7 +290,7 @@ const Step3General = ({
     setMultipleValidationErrors(errors);
 
     if (Object.keys(errors).length > 0) {
-      message.error("Please fix validation errors before creating tables");
+      message.error(Object.values(errors)[0]);
       return;
     }
 
@@ -404,6 +414,15 @@ const Step3General = ({
     if (!newTable.label.trim()) {
       message.error("Please enter table label");
       return;
+    }
+
+    // Validate streaming URL if provided
+    if (newTable.streamingTable && newTable.streamingUrl) {
+      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+      if (!urlPattern.test(newTable.streamingUrl.trim())) {
+        message.error("Please enter a valid streaming URL");
+        return;
+      }
     }
 
     if (!tournamentId) {
@@ -1031,7 +1050,13 @@ const Step3General = ({
                           placeholder="Enter streaming URL (e.g., https://youtube.com/watch?v=...)"
                           value={newTable.streamingUrl}
                           onChange={(e) => setNewTable(prev => ({ ...prev, streamingUrl: e.target.value }))}
+                          status={validationErrors.streamingUrl ? 'error' : ''}
                         />
+                        {validationErrors.streamingUrl && (
+                          <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                            {validationErrors.streamingUrl}
+                          </div>
+                        )}
                       </Col>
                     )}
                   </Row>

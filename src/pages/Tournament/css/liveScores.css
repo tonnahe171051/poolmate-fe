@@ -1,140 +1,165 @@
-﻿/* Live Scores Styles */
+﻿/* Live Scores Styles - Enhanced Design */
 .live-scores-wrapper {
   max-width: 1400px;
   margin: 28px auto;
   padding: 0 20px;
 }
 
-/* Grid 3 cột mặc định */
+/* Grid Layout */
 .live-scores-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  gap: 24px;
 }
 
-@media (max-width: 1024px) {
+@media (max-width: 1200px) {
   .live-scores-grid {
     grid-template-columns: repeat(2, 1fr);
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 768px) {
   .live-scores-grid {
     grid-template-columns: 1fr;
   }
 }
 
-/* Race label */
-.race-label {
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
-  color: #666;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-  margin: 0 0 10px 0;
-  font-size: 14px;
-  text-transform: uppercase;
+/* Table Card Wrapper */
+.table-card-wrapper {
+  position: relative;
 }
 
-/* Card */
-.score-card {
-  background: white;
+/* Table Card */
+.live-scores-wrapper .table-card {
+  background: #fff;
   border-radius: 16px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
-  border: 2px solid #E5B300;
   overflow: hidden;
-  transition: all 0.3s ease;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+  border: 2px solid #E5B300;
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.score-card:hover {
-  box-shadow: 0 8px 24px rgba(229, 179, 0, 0.3);
-  transform: translateY(-4px);
+.live-scores-wrapper .table-card:hover {
+  transform: translateY(-6px);
+  box-shadow: 0 12px 40px rgba(229, 179, 0, 0.25);
+  border-color: #d4a500;
 }
 
-@media (max-width: 420px) {
-  .score-card {
-    grid-template-columns: 80px 1fr 62px;
-  }
+/* Live status glow effect */
+.live-scores-wrapper .table-card.status--live {
+  border-color: #E5B300;
+  box-shadow: 0 4px 20px rgba(229, 179, 0, 0.2);
+}
+
+.live-scores-wrapper .table-card.status--live:hover {
+  box-shadow: 0 12px 40px rgba(229, 179, 0, 0.3);
 }
 
 /* Table Header */
-.table-pill {
+.live-scores-wrapper .table-header {
   background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
-  padding: 16px;
+  padding: 16px 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
   border-bottom: 2px solid #E5B300;
-  text-align: center;
+  position: relative;
 }
 
-.pill-content {
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+.live-scores-wrapper .table-card.status--live .table-header {
+  background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+  border-bottom-color: #E5B300;
+}
+
+.live-scores-wrapper .table-name {
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-size: 22px;
   font-weight: 800;
-  font-size: 20px;
-  color: #333;
+  color: #1a1a1a;
   letter-spacing: 0.5px;
 }
 
-/* Status indicator badge */
-.status--tv .table-pill::after,
-.status--pending .table-pill::after,
-.status--live .table-pill::after,
-.status--finished .table-pill::after {
-  content: '';
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  margin-left: 8px;
-  vertical-align: middle;
+.live-scores-wrapper .race-info {
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: #666;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: rgba(0, 0, 0, 0.05);
+  padding: 4px 12px;
+  border-radius: 20px;
 }
 
-.status--tv .table-pill::after {
+/* Live Indicator */
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  color: #E5B300;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: rgba(229, 179, 0, 0.1);
+  padding: 4px 12px;
+  border-radius: 20px;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
   background: #E5B300;
-  box-shadow: 0 0 8px rgba(229, 179, 0, 0.6);
-}
-
-.status--pending .table-pill::after {
-  background: #9CA3AF;
-}
-
-.status--live .table-pill::after {
-  background: #10B981;
-  box-shadow: 0 0 8px rgba(16, 185, 129, 0.6);
-  animation: pulse 2s ease-in-out infinite;
-}
-
-.status--finished .table-pill::after {
-  background: #EF4444;
+  border-radius: 50%;
+  animation: pulse 1.5s ease-in-out infinite;
 }
 
 @keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
+  0%, 100% { 
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% { 
+    opacity: 0.5;
+    transform: scale(0.9);
+  }
 }
 
-/* Card Body (players) */
-.card-body {
+/* Players Section */
+.players-section {
   padding: 20px;
 }
 
+/* Player Row */
 .live-scores-wrapper .player-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 12px 16px;
-  margin-bottom: 12px;
-  border: 2px solid #FFF8E1;
+  padding: 14px 16px;
+  background: #f9fafb;
+  border: 2px solid transparent;
   border-radius: 12px;
   transition: all 0.2s ease;
 }
 
-.live-scores-wrapper .player-row:last-child {
-  margin-bottom: 0;
-}
-
 .live-scores-wrapper .player-row:hover {
+  background: #fff;
   border-color: #E5B300;
-  background: #FFFBF0;
+  box-shadow: 0 2px 8px rgba(229, 179, 0, 0.15);
 }
 
+.live-scores-wrapper .player-row.winning {
+  background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%);
+  border-color: #E5B300;
+}
+
+.live-scores-wrapper .player-row.winning .player-score {
+  color: #E5B300;
+  text-shadow: 0 2px 4px rgba(229, 179, 0, 0.3);
+}
+
+/* Player Info */
 .live-scores-wrapper .player-info {
   display: flex;
   align-items: center;
@@ -143,124 +168,140 @@
   flex: 1;
 }
 
-.live-scores-wrapper .player-flag {
-  width: 24px !important;
-  height: 24px !important;
-  border-radius: 50%;
-  object-fit: cover;
-  border: 2px solid #E5B300;
-  flex: 0 0 24px;
-}
-
 .live-scores-wrapper .player-name {
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
-  font-weight: 800;
-  letter-spacing: 0.3px;
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
   font-size: 16px;
+  font-weight: 700;
+  color: #1a1a1a;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  color: #1a1a1a !important;
-  min-width: 0;
 }
 
-.live-scores-wrapper .player-name--muted {
-  color: #555 !important;
-  font-weight: 700;
-}
-
-/* Score Display */
+/* Player Score */
 .live-scores-wrapper .player-score {
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-size: 36px;
   font-weight: 900;
-  font-size: 32px;
   color: #E5B300;
   min-width: 50px;
   text-align: right;
+  line-height: 1;
+  transition: all 0.2s ease;
 }
 
 .live-scores-wrapper .player-row:hover .player-score {
   transform: scale(1.1);
-  transition: transform 0.2s ease;
 }
 
-/* Winning score highlight */
-.status--finished .player-score.win {
-  color: #10B981;
+/* VS Divider */
+.vs-divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px 0;
 }
 
-/* Losing score muted */
-.live-scores-wrapper .player-score.muted {
-  color: #D1D5DB;
-  font-size: 28px;
-}
-
-/* Match Progress Section */
-.match-progress {
-  padding: 16px 20px;
-  background: #FAFAFA;
-  border-top: 1px solid #E5E7EB;
-}
-
-.progress-bar-container {
-  position: relative;
-  width: 100%;
-  height: 10px;
-  background: #E5E7EB;
-  border-radius: 10px;
-  overflow: hidden;
-  margin-bottom: 12px;
-}
-
-.progress-bar-fill {
-  position: absolute;
-  left: 0;
-  top: 0;
-  height: 100%;
-  background: linear-gradient(90deg, #E5B300 0%, #FFD700 100%);
-  border-radius: 10px;
-  transition: width 0.5s ease;
-}
-
-/* Progress bar color for finished matches */
-.status--finished .progress-bar-fill {
-  background: linear-gradient(90deg, #10B981 0%, #34D399 100%);
-}
-
-/* Progress bar color for pending matches */
-.status--pending .progress-bar-fill,
-.status--tv .progress-bar-fill {
-  background: #D1D5DB;
-}
-
-.progress-percentage {
-  position: absolute;
-  right: 10px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
+.vs-divider span {
+  font-family: 'Barlow Semi Condensed', system-ui, sans-serif;
+  font-size: 12px;
   font-weight: 800;
-  font-size: 11px;
-  color: rgba(0, 0, 0, 0.6);
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.8);
-  z-index: 1;
+  color: #9CA3AF;
+  text-transform: uppercase;
+  letter-spacing: 2px;
+  position: relative;
+  padding: 0 16px;
 }
 
-.match-info {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-family: 'Barlow Semi Condensed', system-ui, -apple-system, sans-serif;
-  font-size: 13px;
-  font-weight: 600;
+.vs-divider span::before,
+.vs-divider span::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  width: 40px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #E5E7EB);
 }
 
-.match-label {
-  color: #666;
+.vs-divider span::before {
+  right: 100%;
+  background: linear-gradient(90deg, transparent, #E5E7EB);
 }
 
-.match-time {
-  display: flex;
-  align-items: center;
-  color: #999;
+.vs-divider span::after {
+  left: 100%;
+  background: linear-gradient(90deg, #E5E7EB, transparent);
+}
+
+/* Pending/Empty State */
+.live-scores-wrapper .table-card.status--pending {
+  border-color: #D1D5DB;
+  opacity: 0.8;
+}
+
+.live-scores-wrapper .table-card.status--pending .table-header {
+  background: linear-gradient(135deg, #F3F4F6 0%, #E5E7EB 100%);
+  border-bottom-color: #D1D5DB;
+}
+
+.live-scores-wrapper .table-card.status--pending .player-name {
+  color: #9CA3AF;
+}
+
+.live-scores-wrapper .table-card.status--pending .player-score {
+  color: #D1D5DB;
+}
+
+/* Finished State */
+.live-scores-wrapper .table-card.status--finished {
+  border-color: #E5B300;
+}
+
+.live-scores-wrapper .table-card.status--finished .table-header {
+  background: linear-gradient(135deg, #FFF8E1 0%, #FFECB3 100%);
+  border-bottom-color: #E5B300;
+}
+
+/* Country Flag Styling */
+.live-scores-wrapper .player-info img {
+  width: 24px !important;
+  height: 18px !important;
+  border-radius: 3px;
+  object-fit: cover;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  flex-shrink: 0;
+}
+
+/* Empty State */
+.live-scores-wrapper .ant-empty {
+  padding: 60px 20px;
+}
+
+/* Responsive Adjustments */
+@media (max-width: 480px) {
+  .live-scores-wrapper {
+    padding: 0 12px;
+  }
+
+  .live-scores-wrapper .table-header {
+    padding: 12px 16px;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .live-scores-wrapper .table-name {
+    font-size: 18px;
+  }
+
+  .players-section {
+    padding: 16px;
+  }
+
+  .live-scores-wrapper .player-row {
+    padding: 12px 14px;
+  }
+
+  .live-scores-wrapper .player-score {
+    font-size: 28px;
+  }
 }

@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState, useEffect } from "react";
 import { Empty } from "antd";
 import {
   TournamentStatus,
@@ -11,9 +11,169 @@ import {
   getBracketOrderingLabel,
   getStatusColor,
 } from "../../../constants/tournamentEnums";
+import tournamentService from "../../../services/tournamentService";
+import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/tournamentOverview.css";
 
 const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
+  const [playerStats, setPlayerStats] = useState([]);
+  const [playersMap, setPlayersMap] = useState({});
+
+  // Fetch players list to get country data
+  useEffect(() => {
+    if (!tournament?.id) return;
+    
+    (async () => {
+      try {
+        const response = await tournamentService.getTournamentPlayers(tournament.id);
+        const players = Array.isArray(response) ? response : response?.data || [];
+        // Create a map of playerId/displayName to country
+        const pMap = {};
+        players.forEach(p => {
+          if (p.tournamentPlayerId) pMap[p.tournamentPlayerId] = p.country;
+          if (p.playerId) pMap[p.playerId] = p.country;
+          if (p.displayName) pMap[p.displayName.toLowerCase()] = p.country;
+        });
+        setPlayersMap(pMap);
+      } catch (err) {
+        console.warn("Players list not available:", err);
+      }
+    })();
+  }, [tournament?.id]);
+
+  // Fetch player stats for results
+  useEffect(() => {
+    if (!tournament?.id) return;
+    
+    const isInProgress = tournament?.status === "InProgress" || tournament?.status === "In Progress" || tournament?.status === 1;
+    const isCompleted = tournament?.status === "Completed" || tournament?.status === 2;
+    
+    if ((isInProgress || isCompleted) && !tournament?.playerStats?.length) {
+      (async () => {
+        try {
+          const response = await tournamentService.getPlayerStats(tournament.id);
+          const stats = Array.isArray(response) ? response : response?.data || [];
+          setPlayerStats(stats);
+        } catch (err) {
+          console.warn("Player stats not available:", err);
+          // Fallback to standings data
+          if (tournament?.standings) {
+            const fallbackStats = [];
+            if (tournament.standings.champion) {
+              fallbackStats.push({ ...tournament.standings.champion, ranking: 1 });
+            }
+            if (tournament.standings.runnerUp) {
+              fallbackStats.push({ ...tournament.standings.runnerUp, ranking: 2 });
+            }
+            if (tournament.standings.additionalPlacements) {
+              tournament.standings.additionalPlacements.forEach((p, idx) => {
+                fallbackStats.push({ ...p, ranking: p.placementRank || (3 + idx) });
+              });
+            }
+            setPlayerStats(fallbackStats);
+          }
+        }
+      })();
+    } else if (tournament?.playerStats?.length) {
+      setPlayerStats(tournament.playerStats);
+    }
+  }, [tournament?.id, tournament?.status, tournament?.playerStats, tournament?.standings]);
+
+  // Calculate progress from matches data
+  const calculateProgress = useMemo(() => {
+    if (!tournament) return { percentage: 0, completed: 0, total: 0, hasChampion: false };
+    
+    const hasChampion = !!tournament.standings?.champion;
+    const totalMatches = tournament.matches?.total || 0;
+    const completedMatches = tournament.matches?.completed || 0;
+    
+    let percentage = 0;
+    if (hasChampion) {
+      percentage = 100;
+    } else if (totalMatches > 0) {
+      percentage = Math.round((completedMatches / totalMatches) * 100);
+    }
+    
+    return { percentage, completed: completedMatches, total: totalMatches, hasChampion };
+  }, [tournament]);
+
+  // Get sorted players for results table
+  const sortedPlayerStats = useMemo(() => {
+    const stats = playerStats || tournament?.playerStats || [];
+    if (!stats.length) return [];
+    
+    return [...stats].sort((a, b) => {
+      // Sort by ranking first
+      if (a.ranking && b.ranking) return a.ranking - b.ranking;
+      if (a.placementRank && b.placementRank) return a.placementRank - b.placementRank;
+      // Then by wins
+      if ((a.matchesWon || a.wins) !== (b.matchesWon || b.wins)) {
+        return (b.matchesWon || b.wins || 0) - (a.matchesWon || a.wins || 0);
+      }
+      return 0;
+    });
+  }, [playerStats, tournament?.playerStats]);
+
+  // Get top 3 for podium
+  const podiumPlayers = useMemo(() => {
+    const champion = tournament?.standings?.champion;
+    const runnerUp = tournament?.standings?.runnerUp;
+    const thirdPlace = tournament?.standings?.additionalPlacements?.[0];
+    
+    return { champion, runnerUp, thirdPlace };
+  }, [tournament?.standings]);
+
+  // Render match history badges (W/L)
+  const renderMatchHistory = (player) => {
+    const wins = player.matchesWon || player.wins || 0;
+    const losses = player.matchesLost || player.losses || 0;
+    
+    const badges = [];
+    // Generate W badges
+    for (let i = 0; i < Math.min(wins, 6); i++) {
+      badges.push(<span key={`w-${i}`} className="match-badge win">W</span>);
+    }
+    // Generate L badges  
+    for (let i = 0; i < Math.min(losses, 4); i++) {
+      badges.push(<span key={`l-${i}`} className="match-badge loss">L</span>);
+    }
+    
+    return badges.length > 0 ? badges : <span className="no-matches">-</span>;
+  };
+
+  // Get place display
+  const getPlaceDisplay = (player, index) => {
+    if (player.ranking) return player.ranking;
+    if (player.placementRank) return player.placementRank;
+    if (player.placement === "Champion") return 1;
+    if (player.placement === "Runner-Up") return 2;
+    if (player.placement === "Semi-Finalist") return index <= 3 ? "3" : "3";
+    return index + 1;
+  };
+
+  // Get medal for top 3
+  const getMedal = (place) => {
+    if (place === 1) return "🥇";
+    if (place === 2) return "🥈";
+    if (place === 3 || place === "3") return "🥉";
+    return null;
+  };
+
+  // Get country for player (from player data or playersMap)
+  const getPlayerCountry = (player) => {
+    if (player.country) return player.country;
+    if (player.tournamentPlayerId && playersMap[player.tournamentPlayerId]) {
+      return playersMap[player.tournamentPlayerId];
+    }
+    if (player.playerId && playersMap[player.playerId]) {
+      return playersMap[player.playerId];
+    }
+    if (player.displayName && playersMap[player.displayName.toLowerCase()]) {
+      return playersMap[player.displayName.toLowerCase()];
+    }
+    return null;
+  };
+
   if (!tournament) {
     return (
       <div className="view-tournament__empty">
@@ -107,24 +267,36 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         </div>
       );
     } else if (isStatusInProgress(tournament.status)) {
+      const progress = calculateProgress;
       return (
-        <div className="view-tournament__section">
+        <div className="view-tournament__section in-progress-section">
           <div className="view-tournament__section-header">
-            <h2>TOURNAMENT STATUS</h2>
+            <h2>OVERVIEW</h2>
             {renderStatusBadge()}
           </div>
-          <div className="tournament-in-progress">
-            <div className="progress-icon">🎱</div>
-            <div className="progress-text">Tournament is currently in progress</div>
-            <div className="progress-stats">
-              <div className="stat-item">
-                <span className="stat-label">Players</span>
-                <span className="stat-value">{tournament.totalPlayers}</span>
-              </div>
-              <div className="stat-item">
-                <span className="stat-label">Tables</span>
-                <span className="stat-value">{tournament.totalTables}</span>
-              </div>
+          
+          {/* Progress Bar Section - InProgress Tournament */}
+          <div className="tournament-progress-container">
+            <div className="tournament-progress-bar">
+              <div 
+                className="tournament-progress-fill" 
+                style={{ width: `${progress.percentage}%` }}
+              />
+              <span className="tournament-progress-text">
+                {progress.percentage}% Complete ({progress.completed} of {progress.total} matches)
+              </span>
+            </div>
+          </div>
+
+          {/* Stats Row */}
+          <div className="in-progress-stats">
+            <div className="stat-box">
+              <span className="stat-box-label">PLAYERS</span>
+              <span className="stat-box-value">{tournament.totalPlayers}</span>
+            </div>
+            <div className="stat-box">
+              <span className="stat-box-label">TABLES</span>
+              <span className="stat-box-value">{tournament.totalTables}</span>
             </div>
           </div>
         </div>
@@ -378,16 +550,100 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         {/* Dynamic registration/status section based on tournament status */}
         {renderRegistrationSection()}
 
-        {/* Results Section - Only show for completed tournaments */}
-        {isStatusCompleted(tournament.status) && (
-          <div className="view-tournament__section">
+        {/* Results Section - Show for in-progress and completed tournaments */}
+        {(isStatusInProgress(tournament.status) || isStatusCompleted(tournament.status)) && (
+          <div className="view-tournament__section results-section">
             <div className="view-tournament__section-header">
               <h2>RESULTS</h2>
             </div>
-            <div className="results-empty">
-              <div className="empty-icon">🏆</div>
-              <div className="empty-text">Results will be available soon</div>
-            </div>
+
+            {/* Podium - Top 3 */}
+            {(podiumPlayers.champion || podiumPlayers.runnerUp || podiumPlayers.thirdPlace) && (
+              <div className="results-podium">
+                {/* 2nd Place - Left */}
+                <div className="podium-item podium-second">
+                  {podiumPlayers.runnerUp ? (
+                    <>
+                      <div className="podium-rank">②</div>
+                      <div className="podium-name">{podiumPlayers.runnerUp.displayName}</div>
+                    </>
+                  ) : (
+                    <div className="podium-empty">-</div>
+                  )}
+                </div>
+                
+                {/* 1st Place - Center (Elevated) */}
+                <div className="podium-item podium-first">
+                  {podiumPlayers.champion ? (
+                    <>
+                      <div className="podium-rank">①</div>
+                      <div className="podium-name">{podiumPlayers.champion.displayName}</div>
+                    </>
+                  ) : (
+                    <div className="podium-empty">-</div>
+                  )}
+                </div>
+                
+                {/* 3rd Place - Right */}
+                <div className="podium-item podium-third">
+                  {podiumPlayers.thirdPlace ? (
+                    <>
+                      <div className="podium-rank">③</div>
+                      <div className="podium-name">{podiumPlayers.thirdPlace.displayName}</div>
+                    </>
+                  ) : (
+                    <div className="podium-empty">-</div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* Podium Base Bar */}
+            {(podiumPlayers.champion || podiumPlayers.runnerUp || podiumPlayers.thirdPlace) && (
+              <div className="podium-base">
+                <div className="podium-bar second">2nd</div>
+                <div className="podium-bar first">1st</div>
+                <div className="podium-bar third">3rd</div>
+              </div>
+            )}
+            
+            {/* Results Table */}
+            {sortedPlayerStats.length > 0 ? (
+              <div className="results-table">
+                <div className="results-table-header">
+                  <div className="col-place">Place</div>
+                  <div className="col-name">Name</div>
+                  <div className="col-history">Match History</div>
+                </div>
+                <div className="results-table-body">
+                  {sortedPlayerStats.map((player, index) => {
+                    const place = getPlaceDisplay(player, index);
+                    const medal = getMedal(place);
+                    const country = getPlayerCountry(player);
+                    return (
+                      <div key={player.tournamentPlayerId || index} className="result-row">
+                        <div className="col-place">
+                          {medal && <span className="medal">{medal}</span>}
+                          <span className="place-number">{place}</span>
+                        </div>
+                        <div className="col-name">
+                          {country && <CountryFlag countryCode={country} size="small" />}
+                          <span className="player-name">{player.displayName || player.name || "Unknown"}</span>
+                        </div>
+                        <div className="col-history">
+                          {renderMatchHistory(player)}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              <div className="results-empty">
+                <div className="empty-icon">🏆</div>
+                <div className="empty-text">Results will be available soon</div>
+              </div>
+            )}
           </div>
         )}
 

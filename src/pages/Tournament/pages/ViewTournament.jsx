@@ -10,6 +10,7 @@ import TournamentBracket from "./TournamentBracket";
 import LiveScores from "./LiveScores";
 import Players from "./Players";
 import useTournamentDetail from "../../../hooks/queries/useTournamentDetail";
+import tournamentHubService from "../../../services/tournamentHubService";
 import "../css/viewTournament.css";
 
 const { TabPane } = Tabs;
@@ -20,7 +21,48 @@ const ViewTournament = () => {
   const [activeTab, setActiveTab] = useState("overview");
   
   // Use custom hook to fetch tournament detail
-  const { tournament, loading, error } = useTournamentDetail(parseInt(id));
+  const { tournament, loading, error, refetch } = useTournamentDetail(parseInt(id));
+
+  // SignalR connection for real-time updates
+  useEffect(() => {
+    const token = localStorage.getItem("token"); // Fixed: was "accessToken"
+    const tournamentId = parseInt(id);
+    
+    if (!token || !id) {
+      console.log("[SignalR] Skipped - no token or id");
+      return;
+    }
+
+    const setupSignalR = async () => {
+      try {
+        console.log("[SignalR] Connecting to tournament:", tournamentId);
+        await tournamentHubService.startConnection(token);
+        const joinResult = await tournamentHubService.joinTournament(tournamentId);
+        console.log("[SignalR] Connected:", joinResult);
+      } catch (err) {
+        console.warn("[SignalR] Connection failed:", err.message);
+      }
+    };
+
+    setupSignalR();
+
+    // Subscribe to match updates to refetch data
+    const unsubscribeMatch = tournamentHubService.onMatchUpdated((matchData) => {
+      console.log("[SignalR] 🔴 Match updated - refetching...");
+      refetch();
+    });
+
+    const unsubscribeBracket = tournamentHubService.onBracketUpdated((bracketData) => {
+      console.log("[SignalR] 🔴 Bracket updated - refetching...");
+      refetch();
+    });
+
+    return () => {
+      unsubscribeMatch();
+      unsubscribeBracket();
+      tournamentHubService.leaveTournament(tournamentId);
+    };
+  }, [id, refetch]);
 
   // Scroll to top when component mounts or id changes
   useEffect(() => {
