@@ -74,6 +74,7 @@ export const BracketPreviewSection = ({
   tournamentPlayers = [],
   bracketGenerationMode,
   manualAssignments = [],
+  manualAssignmentsEdited = false,
   onAssignPlayer,
   onRemoveAssignment,
   onRegenerateRandom,
@@ -83,31 +84,16 @@ export const BracketPreviewSection = ({
   const isSeededOrdering =
     currentTournamentData?.bracketOrdering === "Seeded" ||
     currentTournamentData?.stage1Ordering === "Seeded";
-  // Add useEffect to monitor changes
-  useEffect(() => {
-    console.log("🔄 BracketPreviewSection Props Changed:", {
-      manualAssignmentsCount: manualAssignments.length,
-      manualAssignments,
-      tournamentPlayersCount: tournamentPlayers.length,
-    });
-  }, [manualAssignments, tournamentPlayers]);
+  // Add useEffect to monitor changes (kept minimal for now)
+  useEffect(() => {}, [manualAssignments, tournamentPlayers]);
 
   // Transform preview data to ViewBracket format
   const transformedPlayers = useMemo(() => {
-    console.log("Transforming players - START:", {
-      mode: bracketGenerationMode,
-      assignmentsCount: manualAssignments.length,
-      assignments: manualAssignments,
-      tournamentPlayers: tournamentPlayers.map((p) => ({
-        id: p.id,
-        name: p.displayName,
-      })),
-    });
+    // Prepare transformed players for ViewBracket
 
     // In empty mode, ONLY use manual assignments (show empty bracket if no assignments)
     if (bracketGenerationMode === "empty") {
       if (manualAssignments.length === 0) {
-        console.log("Empty mode - no assignments yet");
         return [];
       }
 
@@ -129,18 +115,12 @@ export const BracketPreviewSection = ({
             country: player.country || null,
           };
 
-          console.log(
-            "Creating player for slot",
-            assignment.slotPosition,
-            ":",
-            transformedPlayer
-          );
+          // created transformed player for slot
 
           return transformedPlayer;
         })
         .filter(Boolean);
 
-      console.log("Transformed players (empty mode) - END:", players);
       return players;
     }
 
@@ -164,24 +144,17 @@ export const BracketPreviewSection = ({
             country: player.country || null,
           };
 
-          console.log(
-            "Creating player for slot",
-            assignment.slotPosition,
-            ":",
-            transformedPlayer
-          );
+          // created transformed player for slot
 
           return transformedPlayer;
         })
         .filter(Boolean);
 
-      console.log("Transformed players - END:", players);
       return players;
     }
 
     // Fallback: extract from bracket preview data (before auto-conversion)
     if (!bracketData?.stage1?.rounds?.[0]?.matches) {
-      console.log("No bracket data available");
       return [];
     }
 
@@ -220,7 +193,6 @@ export const BracketPreviewSection = ({
       }
     });
 
-    console.log("Final transformed players:", players);
     return players;
   }, [
     bracketData,
@@ -229,10 +201,8 @@ export const BracketPreviewSection = ({
     bracketGenerationMode,
   ]);
 
-  // Monitor transformedPlayers changes
-  useEffect(() => {
-    console.log("transformedPlayers updated:", transformedPlayers);
-  }, [transformedPlayers]);
+  // Monitor transformedPlayers changes (no-op)
+  useEffect(() => {}, [transformedPlayers]);
 
   // Calculate available players (not yet assigned)
   const availablePlayers = useMemo(() => {
@@ -437,7 +407,10 @@ export const BracketPreviewSection = ({
                     }
                     doubleFinals={effectiveBracketMode === "double"}
                     bracketSize={calculatedBracketSize}
-                    empty={false}
+                    empty={
+                      bracketGenerationMode === "empty" ||
+                      manualAssignmentsEdited === true
+                    }
                     isInteractive={true}
                     onAssignPlayer={onAssignPlayer}
                   />

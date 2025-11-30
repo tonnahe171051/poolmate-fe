@@ -41,6 +41,7 @@ const Step4General = (props) => {
     previewMode,
     bracketGenerationMode,
     manualAssignments,
+    manualAssignmentsEdited,
     handlePreviewBracket,
     handleRegenerateRandom,
     handleAssignPlayer,
@@ -283,6 +284,7 @@ const Step4General = (props) => {
           tournamentPlayers={tournamentPlayers}
           bracketGenerationMode={bracketGenerationMode}
           manualAssignments={manualAssignments}
+          manualAssignmentsEdited={manualAssignmentsEdited}
           onAssignPlayer={handleAssignPlayer}
           onRemoveAssignment={handleRemoveAssignment}
           onRegenerateRandom={handleRegenerateRandom}

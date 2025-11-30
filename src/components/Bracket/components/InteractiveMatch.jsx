@@ -53,8 +53,13 @@ const InteractiveMatch = ({
       canDrop: () => isDroppable,
       drop: (item) => {
         if (!isDroppable) return;
-        if (onAssignPlayer && match?.id) {
-          const matchIndex = parseInt(match.id.split("-m")[1]);
+        if (onAssignPlayer && match) {
+          // Prefer API-provided positionInRound (1-based) when available,
+          // convert to zero-based match index. Fallback to parsing match.id.
+          const matchIndex =
+            typeof match.positionInRound === "number"
+              ? Math.max(0, match.positionInRound - 1)
+              : parseInt((match.id || "").split("-m")[1] || "0");
           const slotPosition = matchIndex * 2;
           onAssignPlayer(slotPosition, item.player.id);
         }
@@ -72,8 +77,13 @@ const InteractiveMatch = ({
       canDrop: () => isDroppable,
       drop: (item) => {
         if (!isDroppable) return;
-        if (onAssignPlayer && match?.id) {
-          const matchIndex = parseInt(match.id.split("-m")[1]);
+        if (onAssignPlayer && match) {
+          // Prefer API-provided positionInRound (1-based) when available,
+          // convert to zero-based match index. Fallback to parsing match.id.
+          const matchIndex =
+            typeof match.positionInRound === "number"
+              ? Math.max(0, match.positionInRound - 1)
+              : parseInt((match.id || "").split("-m")[1] || "0");
           const slotPosition = matchIndex * 2 + 1;
           onAssignPlayer(slotPosition, item.player.id);
         }

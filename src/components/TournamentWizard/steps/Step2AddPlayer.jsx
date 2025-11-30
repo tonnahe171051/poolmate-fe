@@ -23,6 +23,7 @@ import {
 import { useEffect, useState } from "react";
 import { toast } from "react-toastify";
 import { tournamentPlayerService } from "../../../services";
+import { useQueryClient } from "@tanstack/react-query";
 import AddMultiplePlayers from "../modals/AddMultiplePlayers";
 import AddPlayer from "../modals/AddPlayer";
 import LinkPlayerModal from "../modals/LinkPlayerModal";
@@ -38,6 +39,7 @@ const Step2AddPlayer = ({
   isLastStep,
   tournamentId,
 }) => {
+  const queryClient = useQueryClient();
   const [players, setPlayers] = useState([]);
   const [searchValue, setSearchValue] = useState("");
   const [isAddPlayerVisible, setIsAddPlayerVisible] = useState(false);
@@ -99,6 +101,16 @@ const Step2AddPlayer = ({
       }));
 
       setPlayers(formattedPlayers);
+      // Update react-query cache so other components (Step4) see the new list
+      try {
+        queryClient.setQueryData(
+          ["tournamentPlayers", tournamentId],
+          playersData
+        );
+      } catch (e) {
+        // swallow cache errors
+        console.debug("Failed to set tournamentPlayers cache:", e);
+      }
     } catch (error) {
       console.error("Error loading tournament players:", error);
 
