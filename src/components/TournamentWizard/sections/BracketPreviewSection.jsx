@@ -437,7 +437,10 @@ export const BracketPreviewSection = ({
                     }
                     doubleFinals={effectiveBracketMode === "double"}
                     bracketSize={calculatedBracketSize}
-                    empty={false}
+                    empty={
+                      bracketGenerationMode === "empty" ||
+                      manualAssignments.length > 0
+                    }
                     isInteractive={true}
                     onAssignPlayer={onAssignPlayer}
                   />
