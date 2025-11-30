@@ -8,6 +8,7 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
   const [previewMode, setPreviewMode] = useState(null); // null | 'preview' | 'created'
   const [bracketGenerationMode, setBracketGenerationMode] = useState(null); // null | 'auto' (was 'random') | 'empty'
   const [manualAssignments, setManualAssignments] = useState([]); // For manual player assignments
+  const [manualAssignmentsEdited, setManualAssignmentsEdited] = useState(false); // Track if user manually edited assignments
   const [manualClearMode, setManualClearMode] = useState(false); // Track if user clicked Clear
 
   // Fetch tournament details
@@ -33,7 +34,6 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
             error.response?.status === 404 ||
             error.response?.status === 400
           ) {
-            console.log("ℹ️ Bracket not found for tournament", tournamentId);
             return null;
           }
           // For other errors, throw to trigger error state
@@ -114,7 +114,9 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
       tpId: s ? mapNameToTpId(s.name, s.seed) : null,
     }));
 
+    // Auto-converted from preview; do not mark as user-edited
     setManualAssignments(assignments);
+    setManualAssignmentsEdited(false);
   }, [
     bracketPreview,
     tournamentPlayers,
@@ -125,19 +127,15 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
   // Create bracket mutation - Only called on Next button
   const createBracketMutation = useMutation({
     mutationFn: async ({ tournamentId, type, manualAssignments }) => {
-      console.log("🎯 Creating bracket with type:", type);
-
       const payload = {
         type: type, // "Automatic" for random, "Manual" for manual assignments
         manualAssignments: type === "Manual" ? manualAssignments : undefined,
       };
 
-      console.log("📤 Sending request to create bracket...", payload);
       const response = await tournamentService.createBracket(
         tournamentId,
         payload
       );
-      console.log("✅ Bracket created successfully:", response);
       return response;
     },
     onSuccess: () => {
@@ -174,38 +172,34 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     setManualClearMode(false); // Exit manual clear mode
     // Clear existing assignments so new preview can be auto-converted
     setManualAssignments([]);
+    // reset edited flag since this is an automatic regeneration
+    setManualAssignmentsEdited(false);
     refetchPreview();
     message.info("Regenerating bracket...");
   };
 
   // Handle manual player assignment
   const handleAssignPlayer = (slotPosition, tpId) => {
-    console.log("Assigning player:", { slotPosition, tpId });
+    // Prevent assigning a player already assigned elsewhere (use current state)
+    const alreadyAssigned = manualAssignments.find((a) => a.tpId === tpId);
+    if (alreadyAssigned) {
+      message.warning("Player already assigned to another slot");
+      return;
+    }
 
     setManualAssignments((prev) => {
       const existing = prev.find((a) => a.slotPosition === slotPosition);
 
-      // Check if player already assigned elsewhere
-      const alreadyAssigned = prev.find((a) => a.tpId === tpId);
-      if (alreadyAssigned) {
-        console.warn(
-          "⚠️ Player already assigned at slot",
-          alreadyAssigned.slotPosition
-        );
-        message.warning("Player already assigned to another slot");
-        return prev;
-      }
-
       if (existing) {
         // Update existing slot
-        console.log("Updating slot", slotPosition);
+        setManualAssignmentsEdited(true);
         return prev.map((a) =>
           a.slotPosition === slotPosition ? { slotPosition, tpId } : a
         );
       }
 
       // Add new assignment
-      console.log("Adding new slot", slotPosition);
+      setManualAssignmentsEdited(true);
       return [...prev, { slotPosition, tpId }];
     });
 
@@ -214,10 +208,10 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Handle remove player assignment
   const handleRemoveAssignment = (slotPosition) => {
-    console.log("Removing assignment at slot", slotPosition);
     setManualAssignments((prev) =>
       prev.filter((a) => a.slotPosition !== slotPosition)
     );
+    setManualAssignmentsEdited(true);
     message.success("Player removed");
   };
 
@@ -427,6 +421,7 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     previewMode,
     bracketGenerationMode,
     manualAssignments,
+    manualAssignmentsEdited,
     handlePreviewBracket,
     handleRegenerateRandom,
     handleAssignPlayer,

@@ -72,7 +72,7 @@ const ViewBracket = ({
     try {
       // If we have API data, use it to build matches
       if (apiData?.brackets && apiData.brackets.length > 0) {
-        console.log("📊 Building bracket from API data...");
+        // building bracket from API data
 
         // Get winners bracket (or first bracket)
         const winnersBracket =
@@ -147,25 +147,34 @@ const ViewBracket = ({
           });
         });
 
-        console.log(`✅ Built ${allRounds.length} rounds from API`);
+        // built rounds from API
         return allRounds;
       }
 
       // Original logic for generating matches from players
       const count = seededPlayers.length;
 
-      // Validate and normalize bracketSize
-      let validBracketSize = bracketSize;
-      if (
-        !validBracketSize ||
-        validBracketSize < 2 ||
-        isNaN(validBracketSize)
-      ) {
-        validBracketSize = Math.max(4, nextPow2(Math.max(count, 2)));
-      }
+      // Determine highest seed (respect manual slot assignments)
+      const highestSeed = seededPlayers.reduce(
+        (max, p) => Math.max(max, p?.seed || 0),
+        0
+      );
 
-      // Ensure bracketSize is power of 2
-      const brSize = nextPow2(validBracketSize);
+      // If we're in empty/manual mode, respect the configured bracketSize
+      // supplied by the parent (do not shrink). Otherwise choose an adaptive
+      // bracket size: smallest power of two that can hold all players or
+      // the highest seed.
+      let brSize;
+      if (empty) {
+        const validBracketSize =
+          bracketSize && bracketSize >= 2 && !isNaN(bracketSize)
+            ? bracketSize
+            : Math.max(4, nextPow2(Math.max(count, 2)));
+        brSize = nextPow2(validBracketSize);
+      } else {
+        const minimalNeeded = Math.max(count, highestSeed, 2);
+        brSize = nextPow2(minimalNeeded);
+      }
 
       // Validate brSize
       if (brSize < 2 || isNaN(brSize)) {
@@ -174,38 +183,54 @@ const ViewBracket = ({
       }
 
       // Build participants array
-      const participants = [];
-      if (empty) {
-        // For empty/manual mode, populate with assigned players
-        console.log(" Building empty bracket with assignments...");
-        for (let i = 0; i < brSize; i++) {
-          // Find player assigned to this slot (seed matches slot + 1)
-          const assignedPlayer = seededPlayers.find((p) => p.seed === i + 1);
+      const participants = new Array(brSize).fill(null);
 
+      if (empty) {
+        // For empty/manual mode, place players by their seed (slotPosition + 1)
+        // building empty bracket with assignments
+        for (let i = 0; i < brSize; i++) {
+          const assignedPlayer = seededPlayers.find((p) => p.seed === i + 1);
           if (assignedPlayer) {
-            console.log(`   Slot ${i} (Seed ${i + 1}): ${assignedPlayer.name}`);
-            participants.push({
+            // slot assigned
+            participants[i] = {
               id: assignedPlayer.id,
               name: assignedPlayer.name,
               seed: assignedPlayer.seed,
-            });
+            };
           } else {
-            console.log(`  ⚪ Slot ${i} (Seed ${i + 1}): TBD`);
-            participants.push({
-              id: `empty-${i}`,
-              name: "TBD",
-              seed: i + 1,
-            });
+            // slot TBD
+            participants[i] = { id: `empty-${i}`, name: "TBD", seed: i + 1 };
           }
         }
       } else {
-        // For preview mode, use players sequentially
+        // For preview mode, fill matches in a per-match round-robin manner
+        // so we minimize the number of matches that are TBD vs TBD.
+        // Strategy: first pass - put one player into the first slot of each
+        // match (matchCount = brSize / 2). Second pass - fill the second slot
+        // of each match. This spreads players across matches evenly.
+        const matchCount = brSize / 2;
+        let pIndex = 0;
+
+        // First pass: fill participant1 of each match
+        for (let m = 0; m < matchCount && pIndex < count; m++) {
+          participants[m * 2] = seededPlayers[pIndex++] || {
+            id: `tbd-${m * 2}`,
+            name: "TBD",
+          };
+        }
+
+        // Second pass: fill participant2 of each match
+        for (let m = 0; m < matchCount && pIndex < count; m++) {
+          participants[m * 2 + 1] = seededPlayers[pIndex++] || {
+            id: `tbd-${m * 2 + 1}`,
+            name: "TBD",
+          };
+        }
+
+        // Fill remaining empty slots with TBD
         for (let i = 0; i < brSize; i++) {
-          if (i < count) {
-            participants.push(seededPlayers[i]);
-          } else {
-            participants.push({ id: `tbd-${i}`, name: "TBD" });
-          }
+          if (!participants[i])
+            participants[i] = { id: `tbd-${i}`, name: "TBD" };
         }
       }
 
@@ -230,7 +255,7 @@ const ViewBracket = ({
             const p1 = participants[m * 2] || { id: "tbd", name: "TBD" };
             const p2 = participants[m * 2 + 1] || { id: "tbd", name: "TBD" };
 
-            console.log(`Match ${matchId}: ${p1.name} vs ${p2.name}`);
+            // match participants: p1 vs p2
 
             roundMatches.push({
               id: matchId,
@@ -284,7 +309,6 @@ const ViewBracket = ({
     }
   }, [seededPlayers, bracketSize, empty, apiData]);
 
-
   // Build Double Elimination matches with proper structure
   const doubleMatches = useMemo(() => {
     if (!singleMatches || singleMatches.length === 0) {
@@ -294,7 +318,7 @@ const ViewBracket = ({
     try {
       // If we have API data with double elimination, build from API
       if (apiData?.brackets && apiData.brackets.length > 1) {
-        console.log("📊 Building double elimination from API data...");
+        // building double elimination from API data
 
         const winnersBracket = apiData.brackets.find(
           (b) => b.bracketSide === "Winners"
@@ -488,9 +512,7 @@ const ViewBracket = ({
           });
         }
 
-        console.log(
-          `✅ Built double elimination: ${upper.length} upper, ${lower.length} lower`
-        );
+        // built double elimination structure
         return { upper, lower };
       }
 
