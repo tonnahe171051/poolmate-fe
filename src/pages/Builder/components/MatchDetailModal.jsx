@@ -127,15 +127,15 @@ const MatchDetailModal = ({
         return;
       }
 
-      // Determine winner if scores are provided
-      let determinedWinner = winnerTpId;
-      if (!determinedWinner && raceTo && scoreP1 !== null && scoreP2 !== null) {
-        if (scoreP1 >= raceTo && scoreP1 > scoreP2) {
-          determinedWinner = match.player1?.tpId;
-        } else if (scoreP2 >= raceTo && scoreP2 > scoreP1) {
-          determinedWinner = match.player2?.tpId;
-        }
+      // Determine winner: prefer explicit result implied by edited scores;
+      // fall back to any manual selection stored in `winnerTpId`.
+      let determinedWinner = null;
+      if (scoreP1 !== null && scoreP2 !== null) {
+        if (scoreP1 > scoreP2) determinedWinner = match.player1?.tpId;
+        else if (scoreP2 > scoreP1) determinedWinner = match.player2?.tpId;
       }
+      // If scores don't imply a winner, allow manual selection to prevail
+      if (!determinedWinner && winnerTpId) determinedWinner = winnerTpId;
 
       // Prepare update request based on backend DTO
       const updateRequest = {
@@ -154,7 +154,7 @@ const MatchDetailModal = ({
       // Use correct-result endpoint if match was already completed
       if (match.status === "Completed" && match.winner) {
         const correctRequest = {
-          winnerTpId: determinedWinner || match.winner.tpId,
+          winnerTpId: determinedWinner || match.winner?.tpId,
           scoreP1: scoreP1,
           scoreP2: scoreP2,
           raceTo: raceTo,
@@ -352,6 +352,27 @@ const MatchDetailModal = ({
               >
                 Edit Match
               </Button>
+              {matchStatus === "Completed" && (
+                <Button
+                  type="primary"
+                  danger
+                  icon={<EditOutlined />}
+                  onClick={() => {
+                    Modal.confirm({
+                      title: "Correct match result",
+                      content:
+                        "This match is already completed. Correcting the result will modify the bracket and advance/rollback players as needed. Do you want to continue?",
+                      okText: "Yes, correct",
+                      cancelText: "Cancel",
+                      onOk() {
+                        setEditMode(true);
+                      },
+                    });
+                  }}
+                >
+                  Correct Result
+                </Button>
+              )}
             </>
           )}
         </Space>
