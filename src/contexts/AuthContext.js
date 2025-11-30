@@ -91,8 +91,13 @@ export const AuthProvider = ({ children }) => {
   // Enhanced logout function
   const logout = useCallback(() => {
     clearAuthData();
-    queryClient.clear();
-    queryClient.invalidateQueries(["user"]);
+    // update react-query user cache so UI updates immediately
+    try {
+      queryClient.setQueryData(["user"], null);
+      queryClient.invalidateQueries(["user"]);
+    } catch (e) {
+      console.error("Error updating query client on logout", e);
+    }
     toast.info("You have been logged out.");
   }, [queryClient]);
 
@@ -110,6 +115,17 @@ export const AuthProvider = ({ children }) => {
           roles: response.roles,
         })
       );
+      // update react-query user cache immediately so consumers (Header, etc.) update
+      try {
+        queryClient.setQueryData(["user"], {
+          userId: response.userId,
+          username: response.userName,
+          email: response.userEmail,
+          roles: response.roles,
+        });
+      } catch (e) {
+        console.error("Error setting user in query client", e);
+      }
       queryClient.invalidateQueries(["user"]);
       toast.success("Login successful! Welcome back!");
     },
