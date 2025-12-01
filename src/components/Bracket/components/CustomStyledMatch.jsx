@@ -9,14 +9,11 @@ import {
 } from "../utils/matchStyles";
 import { getMatchStatusText, getStatusTagColor } from "../utils/bracketHelpers";
 
-/**
- * CustomStyledMatch - Match component with Digital Pool styling
- * Used for displaying completed or non-interactive matches
- */
 const CustomStyledMatch = ({ match, onMatchClick }) => {
   const handleMatchClick = (e) => {
     e?.stopPropagation();
     if (onMatchClick && match) {
+      // Support both API structure and Preview structure
       if (match.apiMatchData) {
         onMatchClick(match.apiMatchData);
       } else {
@@ -25,51 +22,53 @@ const CustomStyledMatch = ({ match, onMatchClick }) => {
     }
   };
 
-  const participant1 = match?.participants?.[0];
-  const participant2 = match?.participants?.[1];
-  const status = match.apiMatchData?.status;
+  const participant1 = match?.participants?.[0] || match.player1;
+  const participant2 = match?.participants?.[1] || match.player2;
+
+  const status = match.apiMatchData?.status || match.status;
   const statusText = status ? getMatchStatusText(status) : "";
   const statusColor = status ? getStatusTagColor(status) : "default";
-  const matchNumber = match.apiMatchData?.positionInRound || "";
+
+  // Logic hiển thị số thứ tự match
+  const matchNumber =
+    match.positionInRound ||
+    (match.id && typeof match.id === "string" && match.id.includes("-m")
+      ? parseInt(match.id.split("-m")[1]) + 1
+      : "");
+
+  // --- QUAN TRỌNG: Xác định ID cho DOM ---
+  // Nếu đã qua hàm normalize thì có domId, nếu chưa thì fallback
+  const domId = match.domId || `match-${match.id}`;
 
   return (
     <div
+      id={domId} // <--- ID ĐỂ VẼ DÂY
       style={getMatchContainerStyles(!!onMatchClick, false)}
       onClick={handleMatchClick}
       role={onMatchClick ? "button" : undefined}
       tabIndex={onMatchClick ? 0 : undefined}
-      onKeyPress={(e) => {
-        if (onMatchClick && (e.key === "Enter" || e.key === " ")) {
-          handleMatchClick(e);
-        }
-      }}
     >
-      {/* Match Number - Outside left */}
       <div style={getMatchNumberStyles()}>{matchNumber}</div>
 
       <div style={getMatchBoxStyles(!!statusText)}>
-        {/* Status Badge - Top Right */}
         {statusText && (
           <Tag color={statusColor} style={getStatusBadgeStyles()}>
             {statusText}
           </Tag>
         )}
 
-        {/* Player 1 Row */}
         <PlayerRow
           participant={participant1}
           position={1}
           isFirstPlayer={true}
         />
-
-        {/* Player 2 Row */}
         <PlayerRow
           participant={participant2}
           position={2}
           isFirstPlayer={false}
         />
 
-        {/* Match Time */}
+        {/* Footer: Match Time */}
         <div
           style={{
             display: "flex",
@@ -81,7 +80,7 @@ const CustomStyledMatch = ({ match, onMatchClick }) => {
           }}
         >
           <span style={{ fontSize: "10px", color: "#999" }}>
-            {match.startTime || "Not Scheduled"}
+            {match.scheduledDisplay || match.startTime || ""}
           </span>
         </div>
       </div>
