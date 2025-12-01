@@ -75,3 +75,31 @@
   background-color: #e2e8f0; 
   color: #64748b; 
 }
+
+/* Match History Badges */
+.match-history-badges {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.match-history-badges .match-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  color: white;
+}
+
+.match-history-badges .match-badge.win {
+  background: #3B82F6;
+}
+
+.match-history-badges .match-badge.loss {
+  background: #9CA3AF;
+}

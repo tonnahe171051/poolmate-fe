@@ -1,0 +1,370 @@
+/* All Players Page Styling */
+.all-players-page {
+  width: 100%;
+  min-height: 100vh;
+  background: #FAFBFF;
+  display: flex;
+  position: relative;
+}
+
+.all-players-main {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  padding: 0;
+}
+
+/* Header */
+.all-players-header {
+  margin: 0;
+  background: #E5B300;
+  padding: 20px 30px;
+  position: relative;
+  width: 100%;
+  min-height: 60px;
+  display: flex;
+  align-items: center;
+}
+
+.all-players-header-content {
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 50px;
+}
+
+.all-players-title {
+  color: #fff;
+  font-size: 28px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  margin: 0;
+  letter-spacing: 2px;
+}
+
+/* Content */
+.all-players-content {
+  max-width: 1200px;
+  margin: 30px auto 50px auto;
+  padding: 0 50px;
+  width: 100%;
+}
+
+/* Toolbar */
+.all-players-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 20px;
+  flex-wrap: wrap;
+}
+
+.all-players-search-section {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 300px;
+}
+
+.all-players-search-input {
+  flex: 1;
+  height: 42px;
+  border-radius: 8px;
+  border: 2px solid #EBEBEE;
+  font-family: 'Outfit', sans-serif;
+}
+
+.all-players-search-input:hover,
+.all-players-search-input:focus {
+  border-color: #E5B300;
+}
+
+.all-players-search-btn {
+  height: 42px;
+  width: 42px;
+  background: #E5B300;
+  border-color: #E5B300;
+}
+
+.all-players-search-btn:hover {
+  background: #D4A500 !important;
+  border-color: #D4A500 !important;
+}
+
+.all-players-filter-section {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.all-players-country-filter {
+  width: 200px;
+  height: 42px;
+}
+
+.all-players-country-filter .ant-select-selector {
+  height: 42px !important;
+  border-radius: 8px !important;
+  border: 2px solid #EBEBEE !important;
+}
+
+.all-players-country-filter .ant-select-selection-item,
+.all-players-country-filter .ant-select-selection-placeholder {
+  line-height: 38px !important;
+}
+
+.all-players-reset-btn {
+  height: 42px;
+  border-radius: 8px;
+  border: 2px solid #EBEBEE;
+}
+
+.all-players-view-toggle {
+  display: flex;
+  gap: 4px;
+}
+
+.all-players-view-toggle .ant-btn {
+  height: 42px;
+  width: 42px;
+  border-radius: 8px;
+}
+
+/* Results Info */
+.all-players-results-info {
+  margin-bottom: 16px;
+  padding: 12px 16px;
+  background: #fff;
+  border-radius: 8px;
+  border: 1px solid #EBEBEE;
+}
+
+.all-players-count {
+  color: #6B7280;
+  font-size: 13px;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 500;
+  letter-spacing: 0.5px;
+}
+
+/* Table */
+.all-players-table {
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #EBEBEE;
+  overflow: hidden;
+}
+
+.all-players-table .ant-table-thead > tr > th {
+  background: #E5B300;
+  color: #fff;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  text-transform: uppercase;
+  border-bottom: none;
+  padding: 16px;
+}
+
+.all-players-table .ant-table-tbody > tr > td {
+  font-family: 'Outfit', sans-serif;
+  font-size: 14px;
+  padding: 14px 16px;
+  border-bottom: 1px solid #EBEBEE;
+}
+
+.all-players-table .ant-table-tbody > tr:hover > td {
+  background: rgba(229, 179, 0, 0.08) !important;
+}
+
+.all-players-table .ant-table-tbody > tr {
+  transition: all 0.2s ease;
+}
+
+/* Player Name Cell */
+.player-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.player-name-link {
+  color: #413B89;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.player-name-link:hover {
+  color: #E5B300;
+}
+
+/* Grid View */
+.all-players-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 20px;
+}
+
+.all-players-card {
+  background: #fff;
+  border-radius: 12px;
+  border: 2px solid #EBEBEE;
+  padding: 24px;
+  display: flex;
+  gap: 16px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+
+.all-players-card:hover {
+  border-color: #E5B300;
+  box-shadow: 0 4px 12px rgba(229, 179, 0, 0.15);
+  transform: translateY(-2px);
+}
+
+.all-players-card-avatar {
+  width: 60px;
+  height: 60px;
+  min-width: 60px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #E5B300 0%, #D4A500 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+  font-weight: 700;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(229, 179, 0, 0.3);
+}
+
+.all-players-card-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.all-players-card-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.all-players-card-name {
+  font-size: 16px;
+  font-weight: 600;
+  color: #413B89;
+  font-family: 'Outfit', sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.all-players-card-nickname {
+  color: #E5B300;
+  font-size: 13px;
+  font-style: italic;
+  font-family: 'Outfit', sans-serif;
+  margin-bottom: 6px;
+}
+
+.all-players-card-location {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 13px;
+  font-family: 'Outfit', sans-serif;
+  margin-bottom: 4px;
+}
+
+.all-players-card-skill {
+  color: rgba(73, 69, 79, 0.80);
+  font-size: 12px;
+  font-family: 'Outfit', sans-serif;
+}
+
+.all-players-card-skill strong {
+  color: #E5B300;
+}
+
+/* Grid Pagination */
+.all-players-grid-pagination {
+  margin-top: 24px;
+}
+
+.all-players-grid-pagination .ant-table {
+  display: none;
+}
+
+.all-players-grid-pagination .ant-table-pagination {
+  display: flex !important;
+  justify-content: center;
+  margin: 0;
+  padding: 16px 0;
+}
+
+/* Loading & Empty States */
+.all-players-loading,
+.all-players-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 300px;
+  gap: 16px;
+  background: #fff;
+  border-radius: 10px;
+  border: 1px solid #EBEBEE;
+}
+
+.all-players-loading p {
+  color: rgba(73, 69, 79, 0.70);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+}
+
+/* Responsive Design */
+@media (max-width: 1024px) {
+  .all-players-main {
+    margin-left: 0;
+  }
+  
+  .all-players-content,
+  .all-players-header-content {
+    padding: 0 20px;
+  }
+  
+  .all-players-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  
+  .all-players-search-section {
+    width: 100%;
+  }
+  
+  .all-players-filter-section {
+    width: 100%;
+    justify-content: space-between;
+  }
+  
+  .all-players-country-filter {
+    flex: 1;
+  }
+}
+
+@media (max-width: 768px) {
+  .all-players-title {
+    font-size: 28px;
+    letter-spacing: 2px;
+  }
+  
+  .all-players-grid {
+    grid-template-columns: 1fr;
+  }
+  
+  .all-players-header {
+    min-height: 80px;
+    padding: 20px;
+  }
+}

@@ -41,6 +41,7 @@ import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 import TableScoreControl from "./pages/TableControl/TableScoreControl";
 import { antdTheme } from "./theme/antdTheme";
 import BuilderViewer from "./pages/Builder/pages/BuilderViewer";
+import { AllPlayers, ViewPlayerProfile } from "./pages/Players";
 // Tạo QueryClient
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -84,7 +85,8 @@ const AppContent = () => {
   const chatBotRef = useRef();
   const isProfilePage = location.pathname === "/profile" || location.pathname === "/player-profile" || location.pathname === "/profile/edit";
   const isPostPage = location.pathname === "/post";
-  const hideFooter = isProfilePage || isPostPage;
+  const isPlayersPage = location.pathname.startsWith("/players");
+  const hideFooter = isProfilePage || isPostPage || isPlayersPage;
 
   return (
     <>
@@ -93,6 +95,8 @@ const AppContent = () => {
         <Route path="/" element={<HomePage chatBotRef={chatBotRef} />} />
         <Route path="/profile" element={<Profile />} />
         <Route path="/player-profile" element={<PlayerProfile />} />
+        <Route path="/players" element={<AllPlayers />} />
+        <Route path="/players/:slug" element={<ViewPlayerProfile />} />
         <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin/users" element={<ManageUsers />} />

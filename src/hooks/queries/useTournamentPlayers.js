@@ -29,12 +29,17 @@ export const useTournamentPlayers = (tournamentId) => {
       setPlayers(data || []);
     } catch (err) {
       console.error("❌ Error fetching tournament players:", err);
+      console.error("❌ Error status:", err.response?.status);
+      console.error("❌ Error message:", err.message);
       setError(err);
       
-      // Don't show toast if it's just a 404 (no players yet)
-      if (err.response?.status !== 404) {
+      // Don't show toast if it's just a 404 (no players yet) or 401 (public pages)
+      if (err.response?.status !== 404 && err.response?.status !== 401) {
         toast.error("Failed to load players list");
-      } else {
+      } else if (err.response?.status === 401) {
+        console.log("ℹ️ 401 - Players list requires authentication (tournament may be private)");
+        setPlayers([]);
+      } else if (err.response?.status === 404) {
         console.log("ℹ️ No players found for this tournament (404)");
         setPlayers([]);
       }

@@ -33,17 +33,14 @@ axiosInstance.interceptors.request.use(
         console.log("Token expired, clearing auth data");
         localStorage.removeItem("token");
         localStorage.removeItem("user");
-
-        // Don't redirect here, let response interceptor handle it
-        return Promise.reject({
-          response: { status: 401 },
-          message: "Token expired",
-        });
+        // Don't add expired token to header, but allow request to proceed
+        // Let the response interceptor handle 401 if needed
+      } else {
+        config.headers.Authorization = `Bearer ${token}`;
       }
-
-      config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // Always allow request to proceed - let server decide if auth is required
     return config;
   },
   (error) => {
@@ -69,16 +66,16 @@ axiosInstance.interceptors.response.use(
       // Only show toast and redirect if not already on auth pages or public pages
       const currentPath = window.location.pathname;
       const authPages = ["/login", "/register", "/forgot-password"];
-      // Public pages that do NOT require login
+      // Public pages that do NOT require login - allow API calls without redirect
       const publicPages = [
         "/table-control",
         "/tournaments",
-        "/tournaments/view",
+        "/players",
         "/about",
         "/contact",
         "/post",
       ];
-      // Check if current path is public (allow /table-control/:tableId and /tournaments/view/:id)
+      // Check if current path is public (allow /table-control/:tableId, /tournaments/view/:id, /players/:slug)
       const isPublic = publicPages.some((p) => currentPath.startsWith(p));
 
       if (!authPages.includes(currentPath) && !isPublic) {
@@ -88,6 +85,8 @@ axiosInstance.interceptors.response.use(
           window.location.href = "/login";
         }, 1000);
       }
+      // For public pages, just log the error but don't redirect
+      // The component should handle the empty/error state gracefully
     } else if (response?.status === 403) {
       toast.error("You don't have permission to access this resource.");
     }

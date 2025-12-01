@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import { Card, Button, message, Spin, Empty, Table, Tag, Pagination } from "antd";
 import { ArrowLeftOutlined, PlusOutlined } from "@ant-design/icons";
 import CountryFlag from "../../components/common/CountryFlag";
@@ -21,15 +21,22 @@ const PlayerProfile = () => {
   const [matchesPage, setMatchesPage] = useState(1);
   const [matchesPageSize] = useState(10);
 
+  // Tournaments State
+  const [tournamentsData, setTournamentsData] = useState(null);
+  const [tournamentsLoading, setTournamentsLoading] = useState(false);
+  const [tournamentsPage, setTournamentsPage] = useState(1);
+  const [tournamentsPageSize] = useState(10);
+
   useEffect(() => {
     loadPlayerProfile();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Load matches when profile is loaded
+  // Load matches and tournaments when profile is loaded
   useEffect(() => {
     if (playerProfile) {
       loadMyMatches(1);
+      loadMyTournaments(1);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playerProfile]);
@@ -75,6 +82,20 @@ const PlayerProfile = () => {
       message.error("Failed to load match history");
     } finally {
       setMatchesLoading(false);
+    }
+  };
+
+  const loadMyTournaments = async (pageIndex) => {
+    try {
+      setTournamentsLoading(true);
+      const data = await playerService.getMyTournaments(pageIndex, tournamentsPageSize);
+      setTournamentsData(data);
+      setTournamentsPage(pageIndex);
+    } catch (error) {
+      console.error("Failed to load tournaments:", error);
+      message.error("Failed to load tournaments");
+    } finally {
+      setTournamentsLoading(false);
     }
   };
 
@@ -197,6 +218,77 @@ const PlayerProfile = () => {
       title: "Date",
       dataIndex: "matchDate",
       key: "matchDate",
+      render: (date) => (
+        <small>
+          {date ? new Date(date).toLocaleDateString("en-US", {
+            month: "short",
+            day: "numeric",
+            year: "numeric"
+          }) : "-"}
+        </small>
+      ),
+      width: 120,
+    },
+  ];
+
+  // Tournament Table Columns
+  const tournamentColumns = [
+    {
+      title: "Tournament",
+      dataIndex: "tournamentName",
+      key: "tournamentName",
+      render: (text, record) => (
+        <Link 
+          to={`/tournaments/view/${record.tournamentId}`}
+          style={{ color: '#413B89', fontWeight: 'bold' }}
+        >
+          {text}
+        </Link>
+      ),
+      width: 200,
+    },
+    {
+      title: "Game Type",
+      dataIndex: "gameType",
+      key: "gameType",
+      width: 100,
+    },
+    {
+      title: "Bracket",
+      dataIndex: "bracketType",
+      key: "bracketType",
+      render: (text) => <small>{text}</small>,
+      width: 120,
+    },
+    {
+      title: "Venue",
+      dataIndex: "venueName",
+      key: "venueName",
+      render: (text) => text || "-",
+      width: 150,
+    },
+    {
+      title: "Seed",
+      dataIndex: "seed",
+      key: "seed",
+      render: (text) => text || "-",
+      width: 60,
+      align: "center",
+    },
+    {
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
+      render: (status) => {
+        const color = status === "Completed" ? "green" : status === "InProgress" ? "orange" : "blue";
+        return <Tag color={color}>{status}</Tag>;
+      },
+      width: 100,
+    },
+    {
+      title: "Date",
+      dataIndex: "startDate",
+      key: "startDate",
       render: (date) => (
         <small>
           {date ? new Date(date).toLocaleDateString("en-US", {
@@ -499,6 +591,44 @@ const PlayerProfile = () => {
             ) : (
               <Empty 
                 description="No matches played yet"
+                image={Empty.PRESENTED_IMAGE_SIMPLE}
+              />
+            )}
+          </Card>
+
+          {/* My Tournaments Section */}
+          <Card className="player-profile-match-history-card">
+            <h2 className="player-profile-section-title">My Tournaments</h2>
+            {tournamentsLoading ? (
+              <div style={{ textAlign: 'center', padding: '40px 0' }}>
+                <Spin size="large" tip="Loading tournaments..." />
+              </div>
+            ) : tournamentsData?.items && tournamentsData.items.length > 0 ? (
+              <>
+                <Table
+                  dataSource={tournamentsData.items}
+                  columns={tournamentColumns}
+                  rowKey="tournamentId"
+                  pagination={false}
+                  size="small"
+                  scroll={{ x: 1000 }}
+                />
+                {tournamentsData.totalPages > 1 && (
+                  <div style={{ marginTop: 16, textAlign: 'center' }}>
+                    <Pagination
+                      current={tournamentsPage}
+                      total={tournamentsData.totalCount}
+                      pageSize={tournamentsPageSize}
+                      onChange={(page) => loadMyTournaments(page)}
+                      showSizeChanger={false}
+                      showTotal={(total, range) => `${range[0]}-${range[1]} of ${total}`}
+                    />
+                  </div>
+                )}
+              </>
+            ) : (
+              <Empty 
+                description="No tournaments participated yet"
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
               />
             )}
