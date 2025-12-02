@@ -593,6 +593,13 @@ const OrganizerDashboard = () => {
             <PayoutTemplates />
           </Col>
         </Row>
+
+        {/* Payout Templates Section */}
+        <Row>
+          <Col xs={24}>
+            <PayoutTemplates />
+          </Col>
+        </Row>
       </div>
     </div>
   );

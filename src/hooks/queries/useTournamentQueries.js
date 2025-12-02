@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { tournamentService, venueService } from "../../services";
+import { venueService, tournamentService } from "../../services";
 
 export const usePayoutTemplates = () => {
   return useQuery({

@@ -882,3 +882,42 @@
   background-color: #ffccc7;
 }
 
+/* Total Prize Input Styles (Custom Payout Mode) */
+.total-prize-field .ant-input-number {
+  width: 100%;
+  height: 40px;
+  border-radius: 6px;
+  border: 1px solid #d9d9d9;
+  font-size: 14px;
+  transition: all 0.3s ease;
+}
+
+.total-prize-field .ant-input-number:hover {
+  border-color: #E5B300;
+}
+
+.total-prize-field .ant-input-number:focus,
+.total-prize-field .ant-input-number-focused {
+  border-color: #E5B300;
+  box-shadow: 0 0 0 2px rgba(229, 179, 0, 0.15);
+}
+
+.total-prize-field .ant-input-number-group-addon {
+  background-color: #fafafa;
+  color: #E5B300;
+  font-weight: 600;
+  border-color: #d9d9d9;
+}
+
+.total-prize-field .ant-input-number-input {
+  font-size: 14px;
+  font-weight: 500;
+  color: #333;
+  text-align: right;
+  padding-right: 12px;
+}
+
+.total-prize-field .ant-input-number-handler-wrap {
+  display: none;
+}
+

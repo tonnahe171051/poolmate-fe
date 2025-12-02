@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
-import { Alert, Button, Image, Spin, message } from "antd";
+import { Alert, Image, Spin, message } from "antd";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
-import { tournamentService } from "../../../services";
+import { payoutService, tournamentService } from "../../../services";
 import { formatDate } from "../../../utils/format/format";
 import StepForm from "../StepForm";
 import "../stepStyles/Step6Review.css";
@@ -28,6 +28,104 @@ const formatCurrencyValue = (value) => {
   if (value === null || value === undefined) return "N/A";
   if (value === 0) return "Free";
   return `${parseFloat(value).toLocaleString('vi-VN')} VND`;
+};
+
+// Payout Simulation Component
+const PayoutSimulation = ({ templateId, totalPrize }) => {
+  const {
+    data: payoutData,
+    isLoading,
+    error,
+  } = useQuery({
+    queryKey: ["payout-simulate", templateId, totalPrize],
+    queryFn: () => payoutService.simulatePayout(templateId, totalPrize || 0),
+    enabled: !!templateId,
+    staleTime: 5 * 60 * 1000,
+  });
+
+  // Calculate amounts client-side if API returns totalPrize = 0
+  const computedData = useMemo(() => {
+    if (!payoutData || !payoutData.breakdown) return null;
+    
+    const actualTotalPrize = payoutData.totalPrize || totalPrize || 0;
+    const breakdown = payoutData.breakdown.map(item => ({
+      ...item,
+      amount: item.amount || (actualTotalPrize * item.percent / 100)
+    }));
+    
+    return {
+      totalPrize: actualTotalPrize,
+      breakdown
+    };
+  }, [payoutData, totalPrize]);
+
+  if (!templateId) {
+    return (
+      <div className="payout-simulation-empty">
+        <p>No payout template selected</p>
+      </div>
+    );
+  }
+
+  if (isLoading) {
+    return (
+      <div className="payout-simulation-loading">
+        <Spin size="small" />
+        <span style={{ marginLeft: 8 }}>Loading payout simulation...</span>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Alert
+        message="Failed to load payout simulation"
+        type="error"
+        showIcon
+        style={{ marginTop: 8 }}
+      />
+    );
+  }
+
+  if (!computedData || !computedData.breakdown || computedData.breakdown.length === 0) {
+    return (
+      <div className="payout-simulation-empty">
+        <p>No payout data available</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="payout-simulation">
+      <div className="payout-total">
+        <span className="payout-total-label">Total Prize:</span>
+        <span className="payout-total-value">
+          {formatCurrencyValue(computedData.totalPrize)}
+        </span>
+      </div>
+      <div className="payout-breakdown">
+        <h4>Prize Distribution</h4>
+        <table className="payout-table">
+          <thead>
+            <tr>
+              <th>Rank</th>
+              <th>Percent</th>
+              <th>Amount</th>
+            </tr>
+          </thead>
+          <tbody>
+            {computedData.breakdown.map((item, index) => (
+              <tr key={index}>
+                <td className="rank-cell">#{item.rank}</td>
+                <td className="percent-cell">{item.percent}%</td>
+                <td className="amount-cell">{formatCurrencyValue(item.amount)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
 };
 
 const Step6Review = ({
@@ -281,6 +379,17 @@ const Step6Review = ({
                     <p>No Flyer Uploaded</p>
                   </div>
                 )}
+              </div>
+            </div>
+
+            {/* Payout Simulation Section */}
+            <div className="review-section">
+              <h3>Payout Simulation</h3>
+              <div className="review-card">
+                <PayoutSimulation
+                  templateId={data.payoutTemplateId}
+                  totalPrize={data.totalPrize}
+                />
               </div>
             </div>
           </div>

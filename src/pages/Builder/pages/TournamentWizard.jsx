@@ -149,7 +149,7 @@ const TournamentWizard = () => {
           payoutStructure:
             tournamentData.payoutMode === "Custom"
               ? "custom"
-              : tournamentData.payoutTemplateId?.toString(),
+              : tournamentData.payoutTemplateId,
           totalPrize: tournamentData.totalPrize,
 
           // Flyer
