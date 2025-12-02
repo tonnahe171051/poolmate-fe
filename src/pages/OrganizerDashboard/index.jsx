@@ -19,6 +19,7 @@ import {
   LockOutlined
 } from '@ant-design/icons';
 import { organizerService } from '../../services';
+import PayoutTemplates from './components/PayoutTemplates';
 import './organizerDashboard.css';
 
 const { Option } = Select;
@@ -583,6 +584,13 @@ const OrganizerDashboard = () => {
                 </div>
               )}
             </Card>
+          </Col>
+        </Row>
+
+        {/* Payout Templates Section */}
+        <Row className="payout-section">
+          <Col xs={24}>
+            <PayoutTemplates />
           </Col>
         </Row>
       </div>

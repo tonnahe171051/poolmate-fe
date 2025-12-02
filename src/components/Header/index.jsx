@@ -38,7 +38,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
       key: "dashboard",
       icon: <DashboardOutlined />,
       label: "Dashboard",
-      onClick: () => navigate("/organizer-dashboard"),
+      onClick: () => navigate("/dashboard"),
     },
     {
       type: "divider",

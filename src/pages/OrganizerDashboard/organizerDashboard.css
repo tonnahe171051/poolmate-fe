@@ -268,3 +268,102 @@
     font-size: 18px;
   }
 }
+
+/* ========== Payout Templates Section ========== */
+.payout-section {
+  margin-top: 24px;
+}
+
+.payout-templates-card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  border: none;
+}
+
+.payout-templates-card .ant-card-head {
+  background: linear-gradient(135deg, #E5B300 0%, #ffcc00 100%);
+  border-radius: 12px 12px 0 0;
+  border-bottom: none;
+  padding: 12px 20px;
+  min-height: auto;
+}
+
+.payout-templates-card .ant-card-head-title {
+  color: #1f2937;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.payout-templates-card .ant-table-wrapper {
+  margin-top: 8px;
+}
+
+.payout-templates-card .ant-table-thead > tr > th {
+  background: #fafafa;
+  font-weight: 600;
+  color: #333;
+}
+
+.payout-templates-card .ant-table-tbody > tr:hover > td {
+  background: #fffbf0;
+}
+
+.payout-templates-card .ant-empty {
+  padding: 40px 0;
+}
+
+/* Distribution List in Modal */
+.distribution-list {
+  max-height: 200px;
+  overflow-y: auto;
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 8px;
+  border: 1px solid #e8e8e8;
+}
+
+.distribution-list::-webkit-scrollbar {
+  width: 6px;
+}
+
+.distribution-list::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 3px;
+}
+
+.distribution-list::-webkit-scrollbar-thumb:hover {
+  background: #bfbfbf;
+}
+
+/* Distribution Progress Bar in Table */
+.distribution-progress-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 200px;
+}
+
+.distribution-progress-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.distribution-progress-label {
+  min-width: 50px;
+  font-size: 12px;
+  font-weight: 500;
+  color: #595959;
+  display: flex;
+  align-items: center;
+}
+
+.distribution-progress-item .ant-progress {
+  flex: 1;
+}
+
+.distribution-progress-item .ant-progress-text {
+  font-size: 11px;
+  font-weight: 600;
+  min-width: 36px;
+}

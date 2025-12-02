@@ -90,7 +90,7 @@ axiosInstance.interceptors.response.use(
     } else if (response?.status === 403) {
       // Don't show toast for organizer dashboard - it handles its own error state
       const currentPath = window.location.pathname;
-      if (!currentPath.includes('/organizer-dashboard')) {
+      if (!currentPath.includes('/dashboard')) {
         toast.error("You don't have permission to access this resource.");
       }
     }

@@ -97,7 +97,7 @@ const AppContent = () => {
         <Route path="/player-profile" element={<PlayerProfile />} />
         <Route path="/players" element={<AllPlayers />} />
         <Route path="/players/:slug" element={<ViewPlayerProfile />} />
-        <Route path="/organizer-dashboard" element={<OrganizerDashboard />} />
+        <Route path="/dashboard" element={<OrganizerDashboard />} />
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/admin/users" element={<ManageUsers />} />
         <Route path="/admin/players" element={<ManagePlayers />} />
