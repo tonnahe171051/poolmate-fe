@@ -211,6 +211,7 @@ const BuilderTables = () => {
   const handleAddTable = async () => {
     const errors = {};
     if (!newTable.label.trim()) errors.label = "Please enter table label";
+    else if (newTable.label.trim().length > 100) errors.label = "Table label cannot exceed 100 characters";
     if (!newTable.size) errors.size = "Please select table size";
     if (!newTable.make) errors.make = "Please select manufacture";
     
@@ -457,6 +458,7 @@ const BuilderTables = () => {
                       onChange={(e) =>
                         setNewTable((prev) => ({ ...prev, label: e.target.value }))
                       }
+                      maxLength={100}
                       status={validationErrors.label ? "error" : ""}
                     />
                     {validationErrors.label && (

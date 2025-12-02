@@ -1,10 +1,13 @@
 import React from 'react';
 import { Row, Col, Button, Typography } from 'antd';
 import { TrophyOutlined } from '@ant-design/icons';
+import { useNavigate } from 'react-router-dom';
 
 const { Title, Paragraph } = Typography;
 
 const HeroSection = () => {
+  const navigate = useNavigate();
+
   return (
     <section className="hero-section">
       <div className="hero-content">
@@ -25,6 +28,7 @@ const HeroSection = () => {
                   size="large" 
                   icon={<TrophyOutlined />}
                   className="cta-button"
+                  onClick={() => navigate('/register')}
                 >
                   Create Free Account
                 </Button>

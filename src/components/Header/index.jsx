@@ -2,9 +2,10 @@ import {
   LogoutOutlined,
   UserOutlined,
   DashboardOutlined,
+  LockOutlined,
 } from "@ant-design/icons";
 import { Avatar, Button, Layout, Menu, Dropdown, Typography, Spin } from "antd";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import "./header.css";
 
@@ -21,12 +22,37 @@ const items = [
 const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
   const { isAuthenticated, user, logout, loading } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
+
+  // Check if current page is admin page
+  const isAdminPage = location.pathname.startsWith('/admin');
+  const isAdmin = user?.roles?.includes('Admin');
 
   const handleLogout = () => {
     logout();
     navigate("/");
   };
 
+  // Dropdown items cho Admin khi ở trang Admin (chỉ Change Password và Logout)
+  const adminDropdownItems = [
+    {
+      key: "changePassword",
+      label: "Change Password",
+      icon: <LockOutlined />,
+      onClick: () => navigate("/change-password"),
+    },
+    {
+      type: "divider",
+    },
+    {
+      key: "logout",
+      icon: <LogoutOutlined />,
+      label: "Logout",
+      onClick: handleLogout,
+    },
+  ];
+
+  // Dropdown items cho user thường
   const dropdownItems = [
     {
       key: "profile",
@@ -46,7 +72,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
     {
       key: "changePassword",
       label: "Change Password",
-      icon: <UserOutlined />,
+      icon: <LockOutlined />,
       onClick: () => navigate("/change-password"),
     },
     {
@@ -69,13 +95,16 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
     }
 
     if (isAuthenticated && user) {
+      // Chọn dropdown items phù hợp: Admin ở trang admin chỉ có Change Password + Logout
+      const currentDropdownItems = (isAdmin && isAdminPage) ? adminDropdownItems : dropdownItems;
+      
       return (
         <>
           <span style={{ marginRight: "16px", color: "#35374B" }}>
             Welcome, {user?.username}!
           </span>
           <Dropdown
-            menu={{ items: dropdownItems }}
+            menu={{ items: currentDropdownItems }}
             placement="bottomRight"
             arrow
           >
@@ -161,7 +190,10 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
           </Title>
         </div>
       </Link>
-      <Menu mode="horizontal" items={items} className="pm-header__menu" />
+      {/* Ẩn menu khi ở trang Admin */}
+      {!isAdminPage && (
+        <Menu mode="horizontal" items={items} className="pm-header__menu" />
+      )}
       <div className="pm-header__auth">{renderAuthSection()}</div>
     </Header>
   );

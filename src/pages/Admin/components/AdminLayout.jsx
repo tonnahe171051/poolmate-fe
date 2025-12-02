@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Layout, Menu, Typography } from 'antd';
+import { useState, useEffect } from 'react';
+import { Layout, Menu, Typography, Spin, Result, Button } from 'antd';
 import {
   DashboardOutlined,
   UserOutlined,
@@ -9,6 +9,7 @@ import {
   MenuUnfoldOutlined,
 } from '@ant-design/icons';
 import { useNavigate, useLocation } from 'react-router-dom';
+import { useAuth } from '../../../contexts/AuthContext';
 import './AdminLayout.css';
 
 const { Sider, Content } = Layout;
@@ -18,10 +19,46 @@ const AdminLayout = ({ children }) => {
   const [collapsed, setCollapsed] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const { user, loading, isAuthenticated } = useAuth();
+
+  // Kiểm tra quyền Admin
+  const isAdmin = user?.roles?.includes('Admin');
+
+  // Redirect nếu không phải Admin
+  useEffect(() => {
+    if (!loading && (!isAuthenticated || !isAdmin)) {
+      navigate('/login', { replace: true });
+    }
+  }, [loading, isAuthenticated, isAdmin, navigate]);
+
+  // Hiển thị loading khi đang kiểm tra auth
+  if (loading) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', minHeight: '100vh' }}>
+        <Spin size="large" tip="Loading..." />
+      </div>
+    );
+  }
+
+  // Hiển thị access denied nếu không phải Admin
+  if (!isAuthenticated || !isAdmin) {
+    return (
+      <Result
+        status="403"
+        title="403"
+        subTitle="Sorry, you are not authorized to access this page."
+        extra={
+          <Button type="primary" onClick={() => navigate('/')}>
+            Back Home
+          </Button>
+        }
+      />
+    );
+  }
 
   const menuItems = [
     {
-      key: '/dashboard',
+      key: '/admin/dashboard',
       icon: <DashboardOutlined />,
       label: 'Dashboard',
       onClick: () => navigate('/admin/dashboard'),

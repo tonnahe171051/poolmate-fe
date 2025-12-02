@@ -779,6 +779,7 @@ const ManageUsers = () => {
             >
               <Option value="all">All Roles</Option>
               <Option value="Admin">Admin</Option>
+              <Option value="Organizer">Organizer</Option>
               <Option value="Player">Player</Option>
             </Select>
           </Col>

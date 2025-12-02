@@ -13,6 +13,13 @@ const AddVenue = ({ visible, onCancel, onOk }) => {
       setLoading(true);
       const values = await form.validateFields();
 
+      // Validate venue name max 100 characters
+      if (values.venueName.length > 100) {
+        message.error("Venue name cannot exceed 100 characters");
+        setLoading(false);
+        return;
+      }
+
       console.log("AddVenue form values:", values);
 
       // Ensure consistent field naming

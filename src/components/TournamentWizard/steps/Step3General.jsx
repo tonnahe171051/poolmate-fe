@@ -138,12 +138,19 @@ const Step3General = ({
     }
 
     const manufactureName = newManufactureName.trim();
+    
+    // Validate manufacture name max 50 characters
+    if (manufactureName.length > 50) {
+      message.error("Manufacture name cannot exceed 50 characters");
+      return;
+    }
+
     const manufactureValue = manufactureName.toLowerCase().replace(/\s+/g, '_');
     
     // Check if already exists
     const exists = manufactureOptions.some(option => option.value === manufactureValue);
     if (exists) {
-      message.warning('This manufacture already exists!');
+      message.error('This manufacture already exists!');
       return;
     }
 
@@ -174,6 +181,8 @@ const Step3General = ({
     
     if (!newTable.label.trim()) {
       errors.label = "Please enter table label";
+    } else if (newTable.label.trim().length > 100) {
+      errors.label = "Table label cannot exceed 100 characters";
     }
     if (!newTable.size) {
       errors.size = "Please select table size";
@@ -831,6 +840,7 @@ const Step3General = ({
                 onChange={(e) => setNewTable(prev => ({ ...prev, label: e.target.value }))}
                 status={validationErrors.label ? 'error' : ''}
                 style={validationErrors.label ? { borderColor: '#ff4d4f' } : {}}
+                maxLength={100}
               />
               {validationErrors.label && (
                 <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
@@ -952,6 +962,7 @@ const Step3General = ({
                         onChange={(e) => setNewTable(prev => ({ ...prev, label: e.target.value }))}
                         status={validationErrors.label ? 'error' : ''}
                         style={validationErrors.label ? { borderColor: '#ff4d4f' } : {}}
+                        maxLength={100}
                       />
                       {validationErrors.label && (
                         <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>

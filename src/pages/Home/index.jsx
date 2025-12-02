@@ -7,11 +7,18 @@ import ChatBotSection from "./components/ChatBotSection";
 
 const { Content } = Layout;
 
-const HomePage = () => {
+const HomePage = ({ chatBotRef }) => {
+  // Function to open chat popup
+  const handleOpenChat = () => {
+    if (chatBotRef?.current?.openChat) {
+      chatBotRef.current.openChat();
+    }
+  };
+
   return (
     <Content className="home-page">
       <HeroSection />
-      <ChatBotSection />
+      <ChatBotSection onOpenChat={handleOpenChat} />
       <FeaturesSection />
     </Content>
   );

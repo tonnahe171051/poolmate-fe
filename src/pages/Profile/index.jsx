@@ -278,16 +278,16 @@ const Profile = () => {
     return false; // Prevent default upload
   };
   return (
-    <div className="profile-page">
+    <div className="profile-page-wrapper">
       <Sidebar />
       {/* Main Content */}
-      <div className="profile-main">
+      <div className="profile-main-wrapper">
         {/* Profile Header */}
-        <div className="profile-header">
-          <div className="profile-header-content">
-            <span className="profile-title">MY PROFILE</span>
+        <div className="profile-header-wrapper">
+          <div className="profile-header-content-wrapper">
+            <span className="profile-title-wrapper">MY PROFILE</span>
             <Button
-              className="edit-btn"
+              className="profile-edit-btn"
               onClick={handleEditClick}
               loading={loading}
             >
@@ -297,15 +297,15 @@ const Profile = () => {
         </div>
 
         {/* Profile Content */}
-        <div className="profile-content">
+        <div className="profile-content-wrapper">
           {/* Left Side - Main Profile Info */}
-          <div className="profile-main-info">
-            <Card className="profile-card">
-              <div className="avatar-section">
+          <div className="profile-main-info-wrapper">
+            <Card className="profile-card-wrapper">
+              <div className="profile-avatar-section">
                 <Avatar
                   size={100}
                   src={userProfile.avatarUrl || "/api/placeholder/100/100"}
-                  className="profile-avatar"
+                  className="profile-avatar-img"
                   icon={!userProfile.avatarUrl && <UserOutlined />}
                 />
                 <Upload
@@ -314,7 +314,7 @@ const Profile = () => {
                   accept="image/*"
                 >
                   <Button
-                    className="upload-btn"
+                    className="profile-upload-btn"
                     icon={<UploadOutlined />}
                     loading={uploadingAvatar}
                     disabled={uploadingAvatar}
@@ -324,8 +324,8 @@ const Profile = () => {
                 </Upload>
               </div>
 
-              <div className="profile-form">
-                <div className="form-group">
+              <div className="profile-form-wrapper">
+                <div className="profile-form-group">
                   <label>First Name</label>
                   {isEditing ? (
                     <>
@@ -339,7 +339,7 @@ const Profile = () => {
                         maxLength={30}
                       />
                       {validationErrors.firstName && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.firstName}
                         </div>
                       )}
@@ -355,7 +355,7 @@ const Profile = () => {
                   )}
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>Last Name</label>
                   {isEditing ? (
                     <>
@@ -369,7 +369,7 @@ const Profile = () => {
                         maxLength={30}
                       />
                       {validationErrors.lastName && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.lastName}
                         </div>
                       )}
@@ -385,7 +385,7 @@ const Profile = () => {
                   )}
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>Email</label>
                   <div
                     className={`form-value ${
@@ -396,7 +396,7 @@ const Profile = () => {
                   </div>
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>Phone Number</label>
                   {isEditing ? (
                     <>
@@ -409,7 +409,7 @@ const Profile = () => {
                         className={validationErrors.phoneNumber ? "error" : ""}
                       />
                       {validationErrors.phoneNumber && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.phoneNumber}
                         </div>
                       )}
@@ -425,7 +425,7 @@ const Profile = () => {
                   )}
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>Nickname</label>
                   {isEditing ? (
                     <>
@@ -439,7 +439,7 @@ const Profile = () => {
                         maxLength={30}
                       />
                       {validationErrors.nickname && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.nickname}
                         </div>
                       )}
@@ -455,7 +455,7 @@ const Profile = () => {
                   )}
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>City</label>
                   {isEditing ? (
                     <>
@@ -468,7 +468,7 @@ const Profile = () => {
                         className={validationErrors.city ? "error" : ""}
                       />
                       {validationErrors.city && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.city}
                         </div>
                       )}
@@ -484,7 +484,7 @@ const Profile = () => {
                   )}
                 </div>
 
-                <div className="form-group">
+                <div className="profile-form-group">
                   <label>Country</label>
                   {isEditing ? (
                     <>
@@ -515,7 +515,7 @@ const Profile = () => {
                         ))}
                       </Select>
                       {validationErrors.country && (
-                        <div className="validation-error">
+                        <div className="profile-validation-error">
                           {validationErrors.country}
                         </div>
                       )}
@@ -550,30 +550,30 @@ const Profile = () => {
           </div>
 
           {/* Right Side - Expertise Info */}
-          <div className="profile-expertise">
-            <Card className="expertise-card">
-              <div className="fargorate-section">
+          <div className="profile-expertise-wrapper">
+            <Card className="profile-expertise-card">
+              <div className="profile-fargorate-section">
                 <h4>FargoRate</h4>
                 {loadingFargo ? (
-                  <div className="fargorate-loading">Loading...</div>
+                  <div className="profile-fargorate-loading">Loading...</div>
                 ) : fargoData ? (
-                  <div className="fargorate-value">{fargoData.rating || "N/A"}</div>
+                  <div className="profile-fargorate-value">{fargoData.rating || "N/A"}</div>
                 ) : (
-                  <div className="fargorate-value">N/A</div>
+                  <div className="profile-fargorate-value">N/A</div>
                 )}
                 {playerProfile?.fargoId && (
-                  <div className="fargorate-id">ID: {playerProfile.fargoId}</div>
+                  <div className="profile-fargorate-id">ID: {playerProfile.fargoId}</div>
                 )}
               </div>
 
-              <div className="ratings-section">
+              <div className="profile-ratings-section">
                 <h4>Robustness</h4>
                 {loadingFargo ? (
-                  <div className="robustness-loading">Loading...</div>
+                  <div className="profile-robustness-loading">Loading...</div>
                 ) : fargoData ? (
-                  <div className="robustness-value">{fargoData.robustness || "0"}</div>
+                  <div className="profile-robustness-value">{fargoData.robustness || "0"}</div>
                 ) : (
-                  <div className="robustness-value">0</div>
+                  <div className="profile-robustness-value">0</div>
                 )}
               </div>
             </Card>
@@ -585,3 +585,5 @@ const Profile = () => {
 };
 
 export default Profile;
+
+

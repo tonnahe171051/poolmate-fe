@@ -328,14 +328,17 @@ const adminService = {
    * Keeps target player, moves all tournament history from sources to target, deletes sources
    * Transaction-safe: all-or-nothing
    * @param {number} targetPlayerId - Player ID to keep
-   * @param {Array<number>} sourcePlayerIds - Player IDs to merge into target
+   * @param {number|number[]} sourcePlayerIds - Player ID(s) to merge into target (will be deleted)
    * @returns {Promise<Object>} Merge result with details
    */
   mergePlayers: async (targetPlayerId, sourcePlayerIds) => {
     try {
+      // Ensure sourcePlayerIds is always an array
+      const sourceIdsArray = Array.isArray(sourcePlayerIds) ? sourcePlayerIds : [sourcePlayerIds];
+      
       const response = await axiosInstance.post('/admin/players/merge', {
         targetPlayerId,
-        sourcePlayerIds
+        sourcePlayerIds: sourceIdsArray
       });
       return response.data;
     } catch (error) {
