@@ -20,20 +20,26 @@ const AllPlayers = () => {
   const [searchInput, setSearchInput] = useState(searchParams.get("search") || "");
   const [viewMode, setViewMode] = useState("list"); // 'list' or 'grid'
 
-  // Fetch players
+  // Fetch players - this runs whenever pageIndex or searchTerm changes
   const fetchPlayers = useCallback(async () => {
     try {
       setLoading(true);
+      console.log("📍 Fetching players:", { pageIndex, pageSize, searchTerm });
       const response = await playerService.getPlayers({
         pageIndex,
         pageSize,
         searchTerm: searchTerm || undefined,
       });
       
-      setPlayers(response.items || []);
-      setTotalCount(response.totalCount || 0);
+      // Response structure: { items: [...], totalRecords: 467, totalPages: 24, pageIndex: 1, pageSize: 20 }
+      const playerList = response.items || [];
+      const total = response.totalRecords || response.totalCount || 0;
+      
+      console.log("✅ Players fetched:", { count: playerList.length, total, response });
+      setPlayers(playerList);
+      setTotalCount(total);
     } catch (error) {
-      console.error("Failed to fetch players:", error);
+      console.error("❌ Failed to fetch players:", error);
       setPlayers([]);
       setTotalCount(0);
     } finally {
@@ -41,6 +47,7 @@ const AllPlayers = () => {
     }
   }, [pageIndex, pageSize, searchTerm]);
 
+  // Auto-fetch when pageIndex or searchTerm changes
   useEffect(() => {
     fetchPlayers();
   }, [fetchPlayers]);
@@ -53,11 +60,11 @@ const AllPlayers = () => {
     setSearchParams(params);
   }, [pageIndex, searchTerm, setSearchParams]);
 
-  // Handle search
-  const handleSearch = () => {
+  // Handle search - set both searchTerm AND reset pageIndex
+  const handleSearch = useCallback(() => {
     setSearchTerm(searchInput);
     setPageIndex(1);
-  };
+  }, [searchInput]);
 
   const handleSearchKeyPress = (e) => {
     if (e.key === "Enter") {
@@ -66,11 +73,11 @@ const AllPlayers = () => {
   };
 
   // Handle reset filters
-  const handleResetFilters = () => {
+  const handleResetFilters = useCallback(() => {
     setSearchInput("");
     setSearchTerm("");
     setPageIndex(1);
-  };
+  }, []);
 
   // Handle player click
   const handlePlayerClick = (player) => {
@@ -78,9 +85,11 @@ const AllPlayers = () => {
   };
 
   // Handle pagination
-  const handlePageChange = (page) => {
+  const handlePageChange = useCallback((page) => {
+    console.log("📄 Page changed to:", page);
     setPageIndex(page);
-  };
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }, []);
 
   // Table columns
   const columns = [

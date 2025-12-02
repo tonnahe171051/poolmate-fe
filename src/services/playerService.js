@@ -73,6 +73,12 @@ const playerService = {
           ...(hasSkillLevel !== undefined && { hasSkillLevel }),
         }
       });
+      console.log("🔍 playerService.getPlayers response:", {
+        full: response.data,
+        data: response.data.data,
+        items: response.data.data?.items,
+        totalCount: response.data.data?.totalCount
+      });
       return response.data.data;
     } catch (error) {
       console.error("Get players error:", error);
