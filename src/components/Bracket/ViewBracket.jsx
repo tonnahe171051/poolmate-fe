@@ -8,7 +8,7 @@ import {
   CompressOutlined,
   ReloadOutlined,
 } from "@ant-design/icons";
-import ClickableMatch from "./components/ClickableMatch";
+import CustomStyledMatch from "./components/CustomStyledMatch";
 import InteractiveMatch from "./components/InteractiveMatch";
 import MatchConnector from "./components/MatchConnector";
 import { normalizeBracketMatches } from "./utils/bracketHelpers";
@@ -178,7 +178,7 @@ const ViewBracket = ({
     return numA - numB;
   });
 
-  const MatchComponent = isInteractive ? InteractiveMatch : ClickableMatch;
+  const MatchComponent = isInteractive ? InteractiveMatch : CustomStyledMatch;
   const showWinners = filterMode === "all" || filterMode === "winners";
   const showLosers =
     (filterMode === "all" || filterMode === "losers") && losersKeys.length > 0;
