@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
-import { Input, Table, Spin, Empty, Button } from "antd";
+import { Input, Table, Spin, Empty, Button, Pagination } from "antd";
 import { SearchOutlined, ReloadOutlined, UnorderedListOutlined, AppstoreOutlined } from "@ant-design/icons";
 import CountryFlag from "../../../components/common/CountryFlag";
 import { playerService } from "../../../services";
@@ -267,17 +267,13 @@ const AllPlayers = () => {
               </div>
               {/* Grid Pagination */}
               <div className="all-players-grid-pagination">
-                <Table
-                  dataSource={[]}
-                  columns={[]}
-                  pagination={{
-                    current: pageIndex,
-                    pageSize: pageSize,
-                    total: totalCount,
-                    onChange: handlePageChange,
-                    showSizeChanger: false,
-                    showTotal: (total, range) => `${range[0]}-${range[1]} of ${total}`,
-                  }}
+                <Pagination
+                  current={pageIndex}
+                  pageSize={pageSize}
+                  total={totalCount}
+                  onChange={handlePageChange}
+                  showSizeChanger={false}
+                  showTotal={(total, range) => `${range[0]}-${range[1]} of ${total}`}
                 />
               </div>
             </>
