@@ -27,8 +27,13 @@ const LoginPage = () => {
   }, [searchParams]);
   const onFinish = async (values) => {
     try {
-      await login(values);
-      navigate("/");
+      const response = await login(values);
+      // Redirect based on user role
+      if (response?.roles?.includes('Admin')) {
+        navigate("/admin/dashboard");
+      } else {
+        navigate("/");
+      }
     } catch (error) {
       console.error("Login failed:", error);
     }

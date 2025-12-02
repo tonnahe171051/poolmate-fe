@@ -101,7 +101,7 @@ const OrganizerDashboard = () => {
       setPlayersLoading(true);
       const data = await organizerService.getMyPlayers({
         pageIndex: playerPage,
-        pageSize: 10,
+        pageSize: 5,
         tournamentId: playerTournamentFilter,
         search: playerSearch || undefined,
       });
@@ -513,10 +513,11 @@ const OrganizerDashboard = () => {
             </Card>
           </Col>
 
-          {/* My Players */}
+          {/* My Players + Payout Templates */}
           <Col xs={24} lg={10}>
+            {/* My Players Card */}
             <Card 
-              className="content-card"
+              className="content-card players-card"
               title={
                 <div className="card-title-row">
                   <span><TeamOutlined /> My Players</span>
@@ -551,7 +552,7 @@ const OrganizerDashboard = () => {
                 </Select>
               </div>
 
-              {/* Table */}
+              {/* Table - Limited to 5 rows */}
               <Table
                 dataSource={players}
                 columns={playerColumns}
@@ -559,7 +560,7 @@ const OrganizerDashboard = () => {
                 loading={playersLoading}
                 pagination={false}
                 size="small"
-                scroll={{ x: 500 }}
+                scroll={{ x: 500, y: 200 }}
                 locale={{
                   emptyText: (
                     <Empty 
@@ -571,12 +572,12 @@ const OrganizerDashboard = () => {
               />
 
               {/* Pagination */}
-              {playerTotal > 10 && (
+              {playerTotal > 5 && (
                 <div className="table-pagination">
                   <Pagination
                     current={playerPage}
                     total={playerTotal}
-                    pageSize={10}
+                    pageSize={5}
                     onChange={(page) => setPlayerPage(page)}
                     showSizeChanger={false}
                     size="small"
@@ -584,20 +585,11 @@ const OrganizerDashboard = () => {
                 </div>
               )}
             </Card>
-          </Col>
-        </Row>
 
-        {/* Payout Templates Section */}
-        <Row className="payout-section">
-          <Col xs={24}>
-            <PayoutTemplates />
-          </Col>
-        </Row>
-
-        {/* Payout Templates Section */}
-        <Row>
-          <Col xs={24}>
-            <PayoutTemplates />
+            {/* Payout Templates - Below My Players */}
+            <div className="payout-section-inline">
+              <PayoutTemplates compact />
+            </div>
           </Col>
         </Row>
       </div>

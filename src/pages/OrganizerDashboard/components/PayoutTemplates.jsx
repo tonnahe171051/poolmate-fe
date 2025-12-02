@@ -265,7 +265,7 @@ const PayoutTemplateModal = ({
 };
 
 // Main PayoutTemplates Component
-const PayoutTemplates = () => {
+const PayoutTemplates = ({ compact = false }) => {
   const [templates, setTemplates] = useState([]);
   const [loading, setLoading] = useState(false);
   const [modalVisible, setModalVisible] = useState(false);
@@ -425,9 +425,53 @@ const PayoutTemplates = () => {
     },
   ];
 
+  // Compact columns for inline display
+  const compactColumns = [
+    {
+      title: 'Template',
+      dataIndex: 'name',
+      key: 'name',
+      render: (text) => <strong style={{ fontSize: '13px' }}>{text}</strong>,
+    },
+    {
+      title: 'Players',
+      key: 'playersRange',
+      width: 100,
+      align: 'center',
+      render: (_, record) => (
+        <Tag color="blue" style={{ fontSize: '11px' }}>
+          {record.minPlayers}-{record.maxPlayers}
+        </Tag>
+      ),
+    },
+    {
+      title: 'Actions',
+      key: 'actions',
+      width: 80,
+      render: (_, record) => (
+        <Space size="small">
+          <Button
+            type="text"
+            size="small"
+            icon={<EditOutlined />}
+            onClick={() => handleEdit(record)}
+          />
+          <Popconfirm
+            title="Delete?"
+            onConfirm={() => handleDelete(record.id)}
+            okText="Yes"
+            cancelText="No"
+          >
+            <Button type="text" size="small" danger icon={<DeleteOutlined />} />
+          </Popconfirm>
+        </Space>
+      ),
+    },
+  ];
+
   return (
     <Card
-      className="dashboard-card payout-templates-card"
+      className={`dashboard-card payout-templates-card ${compact ? 'compact' : ''}`}
       title={
         <Space>
           <TrophyOutlined />
@@ -437,11 +481,12 @@ const PayoutTemplates = () => {
       extra={
         <Button
           type="primary"
+          size={compact ? 'small' : 'middle'}
           icon={<PlusOutlined />}
           onClick={handleCreate}
           style={{ background: '#E5B300', borderColor: '#E5B300' }}
         >
-          New Template
+          {compact ? 'New' : 'New Template'}
         </Button>
       }
     >
@@ -450,22 +495,24 @@ const PayoutTemplates = () => {
           <Empty
             image={Empty.PRESENTED_IMAGE_SIMPLE}
             description="No payout templates yet"
+            style={{ padding: compact ? '20px 0' : '40px 0' }}
           >
-            <Button type="primary" onClick={handleCreate}>
-              Create Your First Template
+            <Button type="primary" size="small" onClick={handleCreate}>
+              Create Template
             </Button>
           </Empty>
         ) : (
           <Table
             dataSource={templates}
-            columns={columns}
+            columns={compact ? compactColumns : columns}
             rowKey="id"
             pagination={{
-              pageSize: 5,
+              pageSize: compact ? 3 : 5,
               showSizeChanger: false,
-              showTotal: (total) => `Total ${total} templates`,
+              showTotal: compact ? undefined : (total) => `Total ${total} templates`,
+              size: 'small',
             }}
-            size="middle"
+            size="small"
           />
         )}
       </Spin>

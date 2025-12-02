@@ -24,7 +24,7 @@ const AdminLayout = ({ children }) => {
       key: '/dashboard',
       icon: <DashboardOutlined />,
       label: 'Dashboard',
-      onClick: () => navigate('/dashboard'),
+      onClick: () => navigate('/admin/dashboard'),
     },
     {
       key: '/admin/users',
