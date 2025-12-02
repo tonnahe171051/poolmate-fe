@@ -111,32 +111,25 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   // Handle bracket updates from SignalR
   const handleBracketUpdated = useCallback(
     async (bracketUpdateData) => {
-      // Reload full bracket data from separate endpoints
+      // Reload full bracket data
       if (effectiveTournamentId) {
         try {
-          const [winnersData, losersData] = await Promise.all([
-            tournamentService.getBracketWinners(effectiveTournamentId),
-            tournamentService
-              .getBracketLosers(effectiveTournamentId)
-              .catch(() => null),
-          ]);
+          const data = await tournamentService.getBracket(
+            effectiveTournamentId
+          );
 
-          const mergedData = {
-            ...winnersData,
+          const cleanedData = {
+            ...data,
             stages:
-              winnersData.stages?.map((stage, idx) => {
-                const losersStage = losersData?.stages?.[idx];
+              data.stages?.map((stage) => {
                 return {
                   ...stage,
-                  brackets: [
-                    ...(stage.brackets || []),
-                    ...(losersStage?.brackets || []),
-                  ],
+                  brackets: cleanBrackets(stage.brackets || []),
                 };
               }) || [],
           };
 
-          setBracketData(mergedData);
+          setBracketData(cleanedData);
         } catch (err) {
           console.error("Failed to reload bracket:", err);
         }
@@ -165,40 +158,27 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
         setLoading(true);
         setError(null);
 
-        // Fetch winners and losers brackets separately
-        const [winnersData, losersData] = await Promise.all([
-          tournamentService.getBracketWinners(effectiveTournamentId),
-          tournamentService
-            .getBracketLosers(effectiveTournamentId)
-            .catch(() => null),
-        ]);
+        // Fetch full bracket (includes Winners, Losers, and Finals)
+        const data = await tournamentService.getBracket(effectiveTournamentId);
 
-        // Merge winners and losers data with validation
-        const mergedData = {
-          ...winnersData,
+        // Clean brackets arrays
+        const cleanedData = {
+          ...data,
           stages:
-            winnersData.stages?.map((stage, idx) => {
-              const losersStage = losersData?.stages?.[idx];
-
-              // Clean both brackets arrays before merging
-              const cleanWinnersBrackets = cleanBrackets(stage.brackets || []);
-              const cleanLosersBrackets = cleanBrackets(
-                losersStage?.brackets || []
-              );
-
+            data.stages?.map((stage) => {
               return {
                 ...stage,
-                brackets: [...cleanWinnersBrackets, ...cleanLosersBrackets],
+                brackets: cleanBrackets(stage.brackets || []),
               };
             }) || [],
         };
 
-        // ✅ NEW: Validate merged data structure
-        if (!mergedData.stages || mergedData.stages.length === 0) {
+        // Validate data structure
+        if (!cleanedData.stages || cleanedData.stages.length === 0) {
           throw new Error("No valid stages found in bracket data");
         }
 
-        setBracketData(mergedData);
+        setBracketData(cleanedData);
       } catch (err) {
         console.error("Error loading bracket:", err);
         setError(err.message || "Failed to load bracket");
@@ -366,31 +346,22 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     try {
       setLoading(true);
 
-      // Fetch winners and losers brackets separately
-      const [winnersData, losersData] = await Promise.all([
-        tournamentService.getBracketWinners(effectiveTournamentId),
-        tournamentService
-          .getBracketLosers(effectiveTournamentId)
-          .catch(() => null),
-      ]);
+      // Fetch full bracket (includes Winners, Losers, and Finals)
+      const data = await tournamentService.getBracket(effectiveTournamentId);
 
-      // Merge winners and losers data
-      const mergedData = {
-        ...winnersData,
+      // Clean brackets arrays
+      const cleanedData = {
+        ...data,
         stages:
-          winnersData.stages?.map((stage, idx) => {
-            const losersStage = losersData?.stages?.[idx];
+          data.stages?.map((stage) => {
             return {
               ...stage,
-              brackets: [
-                ...(stage.brackets || []),
-                ...(losersStage?.brackets || []),
-              ],
+              brackets: cleanBrackets(stage.brackets || []),
             };
           }) || [],
       };
 
-      setBracketData(mergedData);
+      setBracketData(cleanedData);
     } catch (err) {
       console.error("Error refreshing bracket:", err);
     } finally {

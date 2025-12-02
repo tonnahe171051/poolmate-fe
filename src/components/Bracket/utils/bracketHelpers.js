@@ -1,7 +1,3 @@
-/**
- * Helper functions for bracket operations
- */
-
 export const nextPow2 = (n) => {
   if (n < 1) return 1;
   let p = 1;
@@ -79,10 +75,17 @@ export const enhanceMatchParticipants = (match) => {
   };
 };
 
+export const getShortMatchName = (matchId) => {
+  if (!matchId) return "";
+  if (matchId.toString().includes("-m")) {
+    const parts = matchId.split("-m");
+    return `#${parseInt(parts[1])}`;
+  }
+  return `#${matchId}`;
+};
+
 /**
- * Hàm chuẩn hóa dữ liệu API thành dạng phẳng để ViewBracket sử dụng dễ dàng
- * FIXED: Trả về object phẳng { "0": [...], "1": [...], "L-0": [...] }
- * thay vì lồng nhau { winners: {...} }
+ * LOGIC 2-PASS: Chuẩn hóa dữ liệu Bracket
  */
 export const normalizeBracketMatches = (
   apiData,
@@ -90,97 +93,164 @@ export const normalizeBracketMatches = (
   bracketSize,
   mode
 ) => {
-  // Object chứa các round. Key là string: "0", "1" (nhánh thắng) hoặc "L-0", "L-1" (nhánh thua)
-  const rounds = {};
+  const winners = {};
+  const losers = {};
+  const matchLookup = {};
 
-  // Helper để thêm match vào danh sách phẳng
-  const pushMatchToRound = (roundKey, match) => {
-    if (!rounds[roundKey]) rounds[roundKey] = [];
-
-    // Tạo ID DOM duy nhất cho Xarrow bám vào
+  // Pass 1: Thu thập match
+  const collectMatch = (roundKey, match, side) => {
     const domId = match.domId || `match-${match.id}`;
-
-    const nextWinnerDomId =
-      match.nextWinnerMatchId || match.nextMatchId
-        ? `match-${match.nextWinnerMatchId || match.nextMatchId}`
-        : null;
-
-    const nextLoserDomId = match.nextLoserMatchId
-      ? `match-${match.nextLoserMatchId}`
-      : null;
-
-    rounds[roundKey].push({
+    const actualSide = match.bracket || side;
+    matchLookup[match.id] = {
       ...match,
       domId,
-      nextWinnerDomId,
-      nextLoserDomId,
-      // Đảm bảo participants luôn là array 2 phần tử
-      participants: [
-        match.player1 || match.participants?.[0] || { name: "TBD" },
-        match.player2 || match.participants?.[1] || { name: "TBD" },
-      ],
+      bracketSide: actualSide,
+      roundKey,
+    };
+
+    // Skip Finals bracket - only add to Winners or Losers
+    if (actualSide === "Finals") return;
+
+    const target = actualSide === "Losers" ? losers : winners;
+    if (!target[roundKey]) target[roundKey] = [];
+    target[roundKey].push({
+      ...match,
+      domId,
+      bracketSide: actualSide,
+      roundKey,
     });
   };
 
-  // ---------------------------------------------------------
-  // CASE 1: Có dữ liệu API (Viewer Mode hoặc Preview đã Save)
-  // ---------------------------------------------------------
-  if (apiData?.brackets && apiData.brackets.length > 0) {
-    apiData.brackets.forEach((bracket) => {
-      const side = bracket.bracketSide || bracket.bracket; // "Winners", "Losers"
-      const isLoser = side === "Losers";
-
-      bracket.rounds?.forEach((round) => {
-        // Key logic: Nhánh thua thêm tiền tố "L-", nhánh thắng giữ nguyên số round
-        const key = isLoser ? `L-${round.roundNo}` : `${round.roundNo}`;
-
-        round.matches?.forEach((m) => {
-          pushMatchToRound(key, m);
+  // --- QUAN TRỌNG: PHÂN BIỆT VIEWER VÀ BUILDER ---
+  if (apiData) {
+    // === CHẾ ĐỘ VIEWER (Có API Data) ===
+    // Nếu apiData.brackets rỗng, ta vẫn chấp nhận (trả về bracket trắng)
+    // CHỨ KHÔNG nhảy xuống logic Manual Generation bên dưới.
+    if (apiData.brackets && apiData.brackets.length > 0) {
+      apiData.brackets.forEach((bracket) => {
+        const side = bracket.bracketSide || bracket.bracket || "Winners";
+        const isLoser = side === "Losers";
+        bracket.rounds?.forEach((round) => {
+          const key = isLoser ? `L-${round.roundNo}` : `${round.roundNo}`;
+          round.matches?.forEach((m) => collectMatch(key, m, side));
         });
       });
-    });
-    return rounds;
-  }
+    }
+  } else {
+    // === CHẾ ĐỘ BUILDER / MANUAL PREVIEW (Không có API Data) ===
+    // Chỉ chạy logic này khi apiData là undefined/null
+    const size = bracketSize || nextPow2(Math.max(players.length, 2));
+    const totalRounds = Math.log2(size);
+    for (let r = 0; r < totalRounds; r++) {
+      const matchCount = size / Math.pow(2, r + 1);
+      for (let m = 0; m < matchCount; m++) {
+        const matchId = `r${r}-m${m}`;
+        const nextMatchId =
+          r < totalRounds - 1 ? `r${r + 1}-m${Math.floor(m / 2)}` : null;
+        let p1 = { name: "TBD" };
+        let p2 = { name: "TBD" };
 
-  // ---------------------------------------------------------
-  // CASE 2: Manual / Preview Mode (Tạo giả lập từ list players)
-  // ---------------------------------------------------------
-  const size = bracketSize || nextPow2(Math.max(players.length, 2));
-  const totalRounds = Math.log2(size);
-
-  for (let r = 0; r < totalRounds; r++) {
-    const matchCount = size / Math.pow(2, r + 1);
-
-    for (let m = 0; m < matchCount; m++) {
-      const matchId = `r${r}-m${m}`;
-      // Logic tính ID match tiếp theo trong nhánh thắng
-      const nextMatchId =
-        r < totalRounds - 1 ? `r${r + 1}-m${Math.floor(m / 2)}` : null;
-
-      // Xác định players cho Round 0 (Preview Drag Drop)
-      let p1 = { name: "TBD", id: `tbd-p1-${matchId}` };
-      let p2 = { name: "TBD", id: `tbd-p2-${matchId}` };
-
-      if (r === 0) {
-        const p1Data = players.find((p) => p.seed === m * 2 + 1);
-        const p2Data = players.find((p) => p.seed === m * 2 + 2);
-        if (p1Data) p1 = { ...p1Data };
-        if (p2Data) p2 = { ...p2Data };
+        collectMatch(
+          `${r}`,
+          {
+            id: matchId,
+            roundNo: r,
+            positionInRound: m + 1,
+            participants: [p1, p2],
+            nextWinnerMatchId: nextMatchId,
+          },
+          "Winners"
+        );
       }
-
-      // Preview luôn là nhánh thắng, dùng key là số round "0", "1", ...
-      pushMatchToRound(`${r}`, {
-        id: matchId,
-        name: `Match ${m + 1}`,
-        roundNo: r,
-        positionInRound: m + 1,
-        status: "NotStarted",
-        player1: p1,
-        player2: p2,
-        nextWinnerMatchId: nextMatchId,
-      });
     }
   }
 
-  return rounds;
+  // Pass 2: Cập nhật Logic Dây & Text (không push duplicate)
+  Object.keys(matchLookup).forEach((matchId) => {
+    const match = matchLookup[matchId];
+    const { bracketSide, roundKey } = match;
+
+    // Skip Finals bracket in Pass 2 - it's only for Grand Final display
+    if (bracketSide === "Finals") return;
+
+    const target = bracketSide === "Losers" ? losers : winners;
+
+    let nextWinnerDomId = null;
+    const nextId = match.nextWinnerMatchId || match.nextMatchId;
+
+    if (nextId) {
+      const targetMatch = matchLookup[nextId];
+      if (targetMatch) {
+        // Chỉ nối dây nếu cùng nhánh (Winners->Winners hoặc Losers->Losers)
+        // Hoặc Losers vô địch nhánh thua đi lên Grand Finals
+        if (bracketSide === targetMatch.bracketSide) {
+          nextWinnerDomId = targetMatch.domId;
+        } else if (
+          bracketSide === "Losers" &&
+          (targetMatch.bracketSide === "Finals" ||
+            targetMatch.bracketSide === "Winners")
+        ) {
+          nextWinnerDomId = targetMatch.domId;
+        }
+      }
+    }
+
+    let loserDestinationText = null;
+    if (match.nextLoserMatchId) {
+      const targetMatch = matchLookup[match.nextLoserMatchId];
+      if (targetMatch) {
+        const rNo = targetMatch.roundNo || 0;
+        const mNo =
+          targetMatch.positionInRound ||
+          (targetMatch.id.toString().includes("-m")
+            ? parseInt(targetMatch.id.split("-m")[1])
+            : 1);
+        loserDestinationText = `L${rNo}-M${mNo}`;
+      }
+    }
+
+    // Tìm và cập nhật match trong target array (không push duplicate)
+    const matchIndex = target[roundKey].findIndex((m) => m.id === match.id);
+    if (matchIndex !== -1) {
+      // Build participants with proper score mapping
+      const participant1 = match.player1 ||
+        match.participants?.[0] || { name: "TBD" };
+      const participant2 = match.player2 ||
+        match.participants?.[1] || { name: "TBD" };
+
+      // Map scores from match.scoreP1/scoreP2 to participants resultText
+      const enhancedParticipant1 = {
+        ...participant1,
+        resultText:
+          match.scoreP1 !== undefined && match.scoreP1 !== null
+            ? String(match.scoreP1)
+            : participant1.resultText || "0",
+        isWinner:
+          match.winner?.tpId === participant1.tpId ||
+          participant1.isWinner ||
+          false,
+      };
+
+      const enhancedParticipant2 = {
+        ...participant2,
+        resultText:
+          match.scoreP2 !== undefined && match.scoreP2 !== null
+            ? String(match.scoreP2)
+            : participant2.resultText || "0",
+        isWinner:
+          match.winner?.tpId === participant2.tpId ||
+          participant2.isWinner ||
+          false,
+      };
+
+      target[roundKey][matchIndex] = {
+        ...match,
+        nextWinnerDomId,
+        loserDestinationText,
+        participants: [enhancedParticipant1, enhancedParticipant2],
+      };
+    }
+  });
+
+  return { winners, losers, matchLookup };
 };
