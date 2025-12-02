@@ -503,27 +503,27 @@ const BuilderDashboard = () => {
             {/* Statistics Cards */}
             <div className="statistics-grid">
               {/* Matches Card */}
-              <div className="stat-card">
-                <div className="stat-card__header">
-                  <h3 className="stat-card__title">MATCHES ({progress.total || 0})</h3>
-                  <button className="stat-card__link" onClick={handleNavigateToMatches}>
+              <div className="dashboard-stat-card">
+                <div className="dashboard-stat-card__header">
+                  <h3 className="dashboard-stat-card__title">MATCHES ({progress.total || 0})</h3>
+                  <button className="dashboard-stat-card__link" onClick={handleNavigateToMatches}>
                     View All
                   </button>
                 </div>
-                <div className="stat-card__content">
-                  <div className="stat-item">
-                    <span className="stat-label">Completed</span>
-                    <span className="stat-value">{progress.completed || 0}</span>
+                <div className="dashboard-stat-card__content">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Completed</span>
+                    <span className="dashboard-stat-value">{progress.completed || 0}</span>
                   </div>
-                  <div className="stat-item">
-                    <span className="stat-label">In progress</span>
-                    <span className="stat-value">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">In progress</span>
+                    <span className="dashboard-stat-value">
                       {tournament.inProgressMatches || 0}
                     </span>
                   </div>
-                  <div className="stat-item">
-                    <span className="stat-label">Upcoming</span>
-                    <span className="stat-value">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Upcoming</span>
+                    <span className="dashboard-stat-value">
                       {Math.max(0, (progress.total || 0) - (progress.completed || 0) - (tournament.inProgressMatches || 0))}
                     </span>
                   </div>
@@ -531,45 +531,45 @@ const BuilderDashboard = () => {
               </div>
 
               {/* Players Card */}
-              <div className="stat-card">
-                <div className="stat-card__header">
-                  <h3 className="stat-card__title">PLAYERS ({tournament.totalPlayers || 0})</h3>
-                  <button className="stat-card__link" onClick={handleNavigateToPlayers}>
+              <div className="dashboard-stat-card">
+                <div className="dashboard-stat-card__header">
+                  <h3 className="dashboard-stat-card__title">PLAYERS ({tournament.totalPlayers || 0})</h3>
+                  <button className="dashboard-stat-card__link" onClick={handleNavigateToPlayers}>
                     View All
                   </button>
                 </div>
-                <div className="stat-card__content">
-                  <div className="stat-item">
-                    <span className="stat-label">Confirmed</span>
-                    <span className="stat-value">{tournament.confirmedPlayers || 0}</span>
+                <div className="dashboard-stat-card__content">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Confirmed</span>
+                    <span className="dashboard-stat-value">{tournament.confirmedPlayers || 0}</span>
                   </div>
-                  <div className="stat-item">
-                    <span className="stat-label">Unconfirmed</span>
-                    <span className="stat-value">{tournament.unconfirmedPlayers || 0}</span>
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Unconfirmed</span>
+                    <span className="dashboard-stat-value">{tournament.unconfirmedPlayers || 0}</span>
                   </div>
-                  <div className="stat-item">
-                    <span className="stat-label">Waiting list</span>
-                    <span className="stat-value">{tournament.waitingListPlayers || 0}</span>
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Waiting list</span>
+                    <span className="dashboard-stat-value">{tournament.waitingListPlayers || 0}</span>
                   </div>
                 </div>
               </div>
 
               {/* Tables Card */}
-              <div className="stat-card">
-                <div className="stat-card__header">
-                  <h3 className="stat-card__title">TABLES ({tournament.totalTables || 0})</h3>
-                  <button className="stat-card__link" onClick={handleNavigateToTables}>
+              <div className="dashboard-stat-card">
+                <div className="dashboard-stat-card__header">
+                  <h3 className="dashboard-stat-card__title">TABLES ({tournament.totalTables || 0})</h3>
+                  <button className="dashboard-stat-card__link" onClick={handleNavigateToTables}>
                     View All
                   </button>
                 </div>
-                <div className="stat-card__content">
-                  <div className="stat-item">
-                    <span className="stat-label">In use</span>
-                    <span className="stat-value">{tournament.tablesInUse || 0}</span>
+                <div className="dashboard-stat-card__content">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">In use</span>
+                    <span className="dashboard-stat-value">{tournament.tablesInUse || 0}</span>
                   </div>
-                  <div className="stat-item">
-                    <span className="stat-label">Available</span>
-                    <span className="stat-value">
+                  <div className="dashboard-stat-item">
+                    <span className="dashboard-stat-label">Available</span>
+                    <span className="dashboard-stat-value">
                       {Math.max(0, (tournament.totalTables || 0) - (tournament.tablesInUse || 0))}
                     </span>
                   </div>

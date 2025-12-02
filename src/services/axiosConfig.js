@@ -88,7 +88,11 @@ axiosInstance.interceptors.response.use(
       // For public pages, just log the error but don't redirect
       // The component should handle the empty/error state gracefully
     } else if (response?.status === 403) {
-      toast.error("You don't have permission to access this resource.");
+      // Don't show toast for organizer dashboard - it handles its own error state
+      const currentPath = window.location.pathname;
+      if (!currentPath.includes('/organizer-dashboard')) {
+        toast.error("You don't have permission to access this resource.");
+      }
     }
 
     return Promise.reject(error);
