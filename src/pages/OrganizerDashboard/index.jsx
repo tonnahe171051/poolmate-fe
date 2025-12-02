@@ -4,6 +4,7 @@ import NotificationPanel from './components/NotificationPanel';
 import UpcomingEvents from './components/UpcomingEvents';
 import MyTournaments from './components/MyTournaments';
 import SubscriptionCard from './components/SubscriptionCard';
+import PayoutTemplates from './components/PayoutTemplates';
 import { organizerService } from '../../services';
 import './organizerDashboard.css';
 
@@ -108,6 +109,13 @@ const OrganizerDashboard = () => {
                 loading={loading}
               />
             </div>
+          </Col>
+        </Row>
+
+        {/* Payout Templates Section */}
+        <Row>
+          <Col xs={24}>
+            <PayoutTemplates />
           </Col>
         </Row>
       </div>
