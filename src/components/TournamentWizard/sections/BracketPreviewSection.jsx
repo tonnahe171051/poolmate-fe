@@ -94,14 +94,8 @@ export const BracketPreviewSection = ({
       }
     });
 
-    console.log("🔍 Step 4 - Player Lookup:", {
-      manualAssignmentsCount: manualAssignments.length,
-      playerLookupKeys: Object.keys(playerLookup).sort((a, b) => a - b),
-      playerLookup: Object.entries(playerLookup).map(([slot, player]) => ({
-        slot: parseInt(slot),
-        player: player.displayName,
-      })),
-    });
+    const hasManualAssignments = manualAssignments.length > 0;
+    const isEmptyMode = bracketGenerationMode === "empty";
 
     // Convert preview rounds to viewer brackets format
     const convertRounds = (rounds, bracketName) => {
@@ -110,10 +104,10 @@ export const BracketPreviewSection = ({
         roundNo: roundIndex, // Use roundNo for bracketHelpers compatibility
         number: round.number || roundIndex + 1,
         matches: round.matches.map((match, matchIndex) => {
-          // If we have manual assignments, use them; otherwise use preview data
+          // If we have manual assignments, use them; otherwise use preview data or TBD (empty mode)
           let p1Data, p2Data;
 
-          if (manualAssignments.length > 0 && roundIndex === 0) {
+          if (hasManualAssignments && roundIndex === 0) {
             // First round: use manual assignments
             // positionInRound from API is 1-based, convert to 0-based
             const matchPos =
@@ -143,8 +137,12 @@ export const BracketPreviewSection = ({
                   fargoRating: player2.fargoRating,
                 }
               : { name: "TBD" };
+          } else if (isEmptyMode) {
+            // Empty mode (after Clear): always show TBD
+            p1Data = { name: "TBD" };
+            p2Data = { name: "TBD" };
           } else {
-            // Later rounds or no manual assignments: use preview data
+            // Later rounds or auto-generated: use preview data
             p1Data = {
               name: match.p1Name || "TBD",
               seed: match.p1Seed,
@@ -249,31 +247,13 @@ export const BracketPreviewSection = ({
       },
       brackets: brackets,
     };
-  }, [bracketData, manualAssignments, tournamentPlayers]);
+  }, [
+    bracketData,
+    manualAssignments,
+    tournamentPlayers,
+    bracketGenerationMode,
+  ]);
 
-  // Monitor API data changes for debugging
-  useEffect(() => {
-    if (transformedApiData?.brackets?.[0]?.rounds?.[0]) {
-      const firstRound = transformedApiData.brackets[0].rounds[0];
-      console.log("🔍 Step 4 - First Round Analysis:");
-      console.log(
-        "Total Rounds:",
-        transformedApiData.brackets[0].rounds.length
-      );
-      console.log("First Round Matches Count:", firstRound.matches.length);
-      console.log("All Matches:");
-      firstRound.matches.forEach((m, idx) => {
-        console.log(`  Match ${idx}:`, {
-          id: m.id,
-          positionInRound: m.positionInRound,
-          p1: m.participants[0]?.name,
-          p2: m.participants[1]?.name,
-        });
-      });
-    }
-  }, [transformedApiData]);
-
-  // Calculate available players (not yet assigned)
   const availablePlayers = useMemo(() => {
     const assignedPlayerIds = manualAssignments.map((a) => a.tpId);
     return tournamentPlayers.filter((p) => !assignedPlayerIds.includes(p.id));
@@ -394,40 +374,6 @@ export const BracketPreviewSection = ({
 
         <Col xs={24} lg={18} order={{ xs: 1, lg: 2 }}>
           <Space direction="vertical" size={16} style={{ width: "100%" }}>
-            <Alert
-              message={
-                bracketGenerationMode === "empty"
-                  ? "Manual Assignment Mode"
-                  : isSeededOrdering
-                  ? "Seeded Bracket Generated"
-                  : "Random Bracket Generated"
-              }
-              description={
-                <Space direction="vertical" size={4}>
-                  <Text>
-                    {bracketGenerationMode === "empty"
-                      ? "Drag players from the left panel to assign them to bracket slots."
-                      : isSeededOrdering
-                      ? "Players are arranged by seed values (deterministic order). You can drag-drop from the left panel to modify assignments."
-                      : "Players have been randomly shuffled. You can drag-drop from the left panel to modify assignments."}
-                  </Text>
-                  <Text type="secondary">
-                    • Drag players to <strong>FIRST ROUND</strong> slots (marked
-                    with green dot)
-                  </Text>
-                  <Text type="secondary">
-                    • Later rounds and losers bracket are auto-filled
-                  </Text>
-                  <Text type="secondary">
-                    Bracket Size: {calculatedBracketSize} players | Total
-                    Rounds: {totalRounds}
-                  </Text>
-                </Space>
-              }
-              type="info"
-              showIcon
-            />
-
             <Card
               size="small"
               title="Bracket Structure"
@@ -436,9 +382,6 @@ export const BracketPreviewSection = ({
                   <Tag color="processing">
                     {manualAssignments.filter((a) => a.tpId).length}/
                     {calculatedBracketSize} Assigned
-                  </Tag>
-                  <Tag color="blue">
-                    API Data: {transformedApiData ? "Ready" : "Loading"}
                   </Tag>
                 </Space>
               }
@@ -459,9 +402,9 @@ export const BracketPreviewSection = ({
               {calculatedBracketSize >= 2 ? (
                 <div style={{ flex: 1, minHeight: 0 }}>
                   <ViewBracket
-                    key={`bracket-${manualAssignments.length}-${
-                      transformedApiData ? "with-data" : "no-data"
-                    }`}
+                    key={`bracket-${JSON.stringify(manualAssignments)}-${
+                      bracketData ? "has-bracket" : "no-bracket"
+                    }-${bracketGenerationMode || "default"}`}
                     mode={effectiveBracketMode}
                     apiData={transformedApiData}
                     bracketSize={calculatedBracketSize}
