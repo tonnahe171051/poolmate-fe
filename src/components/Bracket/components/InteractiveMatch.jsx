@@ -94,7 +94,7 @@ const InteractiveMatch = ({
     }),
     [match?.id, isDroppable, onAssignPlayer]
   );
-
+  const domId = match.domId || `match-${match.id}`;
   // Click handler
   const handleMatchClick = (e) => {
     e?.stopPropagation();
@@ -109,11 +109,9 @@ const InteractiveMatch = ({
   // Early return check (after all hooks)
   if (!match || !match.participants) return null;
 
-  // If not interactive, render with Digital Pool style
-  if (!isInteractive) {
-    return (
-      <CustomStyledMatch match={enhancedMatch} onMatchClick={onMatchClick} />
-    );
+  // Render không interactive
+  if (!isInteractive || !match.participants) {
+    return <CustomStyledMatch match={match} onMatchClick={onMatchClick} />;
   }
 
   // If not droppable, render with Digital Pool style
@@ -126,9 +124,11 @@ const InteractiveMatch = ({
   // Render interactive match with drop zones
   return (
     <div
+      id={domId}
       style={{
         position: "relative",
         cursor: onMatchClick ? "pointer" : "default",
+        marginBottom: "20px",
       }}
       onClick={handleMatchClick}
       role="button"

@@ -52,6 +52,25 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
+  // Helper to clean and validate bracket data
+  const cleanBrackets = (brackets) => {
+    if (!brackets || !Array.isArray(brackets)) return [];
+
+    return brackets
+      .filter((bracket) => bracket && bracket.rounds)
+      .map((bracket) => ({
+        ...bracket,
+        rounds: bracket.rounds
+          .filter((round) => round && round.matches)
+          .map((round) => ({
+            ...round,
+            matches: round.matches.filter((match) => match && match.id),
+          }))
+          .filter((round) => round.matches.length > 0),
+      }))
+      .filter((bracket) => bracket.rounds.length > 0);
+  };
+
   // Handle match updates from SignalR
   const handleMatchUpdated = useCallback((matchData) => {
     setBracketData((prev) => {
@@ -98,7 +117,19 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
           const data = await tournamentService.getBracket(
             effectiveTournamentId
           );
-          setBracketData(data);
+
+          const cleanedData = {
+            ...data,
+            stages:
+              data.stages?.map((stage) => {
+                return {
+                  ...stage,
+                  brackets: cleanBrackets(stage.brackets || []),
+                };
+              }) || [],
+          };
+
+          setBracketData(cleanedData);
         } catch (err) {
           console.error("Failed to reload bracket:", err);
         }
@@ -126,11 +157,31 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
       try {
         setLoading(true);
         setError(null);
+
+        // Fetch full bracket (includes Winners, Losers, and Finals)
         const data = await tournamentService.getBracket(effectiveTournamentId);
-        setBracketData(data);
+
+        // Clean brackets arrays
+        const cleanedData = {
+          ...data,
+          stages:
+            data.stages?.map((stage) => {
+              return {
+                ...stage,
+                brackets: cleanBrackets(stage.brackets || []),
+              };
+            }) || [],
+        };
+
+        // Validate data structure
+        if (!cleanedData.stages || cleanedData.stages.length === 0) {
+          throw new Error("No valid stages found in bracket data");
+        }
+
+        setBracketData(cleanedData);
       } catch (err) {
         console.error("Error loading bracket:", err);
-        setError(err.response?.data?.message || "Failed to load bracket");
+        setError(err.message || "Failed to load bracket");
       } finally {
         setLoading(false);
       }
@@ -294,8 +345,23 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     if (!effectiveTournamentId) return;
     try {
       setLoading(true);
+
+      // Fetch full bracket (includes Winners, Losers, and Finals)
       const data = await tournamentService.getBracket(effectiveTournamentId);
-      setBracketData(data);
+
+      // Clean brackets arrays
+      const cleanedData = {
+        ...data,
+        stages:
+          data.stages?.map((stage) => {
+            return {
+              ...stage,
+              brackets: cleanBrackets(stage.brackets || []),
+            };
+          }) || [],
+      };
+
+      setBracketData(cleanedData);
     } catch (err) {
       console.error("Error refreshing bracket:", err);
     } finally {
