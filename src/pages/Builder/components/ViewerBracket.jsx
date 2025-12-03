@@ -429,7 +429,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
       <div className="viewer-bracket">
         <Alert
           message="Error Loading Bracket"
-          description={error}
+          description="Bracket didn't exist or there was an error loading it."
           type="error"
           showIcon
           action={
