@@ -68,132 +68,185 @@ const DraggablePlayer = ({ player }) => {
 
 export const BracketPreviewSection = ({
   bracketData,
-  playersForBracket,
   bracketMode,
   currentTournamentData,
   tournamentPlayers = [],
   bracketGenerationMode,
   manualAssignments = [],
-  manualAssignmentsEdited = false,
   onAssignPlayer,
   onRemoveAssignment,
-  onRegenerateRandom,
-  isRegenerating,
 }) => {
-  // Check if ordering is Seeded (deterministic) or Random
   const isSeededOrdering =
     currentTournamentData?.bracketOrdering === "Seeded" ||
     currentTournamentData?.stage1Ordering === "Seeded";
-  // Add useEffect to monitor changes (kept minimal for now)
-  useEffect(() => {}, [manualAssignments, tournamentPlayers]);
 
-  // Transform preview data to ViewBracket format
-  const transformedPlayers = useMemo(() => {
-    // Prepare transformed players for ViewBracket
+  // Transform bracket preview data to ViewBracket API format
+  // This converts preview API format to viewer API format so ViewBracket can render it
+  const transformedApiData = useMemo(() => {
+    if (!bracketData?.stage1?.rounds) return null;
 
-    // In empty mode, ONLY use manual assignments (show empty bracket if no assignments)
-    if (bracketGenerationMode === "empty") {
-      if (manualAssignments.length === 0) {
-        return [];
-      }
-
-      const players = manualAssignments
-        .map((assignment) => {
-          const player = tournamentPlayers.find(
-            (p) => p.id === assignment.tpId
-          );
-
-          if (!player) {
-            console.warn("⚠️ Player not found for assignment:", assignment);
-            return null;
-          }
-
-          const transformedPlayer = {
-            id: player.id,
-            name: player.displayName,
-            seed: assignment.slotPosition + 1,
-            country: player.country || null,
-          };
-
-          // created transformed player for slot
-
-          return transformedPlayer;
-        })
-        .filter(Boolean);
-
-      return players;
-    }
-
-    // Use manual assignments if available (user-modified or auto-converted from preview)
-    if (manualAssignments.length > 0) {
-      const players = manualAssignments
-        .map((assignment) => {
-          const player = tournamentPlayers.find(
-            (p) => p.id === assignment.tpId
-          );
-
-          if (!player) {
-            console.warn("⚠️ Player not found for assignment:", assignment);
-            return null;
-          }
-
-          const transformedPlayer = {
-            id: player.id,
-            name: player.displayName,
-            seed: assignment.slotPosition + 1, // Use slot position as seed
-            country: player.country || null,
-          };
-
-          // created transformed player for slot
-
-          return transformedPlayer;
-        })
-        .filter(Boolean);
-
-      return players;
-    }
-
-    // Fallback: extract from bracket preview data (before auto-conversion)
-    if (!bracketData?.stage1?.rounds?.[0]?.matches) {
-      return [];
-    }
-
-    const players = [];
-    const addedPlayers = new Set();
-
-    bracketData.stage1.rounds[0].matches.forEach((match) => {
-      if (
-        match.p1Name &&
-        match.p1Name !== "TBD" &&
-        !addedPlayers.has(match.p1Name)
-      ) {
-        players.push({
-          id: match.p1Seed || `p${players.length + 1}`,
-          name: match.p1Name,
-          seed: match.p1Seed,
-          country: match.p1Country,
-          fargoRating: match.p1FargoRating,
-        });
-        addedPlayers.add(match.p1Name);
-      }
-
-      if (
-        match.p2Name &&
-        match.p2Name !== "TBD" &&
-        !addedPlayers.has(match.p2Name)
-      ) {
-        players.push({
-          id: match.p2Seed || `p${players.length + 1}`,
-          name: match.p2Name,
-          seed: match.p2Seed,
-          country: match.p2Country,
-          fargoRating: match.p2FargoRating,
-        });
-        addedPlayers.add(match.p2Name);
+    // Map manual assignments to player lookup
+    const playerLookup = {};
+    manualAssignments.forEach((assignment) => {
+      const player = tournamentPlayers.find((p) => p.id === assignment.tpId);
+      if (player) {
+        playerLookup[assignment.slotPosition] = player;
       }
     });
 
-    return players;
+    const hasManualAssignments = manualAssignments.length > 0;
+    const isEmptyMode = bracketGenerationMode === "empty";
+
+    // Convert preview rounds to viewer brackets format
+    const convertRounds = (rounds, bracketName) => {
+      return rounds.map((round, roundIndex) => ({
+        id: round.id || roundIndex,
+        roundNo: roundIndex, // Use roundNo for bracketHelpers compatibility
+        number: round.number || roundIndex + 1,
+        matches: round.matches.map((match, matchIndex) => {
+          // If we have manual assignments, use them; otherwise use preview data or TBD (empty mode)
+          let p1Data, p2Data;
+
+          if (hasManualAssignments && roundIndex === 0) {
+            // First round: use manual assignments
+            // positionInRound from API is 1-based, convert to 0-based
+            const matchPos =
+              match.positionInRound !== undefined
+                ? match.positionInRound - 1
+                : matchIndex;
+            const slot1 = matchPos * 2;
+            const slot2 = slot1 + 1;
+
+            const player1 = playerLookup[slot1];
+            const player2 = playerLookup[slot2];
+
+            p1Data = player1
+              ? {
+                  name: player1.displayName,
+                  seed: slot1 + 1,
+                  country: player1.country,
+                  fargoRating: player1.fargoRating,
+                }
+              : { name: "TBD" };
+
+            p2Data = player2
+              ? {
+                  name: player2.displayName,
+                  seed: slot2 + 1,
+                  country: player2.country,
+                  fargoRating: player2.fargoRating,
+                }
+              : { name: "TBD" };
+          } else if (isEmptyMode) {
+            // Empty mode (after Clear): always show TBD
+            p1Data = { name: "TBD" };
+            p2Data = { name: "TBD" };
+          } else {
+            // Later rounds or auto-generated: use preview data
+            p1Data = {
+              name: match.p1Name || "TBD",
+              seed: match.p1Seed,
+              country: match.p1Country,
+              fargoRating: match.p1FargoRating,
+            };
+
+            p2Data = {
+              name: match.p2Name || "TBD",
+              seed: match.p2Seed,
+              country: match.p2Country,
+              fargoRating: match.p2FargoRating,
+            };
+          }
+
+          // Create consistent match ID and domId
+          const matchId =
+            match.id || `${bracketName}-r${roundIndex}-m${matchIndex}`;
+          const domId = `match-${matchId}`;
+
+          // Calculate nextWinnerMatchId for connector lines
+          let nextWinnerMatchId = null;
+          let nextMatchDomId = null;
+          if (roundIndex < rounds.length - 1) {
+            // Not the last round, so there's a next round
+            const nextMatchIndex = Math.floor(matchIndex / 2);
+            nextWinnerMatchId =
+              match.nextWinnerMatchId ||
+              match.nextMatchId ||
+              `${bracketName}-r${roundIndex + 1}-m${nextMatchIndex}`;
+            nextMatchDomId = `match-${nextWinnerMatchId}`;
+          }
+
+          return {
+            id: matchId,
+            domId: domId,
+            bracket: bracketName,
+            roundNumber: roundIndex + 1,
+            roundNo: roundIndex,
+            positionInRound: match.positionInRound || matchIndex,
+            nextMatchId: nextWinnerMatchId,
+            nextWinnerMatchId: nextWinnerMatchId,
+            nextWinnerDomId: nextMatchDomId,
+            nextLoserMatchId: match.nextLoserMatchId,
+            scheduledTime: match.scheduledTime,
+            status: match.status || "NotStarted",
+            participants: [
+              {
+                id: `${matchId}-p1`,
+                name: p1Data.name,
+                isWinner: false,
+                resultText: "0",
+                seed: p1Data.seed,
+                country: p1Data.country,
+                fargoRating: p1Data.fargoRating,
+              },
+              {
+                id: `${matchId}-p2`,
+                name: p2Data.name,
+                isWinner: false,
+                resultText: "0",
+                seed: p2Data.seed,
+                country: p2Data.country,
+                fargoRating: p2Data.fargoRating,
+              },
+            ],
+          };
+        }),
+      }));
+    };
+
+    // Build brackets array (mimicking viewer API structure)
+    const brackets = [];
+
+    if (bracketData.stage1?.rounds) {
+      brackets.push({
+        id: "winners-bracket",
+        name: "Winners",
+        bracket: "Winners",
+        bracketSide: "Winners",
+        type: bracketData.stage1.type || "SingleElimination",
+        rounds: convertRounds(bracketData.stage1.rounds, "Winners"),
+      });
+    }
+
+    if (bracketData.stage1?.type?.toLowerCase().includes("double")) {
+      brackets.push({
+        id: "losers-bracket",
+        name: "Losers",
+        bracket: "Losers",
+        bracketSide: "Losers",
+        type: "SingleElimination",
+        rounds: [],
+      });
+    }
+
+    return {
+      stage: {
+        id: bracketData.stage1?.id || 1,
+        name: "Stage 1",
+        brackets: brackets,
+      },
+      brackets: brackets,
+    };
   }, [
     bracketData,
     manualAssignments,
@@ -201,27 +254,20 @@ export const BracketPreviewSection = ({
     bracketGenerationMode,
   ]);
 
-  // Monitor transformedPlayers changes (no-op)
-  useEffect(() => {}, [transformedPlayers]);
-
-  // Calculate available players (not yet assigned)
   const availablePlayers = useMemo(() => {
     const assignedPlayerIds = manualAssignments.map((a) => a.tpId);
     return tournamentPlayers.filter((p) => !assignedPlayerIds.includes(p.id));
   }, [tournamentPlayers, manualAssignments]);
 
-  // Calculate bracket size
   const calculatedBracketSize = useMemo(() => {
-    // Use bracket data size (always available since preview auto-loads)
     const size =
       bracketData?.stage1?.bracketSize ||
       currentTournamentData?.bracketSizeEstimate ||
       tournamentPlayers.length ||
       4;
-    return Math.max(4, size); // Ensure minimum of 4
+    return Math.max(4, size);
   }, [bracketData, currentTournamentData, tournamentPlayers]);
 
-  // Calculate dynamic height for ViewBracket based on number of rounds
   const totalRounds = useMemo(() => {
     return (
       bracketData?.stage1?.totalRounds || Math.log2(calculatedBracketSize) || 2
@@ -230,19 +276,15 @@ export const BracketPreviewSection = ({
 
   const bracketHeight = Math.max(500, totalRounds * 150);
 
-  // Determine bracket mode from data
   const effectiveBracketMode = useMemo(() => {
     if (bracketMode) return bracketMode;
-
     const type =
       bracketData?.stage1?.type ||
       currentTournamentData?.bracketType ||
       "SingleElimination";
-
     return type.toLowerCase().includes("double") ? "double" : "single";
   }, [bracketData, currentTournamentData, bracketMode]);
 
-  // Check for insufficient data (skip check for empty mode)
   if (
     bracketGenerationMode !== "empty" &&
     !bracketData &&
@@ -261,7 +303,6 @@ export const BracketPreviewSection = ({
   return (
     <DndProvider backend={HTML5Backend}>
       <Row gutter={16}>
-        {/* Player List Panel - Always shown */}
         <Col xs={24} lg={6} order={{ xs: 2, lg: 1 }}>
           <Card
             title="Available Players"
@@ -289,7 +330,6 @@ export const BracketPreviewSection = ({
               />
             )}
 
-            {/* Assigned Players Count */}
             {manualAssignments.length > 0 && (
               <Card
                 size="small"
@@ -332,54 +372,17 @@ export const BracketPreviewSection = ({
           </Card>
         </Col>
 
-        {/* Bracket Visualization */}
         <Col xs={24} lg={18} order={{ xs: 1, lg: 2 }}>
           <Space direction="vertical" size={16} style={{ width: "100%" }}>
-            {/* Bracket Instructions */}
-            <Alert
-              message={
-                bracketGenerationMode === "empty"
-                  ? "Manual Assignment Mode"
-                  : isSeededOrdering
-                  ? "Seeded Bracket Generated"
-                  : "Random Bracket Generated"
-              }
-              description={
-                <Space direction="vertical" size={4}>
-                  <Text>
-                    {bracketGenerationMode === "empty"
-                      ? "Drag players from the left panel to assign them to bracket slots."
-                      : isSeededOrdering
-                      ? "Players are arranged by seed values (deterministic order). You can drag-drop from the left panel to modify assignments."
-                      : "Players have been randomly shuffled. You can drag-drop from the left panel to modify assignments."}
-                  </Text>
-                  <Text type="secondary">
-                    • Drag players to <strong>FIRST ROUND</strong> slots (marked
-                    with green dot)
-                  </Text>
-                  <Text type="secondary">
-                    • Later rounds and losers bracket are auto-filled
-                  </Text>
-                  <Text type="secondary">
-                    Bracket Size: {calculatedBracketSize} players | Total
-                    Rounds: {totalRounds}
-                  </Text>
-                </Space>
-              }
-              type="info"
-              showIcon
-            />
-
-            {/* Bracket Visualization */}
             <Card
               size="small"
               title="Bracket Structure"
               extra={
                 <Space>
                   <Tag color="processing">
-                    {manualAssignments.length}/{calculatedBracketSize} Assigned
+                    {manualAssignments.filter((a) => a.tpId).length}/
+                    {calculatedBracketSize} Assigned
                   </Tag>
-                  <Tag color="blue">Players: {transformedPlayers.length}</Tag>
                 </Space>
               }
               style={{
@@ -399,18 +402,12 @@ export const BracketPreviewSection = ({
               {calculatedBracketSize >= 2 ? (
                 <div style={{ flex: 1, minHeight: 0 }}>
                   <ViewBracket
-                    key={`bracket-${manualAssignments.length}-${transformedPlayers.length}`}
+                    key={`bracket-${JSON.stringify(manualAssignments)}-${
+                      bracketData ? "has-bracket" : "no-bracket"
+                    }-${bracketGenerationMode || "default"}`}
                     mode={effectiveBracketMode}
-                    players={transformedPlayers}
-                    seedMethod={
-                      bracketData?.stage1?.ordering?.toLowerCase() || "random"
-                    }
-                    doubleFinals={effectiveBracketMode === "double"}
+                    apiData={transformedApiData}
                     bracketSize={calculatedBracketSize}
-                    empty={
-                      bracketGenerationMode === "empty" ||
-                      manualAssignmentsEdited === true
-                    }
                     isInteractive={true}
                     onAssignPlayer={onAssignPlayer}
                   />
@@ -425,7 +422,6 @@ export const BracketPreviewSection = ({
               )}
             </Card>
 
-            {/* Stage 2 Preview (if multi-stage) */}
             {bracketData?.isMultiStage && bracketData?.stage2 && (
               <Alert
                 message="Stage 2 Preview"

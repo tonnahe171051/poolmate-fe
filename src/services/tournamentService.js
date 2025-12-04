@@ -154,6 +154,32 @@ const tournamentService = {
     }
   },
 
+  // Get winners bracket (GET /api/Tournaments/{id}/bracket/winners)
+  getBracketWinners: async (id) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${id}/bracket/winners`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching winners bracket:", error);
+      throw error;
+    }
+  },
+
+  // Get losers bracket (GET /api/Tournaments/{id}/bracket/losers)
+  getBracketLosers: async (id) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${id}/bracket/losers`
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error fetching losers bracket:", error);
+      throw error;
+    }
+  },
+
   // Preview bracket (GET /api/Tournaments/{id}/bracket/preview)
   previewBracket: async (id) => {
     try {
@@ -189,24 +215,33 @@ const tournamentService = {
   // When completing the final stage, tournament will auto-complete
   completeStage: async (tournamentId, stageNo, payload) => {
     try {
-      console.log(`🚀 Calling POST /api/Tournaments/${tournamentId}/stages/${stageNo}/complete`);
-      console.log('📦 Payload:', JSON.stringify(payload));
-      console.log('📊 Payload type:', typeof payload);
-      console.log('📊 Is empty object?', payload === null ? 'null' : (Object.keys(payload || {}).length === 0 ? 'yes' : 'no'));
-      
+      console.log(
+        `🚀 Calling POST /api/Tournaments/${tournamentId}/stages/${stageNo}/complete`
+      );
+      console.log("📦 Payload:", JSON.stringify(payload));
+      console.log("📊 Payload type:", typeof payload);
+      console.log(
+        "📊 Is empty object?",
+        payload === null
+          ? "null"
+          : Object.keys(payload || {}).length === 0
+          ? "yes"
+          : "no"
+      );
+
       const config = {
         headers: {
-          'Content-Type': 'application/json',
+          "Content-Type": "application/json",
         },
       };
-      
+
       const response = await axiosInstance.post(
         `/Tournaments/${tournamentId}/stages/${stageNo}/complete`,
-        payload,  // Always send payload (even if empty object {})
+        payload, // Always send payload (even if empty object {})
         config
       );
-      
-      console.log('✅ Complete stage response:', response.data);
+
+      console.log("✅ Complete stage response:", response.data);
       return response.data;
     } catch (error) {
       console.error("❌ Error completing stage:", error);

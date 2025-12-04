@@ -32,19 +32,27 @@ const InteractiveMatch = ({
     if (!isInteractive || !match?.id) return false;
 
     // Don't allow drops in losers bracket or grand finals
-    if (match.id.startsWith("LB-") || match.id.startsWith("grand-finals")) {
+    if (match.bracket === "Losers" || match.bracket === "Finals") {
       return false;
     }
 
     // Only allow drops in round 0 (first round)
-    const roundMatch = match.id.match(/^r(\d+)-m\d+$/);
-    if (roundMatch) {
-      const roundNumber = parseInt(roundMatch[1]);
-      return roundNumber === 0;
-    }
+    // Use roundNo field if available, otherwise parse from ID
+    const roundNumber =
+      match.roundNo !== undefined
+        ? match.roundNo
+        : (() => {
+            // Try API format: Winners-r0-m0
+            const apiMatch = match.id.match(/-r(\d+)-m\d+$/);
+            if (apiMatch) return parseInt(apiMatch[1]);
+            // Try builder format: r0-m0
+            const builderMatch = match.id.match(/^r(\d+)-m\d+$/);
+            if (builderMatch) return parseInt(builderMatch[1]);
+            return -1;
+          })();
 
-    return false;
-  }, [match?.id, isInteractive]);
+    return roundNumber === 0;
+  }, [match?.id, match?.roundNo, match?.bracket, isInteractive]);
 
   // Setup drop zones
   const [{ isOver: isOverP1 }, dropP1] = useDrop(
@@ -94,7 +102,7 @@ const InteractiveMatch = ({
     }),
     [match?.id, isDroppable, onAssignPlayer]
   );
-
+  const domId = match.domId || `match-${match.id}`;
   // Click handler
   const handleMatchClick = (e) => {
     e?.stopPropagation();
@@ -109,11 +117,9 @@ const InteractiveMatch = ({
   // Early return check (after all hooks)
   if (!match || !match.participants) return null;
 
-  // If not interactive, render with Digital Pool style
-  if (!isInteractive) {
-    return (
-      <CustomStyledMatch match={enhancedMatch} onMatchClick={onMatchClick} />
-    );
+  // Render không interactive
+  if (!isInteractive || !match.participants) {
+    return <CustomStyledMatch match={match} onMatchClick={onMatchClick} />;
   }
 
   // If not droppable, render with Digital Pool style
@@ -126,9 +132,11 @@ const InteractiveMatch = ({
   // Render interactive match with drop zones
   return (
     <div
+      id={domId}
       style={{
         position: "relative",
         cursor: onMatchClick ? "pointer" : "default",
+        marginBottom: "20px",
       }}
       onClick={handleMatchClick}
       role="button"

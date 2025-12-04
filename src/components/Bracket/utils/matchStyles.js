@@ -157,37 +157,3 @@ export const getScoreStyles = (isWinner = false) => ({
   minWidth: "20px",
   textAlign: "right",
 });
-
-/**
- * Get drop zone styles
- */
-export const getDropZoneStyles = (isOver = false) => ({
-  position: "absolute",
-  inset: 0,
-  border: `2px dashed ${MATCH_STYLES.DROP_ZONE_BORDER}`,
-  borderRadius: "6px",
-  background: isOver
-    ? MATCH_STYLES.DROP_ZONE_BG_HOVER
-    : MATCH_STYLES.DROP_ZONE_BG,
-  pointerEvents: "all",
-  transition: "all 0.2s",
-  display: "flex",
-  alignItems: "center",
-  justifyContent: "center",
-  zIndex: 10,
-});
-
-/**
- * Get drop indicator styles
- */
-export const getDropIndicatorStyles = () => ({
-  position: "absolute",
-  top: "-8px",
-  right: "-8px",
-  width: "16px",
-  height: "16px",
-  background: "#52c41a",
-  borderRadius: "50%",
-  border: "2px solid white",
-  zIndex: 11,
-});
