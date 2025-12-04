@@ -127,14 +127,17 @@ const MatchDetailModal = ({
         return;
       }
 
-      // Determine winner: prefer explicit result implied by edited scores;
-      // fall back to any manual selection stored in `winnerTpId`.
+      // Determine winner: only if a player reaches raceTo
       let determinedWinner = null;
-      if (scoreP1 !== null && scoreP2 !== null) {
-        if (scoreP1 > scoreP2) determinedWinner = match.player1?.tpId;
-        else if (scoreP2 > scoreP1) determinedWinner = match.player2?.tpId;
+      if (raceTo && scoreP1 !== null && scoreP2 !== null) {
+        // Check if either player reached the raceTo value
+        if (scoreP1 >= raceTo && scoreP1 > scoreP2) {
+          determinedWinner = match.player1?.tpId;
+        } else if (scoreP2 >= raceTo && scoreP2 > scoreP1) {
+          determinedWinner = match.player2?.tpId;
+        }
       }
-      // If scores don't imply a winner, allow manual selection to prevail
+      // If scores don't determine a winner, allow manual selection to prevail
       if (!determinedWinner && winnerTpId) determinedWinner = winnerTpId;
 
       // Prepare update request based on backend DTO
