@@ -1,6 +1,5 @@
 import React from "react";
 
-const MATCH_WIDTH = 260; // Phải khớp với config ở ViewBracket
 const GAP_X = 100; // Phải khớp với config ở ViewBracket
 
 const MatchConnector = ({ type, height, color = "#cbd5e1" }) => {

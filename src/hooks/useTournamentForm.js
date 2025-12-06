@@ -16,6 +16,7 @@ export const useTournamentForm = (initialFormData = {}) => {
         id: initialFormData.venueId,
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialFormData?.venue, initialFormData?.venueId]);
 
   const handleFormDataChange = useCallback(

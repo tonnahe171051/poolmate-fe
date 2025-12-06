@@ -4,7 +4,6 @@ import {
   UserOutlined,
   MessageOutlined,
   TrophyOutlined,
-  EditOutlined,
 } from "@ant-design/icons";
 import styles from "./sidebar.module.css";
 

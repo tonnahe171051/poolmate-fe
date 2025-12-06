@@ -1,17 +1,21 @@
-import React, { useState, useEffect } from "react";
-import { Avatar, Button, Card, Tag, Input, message, Upload, Select } from "antd";
-import {
-  EditOutlined,
-  UserOutlined,
-  TrophyOutlined,
-  UploadOutlined,
-} from "@ant-design/icons";
+import { EditOutlined, UploadOutlined, UserOutlined } from "@ant-design/icons";
+import { Avatar, Button, Card, Input, message, Select, Upload } from "antd";
+import { useEffect, useState } from "react";
 import ReactCountryFlag from "react-country-flag";
+import Sidebar from "../../components/Sidebar";
+import {
+  COUNTRIES,
+  getCountryByCode,
+  getCountryByName,
+} from "../../constants/countries";
 import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
-import { profileService, mediaService, playerService, fargoService } from "../../services";
-import { COUNTRIES, getCountryByName, getCountryByCode } from "../../constants/countries";
-import Sidebar from "../../components/Sidebar";
+import {
+  fargoService,
+  mediaService,
+  playerService,
+  profileService,
+} from "../../services";
 import "./profile.css";
 
 const { Option } = Select;
@@ -37,42 +41,6 @@ const Profile = () => {
   const { user } = useAuth();
   const { updateProfile: updateProfileContext } = useProfile();
 
-  // Load profile data when component mounts
-  useEffect(() => {
-    const loadProfile = async () => {
-      if (user) {
-        try {
-          setLoading(true);
-          const profileData = await profileService.getProfile();
-          // Convert country code to name for display, or keep as is if it's already a name
-          const countryValue = profileData.country || "";
-          const countryObj = getCountryByCode(countryValue) || getCountryByName(countryValue);
-          
-          setUserProfile({
-            firstName: profileData.firstName || "",
-            lastName: profileData.lastName || "",
-            nickname: profileData.nickname || "",
-            city: profileData.city || "",
-            country: countryObj?.code || countryValue, // Store country code
-            avatarUrl: profileData.avatarUrl || "",
-            phoneNumber: profileData.phoneNumber || "",
-            email: profileData.email || "",
-          });
-          
-          // Load player profile
-          await loadPlayerProfile();
-        } catch (error) {
-          console.error("Failed to load profile:", error);
-          message.error("Không thể tải thông tin profile");
-        } finally {
-          setLoading(false);
-        }
-      }
-    };
-
-    loadProfile();
-  }, [user]);
-
   // Load player profile and fargo data
   const loadPlayerProfile = async () => {
     try {
@@ -80,7 +48,7 @@ const Profile = () => {
       if (profiles && profiles.length > 0) {
         const profile = profiles[0];
         setPlayerProfile(profile);
-        
+
         // Load Fargo data if fargoId exists
         if (profile.fargoId) {
           loadFargoData(profile.fargoId);
@@ -104,6 +72,44 @@ const Profile = () => {
     }
   };
 
+  // Load profile data when component mounts
+  useEffect(() => {
+    const loadProfile = async () => {
+      if (user) {
+        try {
+          setLoading(true);
+          const profileData = await profileService.getProfile();
+          // Convert country code to name for display, or keep as is if it's already a name
+          const countryValue = profileData.country || "";
+          const countryObj =
+            getCountryByCode(countryValue) || getCountryByName(countryValue);
+
+          setUserProfile({
+            firstName: profileData.firstName || "",
+            lastName: profileData.lastName || "",
+            nickname: profileData.nickname || "",
+            city: profileData.city || "",
+            country: countryObj?.code || countryValue, // Store country code
+            avatarUrl: profileData.avatarUrl || "",
+            phoneNumber: profileData.phoneNumber || "",
+            email: profileData.email || "",
+          });
+
+          // Load player profile
+          await loadPlayerProfile();
+        } catch (error) {
+          console.error("Failed to load profile:", error);
+          message.error("Không thể tải thông tin profile");
+        } finally {
+          setLoading(false);
+        }
+      }
+    };
+
+    loadProfile();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user]);
+
   // Validation function
   const validateForm = () => {
     const errors = {};
@@ -111,32 +117,33 @@ const Profile = () => {
     // Validate FirstName (max 30 characters)
     if (userProfile.firstName.trim()) {
       if (userProfile.firstName.trim().length > 30) {
-        errors.firstName = 'First name cannot exceed 30 characters';
+        errors.firstName = "First name cannot exceed 30 characters";
       }
     }
 
     // Validate LastName (max 30 characters)
     if (userProfile.lastName.trim()) {
       if (userProfile.lastName.trim().length > 30) {
-        errors.lastName = 'Last name cannot exceed 30 characters';
+        errors.lastName = "Last name cannot exceed 30 characters";
       }
     }
 
     // Validate Nickname (max 30 characters)
     if (userProfile.nickname.trim()) {
       if (userProfile.nickname.trim().length > 30) {
-        errors.nickname = 'Nickname cannot exceed 30 characters';
+        errors.nickname = "Nickname cannot exceed 30 characters";
       }
     }
 
     // Validate phone number if provided
     // Backend regex: ^[\d\s\-\+\(\)]{7,20}$
     if (userProfile.phoneNumber.trim()) {
-      const phoneRegex = /^[\d\s\-\+\(\)]{7,20}$/;
-      const cleanPhone = userProfile.phoneNumber.replace(/[\s\-\(\)]/g, '');
-      
+      const phoneRegex = /^[\d\s\-+()]{7,20}$/;
+      const cleanPhone = userProfile.phoneNumber.replace(/[\s\-()]/g, "");
+
       if (!phoneRegex.test(userProfile.phoneNumber) || cleanPhone.length < 7) {
-        errors.phoneNumber = 'Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567';
+        errors.phoneNumber =
+          "Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567";
       }
     }
 
@@ -185,7 +192,7 @@ const Profile = () => {
 
     // Real-time validation for name fields
     const errors = { ...validationErrors };
-    
+
     if (field === "firstName") {
       if (value.trim().length > 30) {
         errors.firstName = "First name cannot exceed 30 characters";
@@ -193,7 +200,7 @@ const Profile = () => {
         errors.firstName = null;
       }
     }
-    
+
     if (field === "lastName") {
       if (value.trim().length > 50) {
         errors.lastName = "Last name cannot exceed 50 characters";
@@ -201,7 +208,7 @@ const Profile = () => {
         errors.lastName = null;
       }
     }
-    
+
     if (field === "nickname") {
       if (value.trim().length > 50) {
         errors.nickname = "Nickname cannot exceed 50 characters";
@@ -209,13 +216,14 @@ const Profile = () => {
         errors.nickname = null;
       }
     }
-    
+
     if (field === "phoneNumber") {
       if (value.trim()) {
-        const phoneRegex = /^[\d\s\-\+\(\)]{7,20}$/;
-        const cleanPhone = value.replace(/[\s\-\(\)]/g, "");
+        const phoneRegex = /^[\d\s\-+()]{7,20}$/;
+        const cleanPhone = value.replace(/[\s\-()]/g, "");
         if (!phoneRegex.test(value) || cleanPhone.length < 7) {
-          errors.phoneNumber = "Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567";
+          errors.phoneNumber =
+            "Invalid phone format. Use 7-20 characters (digits, spaces, hyphens, +, parentheses). Example: +84 (90) 123-4567";
         } else {
           errors.phoneNumber = null;
         }
@@ -223,7 +231,7 @@ const Profile = () => {
         errors.phoneNumber = null;
       }
     }
-    
+
     setValidationErrors(errors);
   };
 
@@ -497,17 +505,19 @@ const Profile = () => {
                         className={validationErrors.country ? "error" : ""}
                         showSearch
                         filterOption={(input, option) =>
-                          option.children[1].toLowerCase().indexOf(input.toLowerCase()) >= 0
+                          option.children[1]
+                            .toLowerCase()
+                            .indexOf(input.toLowerCase()) >= 0
                         }
-                        style={{ width: '100%' }}
+                        style={{ width: "100%" }}
                       >
                         {COUNTRIES.map((country) => (
                           <Option key={country.code} value={country.code}>
                             <span style={{ marginRight: 8 }}>
-                              <ReactCountryFlag 
-                                countryCode={country.code} 
-                                svg 
-                                style={{ width: '20px', height: '15px' }}
+                              <ReactCountryFlag
+                                countryCode={country.code}
+                                svg
+                                style={{ width: "20px", height: "15px" }}
                               />
                             </span>
                             {country.name}
@@ -529,13 +539,14 @@ const Profile = () => {
                       {userProfile.country ? (
                         <span>
                           <span style={{ marginRight: 8 }}>
-                            <ReactCountryFlag 
-                              countryCode={userProfile.country} 
-                              svg 
-                              style={{ width: '20px', height: '15px' }}
+                            <ReactCountryFlag
+                              countryCode={userProfile.country}
+                              svg
+                              style={{ width: "20px", height: "15px" }}
                             />
                           </span>
-                          {getCountryByCode(userProfile.country)?.name || userProfile.country}
+                          {getCountryByCode(userProfile.country)?.name ||
+                            userProfile.country}
                         </span>
                       ) : (
                         "Not provided"
@@ -557,12 +568,16 @@ const Profile = () => {
                 {loadingFargo ? (
                   <div className="profile-fargorate-loading">Loading...</div>
                 ) : fargoData ? (
-                  <div className="profile-fargorate-value">{fargoData.rating || "N/A"}</div>
+                  <div className="profile-fargorate-value">
+                    {fargoData.rating || "N/A"}
+                  </div>
                 ) : (
                   <div className="profile-fargorate-value">N/A</div>
                 )}
                 {playerProfile?.fargoId && (
-                  <div className="profile-fargorate-id">ID: {playerProfile.fargoId}</div>
+                  <div className="profile-fargorate-id">
+                    ID: {playerProfile.fargoId}
+                  </div>
                 )}
               </div>
 
@@ -571,7 +586,9 @@ const Profile = () => {
                 {loadingFargo ? (
                   <div className="profile-robustness-loading">Loading...</div>
                 ) : fargoData ? (
-                  <div className="profile-robustness-value">{fargoData.robustness || "0"}</div>
+                  <div className="profile-robustness-value">
+                    {fargoData.robustness || "0"}
+                  </div>
                 ) : (
                   <div className="profile-robustness-value">0</div>
                 )}
@@ -585,5 +602,3 @@ const Profile = () => {
 };
 
 export default Profile;
-
-

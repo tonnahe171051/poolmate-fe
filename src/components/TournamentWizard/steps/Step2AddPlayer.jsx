@@ -54,29 +54,6 @@ const Step2AddPlayer = ({
   const [unlinkingPlayers, setUnlinkingPlayers] = useState({});
   const [deletingPlayers, setDeletingPlayers] = useState({});
   const [showFargoModal, setShowFargoModal] = useState(false);
-  const handleFargoApply = async (result) => {
-    console.log("Fargo ratings applied:", result);
-
-    // Refresh player list after applying Fargo ratings
-    if (tournamentId) {
-      try {
-        await loadTournamentPlayers();
-        toast.success(
-          `Successfully applied Fargo ratings to ${result.updatedCount} player(s)!`
-        );
-      } catch (error) {
-        console.error("Error refreshing players:", error);
-        toast.error("Failed to refresh player list. Please refresh the page.");
-      }
-    }
-  };
-  // Load tournament players on mount
-  useEffect(() => {
-    if (tournamentId) {
-      loadTournamentPlayers();
-    }
-  }, [tournamentId]);
-
   const loadTournamentPlayers = async () => {
     try {
       setLoading(true);
@@ -132,6 +109,31 @@ const Step2AddPlayer = ({
       setLoading(false);
     }
   };
+
+  const handleFargoApply = async (result) => {
+    console.log("Fargo ratings applied:", result);
+
+    // Refresh player list after applying Fargo ratings
+    if (tournamentId) {
+      try {
+        await loadTournamentPlayers();
+        toast.success(
+          `Successfully applied Fargo ratings to ${result.updatedCount} player(s)!`
+        );
+      } catch (error) {
+        console.error("Error refreshing players:", error);
+        toast.error("Failed to refresh player list. Please refresh the page.");
+      }
+    }
+  };
+
+  // Load tournament players on mount
+  useEffect(() => {
+    if (tournamentId) {
+      loadTournamentPlayers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tournamentId]);
 
   const unlinkedPlayersCount = players.filter((p) => !p.playerId).length;
 

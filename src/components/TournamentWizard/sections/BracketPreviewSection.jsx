@@ -1,17 +1,17 @@
-import React, { useMemo, useEffect } from "react";
+import { CloseCircleOutlined, UserOutlined } from "@ant-design/icons";
 import {
   Alert,
   Button,
   Card,
   Col,
+  Empty,
   List,
   Row,
   Space,
   Tag,
   Typography,
-  Empty,
 } from "antd";
-import { UserOutlined, CloseCircleOutlined } from "@ant-design/icons";
+import { useMemo } from "react";
 import { DndProvider, useDrag } from "react-dnd";
 import { HTML5Backend } from "react-dnd-html5-backend";
 import ViewBracket from "../../Bracket/ViewBracket";
@@ -76,10 +76,6 @@ export const BracketPreviewSection = ({
   onAssignPlayer,
   onRemoveAssignment,
 }) => {
-  const isSeededOrdering =
-    currentTournamentData?.bracketOrdering === "Seeded" ||
-    currentTournamentData?.stage1Ordering === "Seeded";
-
   // Transform bracket preview data to ViewBracket API format
   // This converts preview API format to viewer API format so ViewBracket can render it
   const transformedApiData = useMemo(() => {

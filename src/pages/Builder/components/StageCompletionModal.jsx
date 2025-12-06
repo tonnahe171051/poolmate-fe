@@ -28,13 +28,6 @@ const StageCompletionModal = ({
   const [playerStats, setPlayerStats] = useState([]);
   const [stage2Type, setStage2Type] = useState("Automatic"); // Automatic | Manual
 
-  // Fetch player stats when modal opens
-  useEffect(() => {
-    if (visible && tournamentId) {
-      fetchPlayerStats();
-    }
-  }, [visible, tournamentId]);
-
   const fetchPlayerStats = async () => {
     try {
       setLoading(true);
@@ -47,6 +40,14 @@ const StageCompletionModal = ({
       setLoading(false);
     }
   };
+
+  // Fetch player stats when modal opens
+  useEffect(() => {
+    if (visible && tournamentId) {
+      fetchPlayerStats();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, tournamentId]);
 
   const handleComplete = async () => {
     try {

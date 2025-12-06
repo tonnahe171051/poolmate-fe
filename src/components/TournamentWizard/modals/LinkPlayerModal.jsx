@@ -41,13 +41,6 @@ const LinkPlayerModal = ({
   // Separate players into linked and unlinked
   const unlinkedPlayers = players.filter((p) => !p.playerId);
 
-  useEffect(() => {
-    if (visible && unlinkedPlayers.length > 0) {
-      // Auto search for missing players
-      searchMissingPlayers();
-    }
-  }, [visible]);
-
   const searchMissingPlayers = async () => {
     const searches = unlinkedPlayers.map((player) =>
       tournamentPlayerService.searchPlayers(player.name, 3)
@@ -59,6 +52,14 @@ const LinkPlayerModal = ({
       console.error("Error searching missing players:", error);
     }
   };
+
+  useEffect(() => {
+    if (visible && unlinkedPlayers.length > 0) {
+      // Auto search for missing players
+      searchMissingPlayers();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, unlinkedPlayers.length]);
 
   const handleSearch = async (value) => {
     if (!value || value.trim().length < 2) {

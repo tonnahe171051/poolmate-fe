@@ -17,7 +17,7 @@ const BuilderViewer = () => {
     try {
       setLoading(true);
       const data = await tournamentService.getTournamentDetail(id);
-      
+
       // Fetch status summary if tournament is started
       if (data.isStarted) {
         try {
@@ -37,7 +37,7 @@ const BuilderViewer = () => {
           console.warn("Failed to fetch status summary:", error);
         }
       }
-      
+
       setTournament(data);
     } catch (error) {
       console.error("Error fetching tournament:", error);
@@ -49,6 +49,7 @@ const BuilderViewer = () => {
 
   useEffect(() => {
     fetchTournamentData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
   // Auto-refresh status summary every 5 seconds when tournament is running
@@ -58,7 +59,7 @@ const BuilderViewer = () => {
     const refreshStatusSummary = async () => {
       try {
         const statusSummary = await tournamentService.getStatusSummary(id);
-        setTournament(prev => ({
+        setTournament((prev) => ({
           ...prev,
           matches: statusSummary.matches,
           tables: statusSummary.tables,
@@ -127,8 +128,8 @@ const BuilderViewer = () => {
         <div className="viewer-main">
           {/* Left: Tournament Status */}
           <div className="viewer-main__left">
-            <TournamentStatus 
-              tournament={tournament} 
+            <TournamentStatus
+              tournament={tournament}
               onTournamentStarted={handleTournamentStarted}
             />
           </div>

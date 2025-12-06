@@ -26,13 +26,6 @@ const FargoRatingModal = ({
   const [isApplying, setIsApplying] = useState(false);
   const [selectedRows, setSelectedRows] = useState([]);
 
-  // Auto-search when modal opens
-  useEffect(() => {
-    if (visible && players.length > 0) {
-      handleSearch();
-    }
-  }, [visible, players]);
-
   const handleSearch = async () => {
     setIsSearching(true);
     try {
@@ -67,6 +60,14 @@ const FargoRatingModal = ({
       setIsSearching(false);
     }
   };
+
+  // Auto-search when modal opens
+  useEffect(() => {
+    if (visible && players.length > 0) {
+      handleSearch();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [visible, players.length]);
 
   const handleApply = async () => {
     if (selectedRows.length === 0) {

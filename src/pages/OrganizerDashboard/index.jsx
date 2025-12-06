@@ -1,65 +1,76 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { 
-  Row, Col, Card, Statistic, Table, Tag, Input, Select, 
-  Button, Spin, Empty, Pagination, message, Result
-} from 'antd';
-import { 
-  TrophyOutlined, 
-  TeamOutlined, 
-  PlayCircleOutlined,
+import {
+  BarChartOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
-  BarChartOutlined,
-  SearchOutlined,
-  ReloadOutlined,
-  PlusOutlined,
   EyeOutlined,
+  LockOutlined,
+  PlayCircleOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+  SearchOutlined,
   SettingOutlined,
-  LockOutlined
-} from '@ant-design/icons';
-import { organizerService } from '../../services';
-import PayoutTemplates from './components/PayoutTemplates';
-import './organizerDashboard.css';
+  TeamOutlined,
+  TrophyOutlined,
+} from "@ant-design/icons";
+import {
+  Button,
+  Card,
+  Col,
+  Empty,
+  Input,
+  Pagination,
+  Result,
+  Row,
+  Select,
+  Spin,
+  Statistic,
+  Table,
+  Tag,
+} from "antd";
+import { useCallback, useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { organizerService } from "../../services";
+import PayoutTemplates from "./components/PayoutTemplates";
+import "./organizerDashboard.css";
 
 const { Option } = Select;
 
 const OrganizerDashboard = () => {
   const navigate = useNavigate();
-  
+
   // Auth State
   const [hasPermission, setHasPermission] = useState(true);
-  
+
   // Stats State
   const [stats, setStats] = useState(null);
   const [statsLoading, setStatsLoading] = useState(true);
-  
+
   // Tournaments State
   const [tournaments, setTournaments] = useState([]);
   const [tournamentsLoading, setTournamentsLoading] = useState(true);
   const [tournamentPage, setTournamentPage] = useState(1);
   const [tournamentTotal, setTournamentTotal] = useState(0);
   const [tournamentStatus, setTournamentStatus] = useState(null);
-  const [tournamentSearch, setTournamentSearch] = useState('');
-  
+  const [tournamentSearch, setTournamentSearch] = useState("");
+
   // Players State
   const [players, setPlayers] = useState([]);
   const [playersLoading, setPlayersLoading] = useState(true);
   const [playerPage, setPlayerPage] = useState(1);
   const [playerTotal, setPlayerTotal] = useState(0);
   const [playerTournamentFilter, setPlayerTournamentFilter] = useState(null);
-  const [playerSearch, setPlayerSearch] = useState('');
+  const [playerSearch, setPlayerSearch] = useState("");
 
   // Fetch Dashboard Stats
   const fetchStats = useCallback(async () => {
     try {
       setStatsLoading(true);
       const data = await organizerService.getDashboardStats();
-      console.log('Dashboard stats:', data);
+      console.log("Dashboard stats:", data);
       setStats(data);
       setHasPermission(true);
     } catch (error) {
-      console.error('Failed to fetch stats:', error);
+      console.error("Failed to fetch stats:", error);
       // Handle 403 - user doesn't have organizer role
       if (error.response?.status === 403) {
         setHasPermission(false);
@@ -80,14 +91,18 @@ const OrganizerDashboard = () => {
         status: tournamentStatus,
         search: tournamentSearch || undefined,
       });
-      console.log('Tournaments response:', data);
+      console.log("Tournaments response:", data);
       // Handle different response structures
       const items = data?.items || data || [];
-      const total = data?.data?.totalRecords || data?.totalCount || data?.totalRecords || items.length;
+      const total =
+        data?.data?.totalRecords ||
+        data?.totalCount ||
+        data?.totalRecords ||
+        items.length;
       setTournaments(Array.isArray(items) ? items : []);
       setTournamentTotal(total);
     } catch (error) {
-      console.error('Failed to fetch tournaments:', error);
+      console.error("Failed to fetch tournaments:", error);
       setTournaments([]);
       setTournamentTotal(0);
     } finally {
@@ -105,14 +120,18 @@ const OrganizerDashboard = () => {
         tournamentId: playerTournamentFilter,
         search: playerSearch || undefined,
       });
-      console.log('Players response:', data);
+      console.log("Players response:", data);
       // Handle different response structures
       const items = data?.items || data || [];
-      const total = data?.data?.totalRecords || data?.totalCount || data?.totalRecords || items.length;
+      const total =
+        data?.data?.totalRecords ||
+        data?.totalCount ||
+        data?.totalRecords ||
+        items.length;
       setPlayers(Array.isArray(items) ? items : []);
       setPlayerTotal(total);
     } catch (error) {
-      console.error('Failed to fetch players:', error);
+      console.error("Failed to fetch players:", error);
       setPlayers([]);
       setPlayerTotal(0);
     } finally {
@@ -158,11 +177,11 @@ const OrganizerDashboard = () => {
   };
 
   const handleCreateTournament = () => {
-    navigate('/builder/create');
+    navigate("/builder/create");
   };
 
   // Check if user is logged in
-  const isLoggedIn = !!localStorage.getItem('token');
+  const isLoggedIn = !!localStorage.getItem("token");
 
   // Show permission denied screen
   if (!hasPermission) {
@@ -173,18 +192,18 @@ const OrganizerDashboard = () => {
             status="403"
             title="Access Denied"
             subTitle={
-              isLoggedIn 
+              isLoggedIn
                 ? "You don't have permission to access the Organizer Dashboard. Please contact support if you believe this is an error."
                 : "Please log in with an organizer account to access this dashboard."
             }
-            icon={<LockOutlined style={{ color: '#E5B300' }} />}
+            icon={<LockOutlined style={{ color: "#E5B300" }} />}
             extra={
               isLoggedIn ? (
-                <Button type="primary" onClick={() => navigate('/')}>
+                <Button type="primary" onClick={() => navigate("/")}>
                   Go to Home
                 </Button>
               ) : (
-                <Button type="primary" onClick={() => navigate('/login')}>
+                <Button type="primary" onClick={() => navigate("/login")}>
                   Log In
                 </Button>
               )
@@ -197,40 +216,48 @@ const OrganizerDashboard = () => {
 
   // Format date
   const formatDate = (dateString) => {
-    if (!dateString) return '-';
-    return new Date(dateString).toLocaleDateString('en-US', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric'
+    if (!dateString) return "-";
+    return new Date(dateString).toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
     });
   };
 
   // Get status color
   const getStatusColor = (status) => {
     switch (status) {
-      case 'InProgress': return 'green';
-      case 'Upcoming': return 'orange';
-      case 'Completed': return 'default';
-      default: return 'default';
+      case "InProgress":
+        return "green";
+      case "Upcoming":
+        return "orange";
+      case "Completed":
+        return "default";
+      default:
+        return "default";
     }
   };
 
   // Get status label
   const getStatusLabel = (status) => {
     switch (status) {
-      case 'InProgress': return 'In Progress';
-      case 'Upcoming': return 'Upcoming';
-      case 'Completed': return 'Completed';
-      default: return status;
+      case "InProgress":
+        return "In Progress";
+      case "Upcoming":
+        return "Upcoming";
+      case "Completed":
+        return "Completed";
+      default:
+        return status;
     }
   };
 
   // Tournament Table Columns
   const tournamentColumns = [
     {
-      title: 'Tournament',
-      dataIndex: 'name',
-      key: 'name',
+      title: "Tournament",
+      dataIndex: "name",
+      key: "name",
       render: (text, record) => (
         <div>
           <div className="tournament-name-text">{text}</div>
@@ -239,52 +266,50 @@ const OrganizerDashboard = () => {
       ),
     },
     {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
       width: 120,
       render: (status) => (
-        <Tag color={getStatusColor(status)}>
-          {getStatusLabel(status)}
-        </Tag>
+        <Tag color={getStatusColor(status)}>{getStatusLabel(status)}</Tag>
       ),
     },
     {
-      title: 'Players',
-      dataIndex: 'playerCount',
-      key: 'playerCount',
+      title: "Players",
+      dataIndex: "playerCount",
+      key: "playerCount",
       width: 80,
-      align: 'center',
+      align: "center",
     },
     {
-      title: 'Matches',
-      dataIndex: 'matchCount',
-      key: 'matchCount',
+      title: "Matches",
+      dataIndex: "matchCount",
+      key: "matchCount",
       width: 80,
-      align: 'center',
+      align: "center",
     },
     {
-      title: 'Start Date',
-      dataIndex: 'startDate',
-      key: 'startDate',
+      title: "Start Date",
+      dataIndex: "startDate",
+      key: "startDate",
       width: 120,
       render: (date) => formatDate(date),
     },
     {
-      title: 'Actions',
-      key: 'actions',
+      title: "Actions",
+      key: "actions",
       width: 100,
       render: (_, record) => (
         <div className="table-actions">
-          <Button 
-            type="text" 
-            icon={<EyeOutlined />} 
+          <Button
+            type="text"
+            icon={<EyeOutlined />}
             onClick={() => handleViewTournament(record)}
             title="View"
           />
-          <Button 
-            type="text" 
-            icon={<SettingOutlined />} 
+          <Button
+            type="text"
+            icon={<SettingOutlined />}
             onClick={() => handleManageTournament(record)}
             title="Manage"
           />
@@ -296,9 +321,9 @@ const OrganizerDashboard = () => {
   // Player Table Columns
   const playerColumns = [
     {
-      title: 'Player',
-      dataIndex: 'displayName',
-      key: 'displayName',
+      title: "Player",
+      dataIndex: "displayName",
+      key: "displayName",
       render: (text, record) => (
         <div>
           <div className="player-name-text">{text}</div>
@@ -307,34 +332,32 @@ const OrganizerDashboard = () => {
       ),
     },
     {
-      title: 'Tournament',
-      dataIndex: 'tournamentName',
-      key: 'tournamentName',
+      title: "Tournament",
+      dataIndex: "tournamentName",
+      key: "tournamentName",
       ellipsis: true,
     },
     {
-      title: 'Skill',
-      dataIndex: 'skillLevel',
-      key: 'skillLevel',
+      title: "Skill",
+      dataIndex: "skillLevel",
+      key: "skillLevel",
       width: 70,
-      align: 'center',
-      render: (skill) => skill || '-',
+      align: "center",
+      render: (skill) => skill || "-",
     },
     {
-      title: 'Status',
-      dataIndex: 'status',
-      key: 'status',
+      title: "Status",
+      dataIndex: "status",
+      key: "status",
       width: 100,
       render: (status) => (
-        <Tag color={status === 'Confirmed' ? 'green' : 'orange'}>
-          {status}
-        </Tag>
+        <Tag color={status === "Confirmed" ? "green" : "orange"}>{status}</Tag>
       ),
     },
     {
-      title: 'Joined',
-      dataIndex: 'joinedDate',
-      key: 'joinedDate',
+      title: "Joined",
+      dataIndex: "joinedDate",
+      key: "joinedDate",
       width: 100,
       render: (date) => formatDate(date),
     },
@@ -347,11 +370,13 @@ const OrganizerDashboard = () => {
         <div className="dashboard-header">
           <div className="dashboard-header-left">
             <h1 className="dashboard-title">Organizer Dashboard</h1>
-            <p className="dashboard-subtitle">Manage your tournaments and players</p>
+            <p className="dashboard-subtitle">
+              Manage your tournaments and players
+            </p>
           </div>
           <div className="dashboard-header-right">
-            <Button 
-              type="primary" 
+            <Button
+              type="primary"
               icon={<PlusOutlined />}
               onClick={handleCreateTournament}
               className="create-tournament-btn"
@@ -371,7 +396,7 @@ const OrganizerDashboard = () => {
                     title="Active"
                     value={stats?.activeTournaments || 0}
                     prefix={<PlayCircleOutlined />}
-                    valueStyle={{ color: '#52c41a' }}
+                    valueStyle={{ color: "#52c41a" }}
                   />
                 </Card>
               </Col>
@@ -381,7 +406,7 @@ const OrganizerDashboard = () => {
                     title="Upcoming"
                     value={stats?.upcomingTournaments || 0}
                     prefix={<ClockCircleOutlined />}
-                    valueStyle={{ color: '#E5B300' }}
+                    valueStyle={{ color: "#E5B300" }}
                   />
                 </Card>
               </Col>
@@ -391,7 +416,7 @@ const OrganizerDashboard = () => {
                     title="Completed"
                     value={stats?.completedTournaments || 0}
                     prefix={<CheckCircleOutlined />}
-                    valueStyle={{ color: '#8c8c8c' }}
+                    valueStyle={{ color: "#8c8c8c" }}
                   />
                 </Card>
               </Col>
@@ -401,7 +426,7 @@ const OrganizerDashboard = () => {
                     title="Total Players"
                     value={stats?.totalParticipants || 0}
                     prefix={<TeamOutlined />}
-                    valueStyle={{ color: '#1890ff' }}
+                    valueStyle={{ color: "#1890ff" }}
                   />
                 </Card>
               </Col>
@@ -411,7 +436,7 @@ const OrganizerDashboard = () => {
                     title="Total Matches"
                     value={stats?.totalMatches || 0}
                     prefix={<TrophyOutlined />}
-                    valueStyle={{ color: '#722ed1' }}
+                    valueStyle={{ color: "#722ed1" }}
                   />
                 </Card>
               </Col>
@@ -422,7 +447,7 @@ const OrganizerDashboard = () => {
                     value={stats?.avgPlayersPerTournament || 0}
                     precision={1}
                     prefix={<BarChartOutlined />}
-                    valueStyle={{ color: '#13c2c2' }}
+                    valueStyle={{ color: "#13c2c2" }}
                   />
                 </Card>
               </Col>
@@ -434,11 +459,13 @@ const OrganizerDashboard = () => {
         <Row gutter={[24, 24]} className="main-content">
           {/* My Tournaments */}
           <Col xs={24} lg={14}>
-            <Card 
+            <Card
               className="content-card"
               title={
                 <div className="card-title-row">
-                  <span><TrophyOutlined /> My Tournaments</span>
+                  <span>
+                    <TrophyOutlined /> My Tournaments
+                  </span>
                   <span className="card-count">({tournamentTotal})</span>
                 </div>
               }
@@ -465,10 +492,10 @@ const OrganizerDashboard = () => {
                   <Option value="InProgress">In Progress</Option>
                   <Option value="Completed">Completed</Option>
                 </Select>
-                <Button 
-                  icon={<ReloadOutlined />} 
+                <Button
+                  icon={<ReloadOutlined />}
                   onClick={() => {
-                    setTournamentSearch('');
+                    setTournamentSearch("");
                     setTournamentStatus(null);
                     setTournamentPage(1);
                   }}
@@ -485,7 +512,7 @@ const OrganizerDashboard = () => {
                 size="small"
                 locale={{
                   emptyText: (
-                    <Empty 
+                    <Empty
                       description="No tournaments yet"
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
                     >
@@ -493,7 +520,7 @@ const OrganizerDashboard = () => {
                         Create Your First Tournament
                       </Button>
                     </Empty>
-                  )
+                  ),
                 }}
               />
 
@@ -516,11 +543,13 @@ const OrganizerDashboard = () => {
           {/* My Players + Payout Templates */}
           <Col xs={24} lg={10}>
             {/* My Players Card */}
-            <Card 
+            <Card
               className="content-card players-card"
               title={
                 <div className="card-title-row">
-                  <span><TeamOutlined /> My Players</span>
+                  <span>
+                    <TeamOutlined /> My Players
+                  </span>
                   <span className="card-count">({playerTotal})</span>
                 </div>
               }
@@ -546,8 +575,10 @@ const OrganizerDashboard = () => {
                   allowClear
                   className="tournament-select"
                 >
-                  {tournaments.map(t => (
-                    <Option key={t.id} value={t.id}>{t.name}</Option>
+                  {tournaments.map((t) => (
+                    <Option key={t.id} value={t.id}>
+                      {t.name}
+                    </Option>
                   ))}
                 </Select>
               </div>
@@ -563,11 +594,11 @@ const OrganizerDashboard = () => {
                 scroll={{ x: 500, y: 200 }}
                 locale={{
                   emptyText: (
-                    <Empty 
+                    <Empty
                       description="No players found"
                       image={Empty.PRESENTED_IMAGE_SIMPLE}
                     />
-                  )
+                  ),
                 }}
               />
 

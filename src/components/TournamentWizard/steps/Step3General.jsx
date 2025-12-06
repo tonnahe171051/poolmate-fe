@@ -1,5 +1,16 @@
 import React, { useState, useEffect } from "react";
-import { Button, Row, Col, Checkbox, Input, Select, Modal, message, InputNumber, Tabs } from "antd";
+import {
+  Button,
+  Row,
+  Col,
+  Checkbox,
+  Input,
+  Select,
+  Modal,
+  message,
+  InputNumber,
+  Tabs,
+} from "antd";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import { tableService } from "../../../services";
 import "../stepWizard.css";
@@ -19,7 +30,8 @@ const Step3General = ({
   const [tables, setTables] = useState(data.tables || []);
   const [selectedTables, setSelectedTables] = useState([]);
   const [isAddModalVisible, setIsAddModalVisible] = useState(false);
-  const [isManufactureModalVisible, setIsManufactureModalVisible] = useState(false);
+  const [isManufactureModalVisible, setIsManufactureModalVisible] =
+    useState(false);
   const [newManufactureName, setNewManufactureName] = useState("");
   const [editingTable, setEditingTable] = useState(null);
   const [addTableMode, setAddTableMode] = useState("single"); // "single" or "multiple"
@@ -32,7 +44,7 @@ const Step3General = ({
     { value: "olhausen", label: "Olhausen" },
     { value: "connelly", label: "Connelly" },
     { value: "imperial", label: "Imperial" },
-    { value: "american_heritage", label: "American Heritage" }
+    { value: "american_heritage", label: "American Heritage" },
   ]);
   const [newTable, setNewTable] = useState({
     label: "",
@@ -41,13 +53,13 @@ const Step3General = ({
     streamingTable: false,
     streamingUrl: "",
     featuredTable: false,
-    status: "OPEN"
+    status: "OPEN",
   });
   const [multipleTableData, setMultipleTableData] = useState({
     startNumber: 1,
     endNumber: 1,
     size: "",
-    make: ""
+    make: "",
   });
 
   // Load tables from backend when tournament exists
@@ -59,13 +71,13 @@ const Step3General = ({
         setTables([]);
         return;
       }
-      
+
       try {
         setLoading(true);
         const response = await tableService.getTables(tournamentId);
         // response is already data (not response.data) from service
         const tablesData = response || [];
-        const mappedTables = tablesData.map(table => ({
+        const mappedTables = tablesData.map((table) => ({
           id: table.id,
           label: table.label,
           size: table.sizeFoot?.toString() || "",
@@ -73,7 +85,7 @@ const Step3General = ({
           streamingTable: !!table.liveStreamUrl,
           streamingUrl: table.liveStreamUrl || "",
           featuredTable: false, // Not in backend model yet
-          status: mapBackendStatus(table.status)
+          status: mapBackendStatus(table.status),
         }));
         setTables(mappedTables);
       } catch (error) {
@@ -97,7 +109,7 @@ const Step3General = ({
     const statusMap = {
       0: "OPEN",
       1: "IN_USE",
-      2: "CLOSE"
+      2: "CLOSE",
     };
     return statusMap[status] || "OPEN";
   };
@@ -105,9 +117,9 @@ const Step3General = ({
   // Map frontend status to backend (OPEN=0, IN_USE=1, CLOSE=2)
   const mapFrontendStatus = (status) => {
     const statusMap = {
-      "OPEN": 0,
-      "IN_USE": 1,
-      "CLOSE": 2
+      OPEN: 0,
+      IN_USE: 1,
+      CLOSE: 2,
     };
     return statusMap[status] || 0;
   };
@@ -118,13 +130,13 @@ const Step3General = ({
     { value: "8", label: "8 foot" },
     { value: "9", label: "9 foot" },
     { value: "10", label: "10 foot" },
-    { value: "12", label: "12 foot" }
+    { value: "12", label: "12 foot" },
   ];
 
   const statusOptions = [
     { value: "OPEN", label: "Open" },
     { value: "CLOSE", label: "Close" },
-    { value: "IN_USE", label: "In Use" }
+    { value: "IN_USE", label: "In Use" },
   ];
 
   const handleAddManufacture = () => {
@@ -138,47 +150,49 @@ const Step3General = ({
     }
 
     const manufactureName = newManufactureName.trim();
-    
+
     // Validate manufacture name max 50 characters
     if (manufactureName.length > 50) {
       message.error("Manufacture name cannot exceed 50 characters");
       return;
     }
 
-    const manufactureValue = manufactureName.toLowerCase().replace(/\s+/g, '_');
-    
+    const manufactureValue = manufactureName.toLowerCase().replace(/\s+/g, "_");
+
     // Check if already exists
-    const exists = manufactureOptions.some(option => option.value === manufactureValue);
+    const exists = manufactureOptions.some(
+      (option) => option.value === manufactureValue
+    );
     if (exists) {
-      message.error('This manufacture already exists!');
+      message.error("This manufacture already exists!");
       return;
     }
 
-    const newOption = { 
-      value: manufactureValue, 
-      label: manufactureName 
+    const newOption = {
+      value: manufactureValue,
+      label: manufactureName,
     };
-    setManufactureOptions(prev => [...prev, newOption]);
+    setManufactureOptions((prev) => [...prev, newOption]);
     setNewManufactureName("");
     setIsManufactureModalVisible(false);
     message.success(`${manufactureName} added successfully!`);
   };
 
   const handleSelectTable = (tableId) => {
-    setSelectedTables(prev => 
-      prev.includes(tableId) 
-        ? prev.filter(id => id !== tableId)
+    setSelectedTables((prev) =>
+      prev.includes(tableId)
+        ? prev.filter((id) => id !== tableId)
         : [...prev, tableId]
     );
   };
 
   const handleSelectAll = (checked) => {
-    setSelectedTables(checked ? tables.map(table => table.id) : []);
+    setSelectedTables(checked ? tables.map((table) => table.id) : []);
   };
 
   const handleAddTable = async () => {
     const errors = {};
-    
+
     if (!newTable.label.trim()) {
       errors.label = "Please enter table label";
     } else if (newTable.label.trim().length > 100) {
@@ -190,12 +204,14 @@ const Step3General = ({
     if (!newTable.make) {
       errors.make = "Please select manufacture";
     }
-    
+
     // Validate streaming URL if provided
     if (newTable.streamingTable && newTable.streamingUrl) {
-      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
+      const urlPattern =
+        /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
       if (!urlPattern.test(newTable.streamingUrl.trim())) {
-        errors.streamingUrl = "Please enter a valid URL (e.g., https://youtube.com/...)";
+        errors.streamingUrl =
+          "Please enter a valid URL (e.g., https://youtube.com/...)";
       }
     }
 
@@ -210,9 +226,9 @@ const Step3General = ({
       const table = {
         id: Date.now(),
         ...newTable,
-        label: newTable.label.trim()
+        label: newTable.label.trim(),
       };
-      setTables(prev => [...prev, table]);
+      setTables((prev) => [...prev, table]);
       setNewTable({
         label: "",
         size: "",
@@ -220,7 +236,7 @@ const Step3General = ({
         streamingTable: false,
         streamingUrl: "",
         featuredTable: false,
-        status: "OPEN"
+        status: "OPEN",
       });
       setValidationErrors({});
       setIsAddModalVisible(false);
@@ -236,11 +252,14 @@ const Step3General = ({
         manufacturer: newTable.make,
         sizeFoot: parseFloat(newTable.size),
         liveStreamUrl: newTable.streamingUrl || null,
-        status: mapFrontendStatus(newTable.status)
+        status: mapFrontendStatus(newTable.status),
       };
 
-      const response = await tableService.addSingleTable(tournamentId, tableData);
-      
+      const response = await tableService.addSingleTable(
+        tournamentId,
+        tableData
+      );
+
       // response is already the table object (not response.data) from service
       const table = {
         id: response.id || Date.now(),
@@ -250,10 +269,13 @@ const Step3General = ({
         streamingTable: !!response.liveStreamUrl || newTable.streamingTable,
         streamingUrl: response.liveStreamUrl || newTable.streamingUrl,
         featuredTable: false,
-        status: response.status !== undefined ? mapBackendStatus(response.status) : newTable.status
+        status:
+          response.status !== undefined
+            ? mapBackendStatus(response.status)
+            : newTable.status,
       };
-      
-      setTables(prev => [...prev, table]);
+
+      setTables((prev) => [...prev, table]);
       setNewTable({
         label: "",
         size: "",
@@ -261,7 +283,7 @@ const Step3General = ({
         streamingTable: false,
         streamingUrl: "",
         featuredTable: false,
-        status: "OPEN"
+        status: "OPEN",
       });
       setValidationErrors({});
       setIsAddModalVisible(false);
@@ -277,18 +299,19 @@ const Step3General = ({
   const handleCreateMultipleTables = async () => {
     const { startNumber, endNumber, size, make } = multipleTableData;
     const errors = {};
-    
+
     // Validate numbers
     if (!startNumber || !endNumber) {
       errors.numbers = "Please enter start and end numbers";
     } else if (startNumber < 1 || endNumber < 1) {
       errors.numbers = "Numbers must be greater than 0";
     } else if (endNumber < startNumber) {
-      errors.numbers = "End Number must be greater than or equal to Start Number";
+      errors.numbers =
+        "End Number must be greater than or equal to Start Number";
     } else if (endNumber - startNumber + 1 > 50) {
       errors.numbers = "Cannot add more than 50 tables at once";
     }
-    
+
     if (!size) {
       errors.size = "Please select table size";
     }
@@ -304,9 +327,9 @@ const Step3General = ({
     }
 
     // Check for duplicate table numbers
-    const existingLabels = tables.map(table => table.label.toLowerCase());
+    const existingLabels = tables.map((table) => table.label.toLowerCase());
     const newTableNumbers = [];
-    
+
     for (let i = startNumber; i <= endNumber; i++) {
       const tableLabel = `Table ${i}`;
       if (existingLabels.includes(tableLabel.toLowerCase())) {
@@ -327,21 +350,23 @@ const Step3General = ({
           make: make,
           streamingTable: false,
           featuredTable: false,
-          status: "OPEN"
+          status: "OPEN",
         };
         newTables.push(table);
       });
 
-      setTables(prev => [...prev, ...newTables]);
+      setTables((prev) => [...prev, ...newTables]);
       setMultipleTableData({
         startNumber: 1,
         endNumber: 1,
         size: "",
-        make: ""
+        make: "",
       });
       setMultipleValidationErrors({});
       setIsAddModalVisible(false);
-      message.success(`${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`);
+      message.success(
+        `${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`
+      );
       return;
     }
 
@@ -353,11 +378,14 @@ const Step3General = ({
         endNumber,
         manufacturer: make,
         sizeFoot: parseFloat(size),
-        status: 0 // Open by default
+        status: 0, // Open by default
       };
 
-      const response = await tableService.addMultipleTables(tournamentId, bulkData);
-      
+      const response = await tableService.addMultipleTables(
+        tournamentId,
+        bulkData
+      );
+
       // Backend returns object with {addedCount, tables, message}
       // Extract the tables array from response
       let tablesData = [];
@@ -365,21 +393,25 @@ const Step3General = ({
         tablesData = response;
       } else if (response && Array.isArray(response.tables)) {
         tablesData = response.tables;
-      } else if (response && typeof response === 'object') {
-        const arrayProp = Object.values(response).find(val => Array.isArray(val));
+      } else if (response && typeof response === "object") {
+        const arrayProp = Object.values(response).find((val) =>
+          Array.isArray(val)
+        );
         if (arrayProp) {
           tablesData = arrayProp;
         }
       }
-      
+
       if (tablesData.length === 0) {
-        message.warning("Tables may have been created. Please refresh to see them.");
+        message.warning(
+          "Tables may have been created. Please refresh to see them."
+        );
         setIsAddModalVisible(false);
         setLoading(false);
         return;
       }
-      
-      const newTables = tablesData.map(table => ({
+
+      const newTables = tablesData.map((table) => ({
         id: table.id || Date.now() + Math.random(),
         label: table.label,
         size: table.sizeFoot?.toString() || size,
@@ -387,27 +419,28 @@ const Step3General = ({
         streamingTable: !!table.liveStreamUrl,
         streamingUrl: table.liveStreamUrl || "",
         featuredTable: false,
-        status: table.status !== undefined ? mapBackendStatus(table.status) : "OPEN"
+        status:
+          table.status !== undefined ? mapBackendStatus(table.status) : "OPEN",
       }));
 
-      setTables(prev => [...prev, ...newTables]);
+      setTables((prev) => [...prev, ...newTables]);
       setMultipleTableData({
         startNumber: 1,
         endNumber: 1,
         size: "",
-        make: ""
+        make: "",
       });
       setMultipleValidationErrors({});
       setIsAddModalVisible(false);
-      
+
       // Use backend message if available, otherwise use custom message
-      const successMessage = response?.message || 
+      const successMessage =
+        response?.message ||
         `${newTables.length} tables created successfully (Table ${startNumber} - Table ${endNumber})`;
       message.success(successMessage);
     } catch (error) {
       console.error("Error creating tables:", error);
       console.error("Error details:", error.response?.data);
-      
     } finally {
       setLoading(false);
     }
@@ -427,7 +460,8 @@ const Step3General = ({
 
     // Validate streaming URL if provided
     if (newTable.streamingTable && newTable.streamingUrl) {
-      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._\+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_\+.~#?&//=]*)$/;
+      const urlPattern =
+        /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
       if (!urlPattern.test(newTable.streamingUrl.trim())) {
         message.error("Please enter a valid streaming URL");
         return;
@@ -435,9 +469,11 @@ const Step3General = ({
     }
 
     if (!tournamentId) {
-      setTables(prev => prev.map(table => 
-        table.id === editingTable.id ? { ...newTable } : table
-      ));
+      setTables((prev) =>
+        prev.map((table) =>
+          table.id === editingTable.id ? { ...newTable } : table
+        )
+      );
       setNewTable({
         label: "",
         size: "",
@@ -445,7 +481,7 @@ const Step3General = ({
         streamingTable: false,
         streamingUrl: "",
         featuredTable: false,
-        status: "OPEN"
+        status: "OPEN",
       });
       setEditingTable(null);
       setIsAddModalVisible(false);
@@ -460,11 +496,11 @@ const Step3General = ({
         label: newTable.label.trim(),
         model: newTable.make?.trim() || null,
         sizeFoot: parseFloat(newTable.size),
-        liveStreamUrl: newTable.streamingUrl?.trim() || null
+        liveStreamUrl: newTable.streamingUrl?.trim() || null,
       };
-      
+
       await tableService.updateTable(tournamentId, editingTable.id, tableData);
-    
+
       const updatedTable = {
         id: editingTable.id,
         label: newTable.label,
@@ -473,12 +509,14 @@ const Step3General = ({
         streamingTable: newTable.streamingTable,
         streamingUrl: newTable.streamingUrl,
         featuredTable: newTable.featuredTable,
-        status: newTable.status
+        status: newTable.status,
       };
-      
-      setTables(prev => prev.map(table => 
-        table.id === editingTable.id ? updatedTable : table
-      ));
+
+      setTables((prev) =>
+        prev.map((table) =>
+          table.id === editingTable.id ? updatedTable : table
+        )
+      );
       setNewTable({
         label: "",
         size: "",
@@ -486,7 +524,7 @@ const Step3General = ({
         streamingTable: false,
         streamingUrl: "",
         featuredTable: false,
-        status: "OPEN"
+        status: "OPEN",
       });
       setEditingTable(null);
       setIsAddModalVisible(false);
@@ -494,7 +532,7 @@ const Step3General = ({
     } catch (error) {
       console.error("Error updating table:", error);
       console.error("Error response:", error.response?.data);
-      
+
       setIsAddModalVisible(false);
     } finally {
       setLoading(false);
@@ -503,29 +541,29 @@ const Step3General = ({
 
   const handleDeleteTable = async (table) => {
     const tableLabel = table.label || `Table ${table.id}`;
-    
+
     Modal.confirm({
       title: `Are you sure you want to remove ${tableLabel} from this tournament?`,
       icon: null,
-      okText: 'OK',
-      cancelText: 'Cancel',
-      okButtonProps: { 
-        style: { 
-          backgroundColor: '#E5B300', 
-          borderColor: '#E5B300',
-          color: '#000'
-        }
+      okText: "OK",
+      cancelText: "Cancel",
+      okButtonProps: {
+        style: {
+          backgroundColor: "#E5B300",
+          borderColor: "#E5B300",
+          color: "#000",
+        },
       },
       cancelButtonProps: {
         style: {
-          borderColor: '#d9d9d9'
-        }
+          borderColor: "#d9d9d9",
+        },
       },
       onOk: async () => {
         if (!tournamentId) {
           // If no tournamentId, just delete from local state
-          setTables(prev => prev.filter(t => t.id !== table.id));
-          setSelectedTables(prev => prev.filter(id => id !== table.id));
+          setTables((prev) => prev.filter((t) => t.id !== table.id));
+          setSelectedTables((prev) => prev.filter((id) => id !== table.id));
           message.success("Table deleted successfully");
           return;
         }
@@ -534,16 +572,18 @@ const Step3General = ({
         try {
           setLoading(true);
           await tableService.deleteTables(tournamentId, [table.id]);
-          setTables(prev => prev.filter(t => t.id !== table.id));
-          setSelectedTables(prev => prev.filter(id => id !== table.id));
+          setTables((prev) => prev.filter((t) => t.id !== table.id));
+          setSelectedTables((prev) => prev.filter((id) => id !== table.id));
           message.success("Table deleted successfully");
         } catch (error) {
           console.error("Error deleting table:", error);
-          message.error(error.response?.data?.message || "Failed to delete table");
+          message.error(
+            error.response?.data?.message || "Failed to delete table"
+          );
         } finally {
           setLoading(false);
         }
-      }
+      },
     });
   };
 
@@ -554,29 +594,33 @@ const Step3General = ({
     }
 
     const tableCount = selectedTables.length;
-    
+
     Modal.confirm({
-      title: `Are you sure you want to remove ${tableCount} table${tableCount > 1 ? 's' : ''} from this tournament?`,
-      content: 'Note: This action cannot be undone.',
+      title: `Are you sure you want to remove ${tableCount} table${
+        tableCount > 1 ? "s" : ""
+      } from this tournament?`,
+      content: "Note: This action cannot be undone.",
       icon: null,
-      okText: 'OK',
-      cancelText: 'Cancel',
-      okButtonProps: { 
-        style: { 
-          backgroundColor: '#E5B300', 
-          borderColor: '#E5B300',
-          color: '#000'
-        }
+      okText: "OK",
+      cancelText: "Cancel",
+      okButtonProps: {
+        style: {
+          backgroundColor: "#E5B300",
+          borderColor: "#E5B300",
+          color: "#000",
+        },
       },
       cancelButtonProps: {
         style: {
-          borderColor: '#d9d9d9'
-        }
+          borderColor: "#d9d9d9",
+        },
       },
       onOk: async () => {
         if (!tournamentId) {
           // If no tournamentId, just delete from local state
-          setTables(prev => prev.filter(table => !selectedTables.includes(table.id)));
+          setTables((prev) =>
+            prev.filter((table) => !selectedTables.includes(table.id))
+          );
           setSelectedTables([]);
           message.success(`${tableCount} table(s) removed successfully`);
           return;
@@ -586,17 +630,21 @@ const Step3General = ({
         try {
           setLoading(true);
           await tableService.deleteTables(tournamentId, selectedTables);
-          setTables(prev => prev.filter(table => !selectedTables.includes(table.id)));
+          setTables((prev) =>
+            prev.filter((table) => !selectedTables.includes(table.id))
+          );
           const count = selectedTables.length;
           setSelectedTables([]);
           message.success(`${count} table(s) removed successfully`);
         } catch (error) {
           console.error("Error deleting tables:", error);
-          message.error(error.response?.data?.message || "Failed to delete tables");
+          message.error(
+            error.response?.data?.message || "Failed to delete tables"
+          );
         } finally {
           setLoading(false);
         }
-      }
+      },
     });
   };
 
@@ -611,7 +659,9 @@ const Step3General = ({
   };
 
   const getManufactureLabel = (value) => {
-    const manufacture = manufactureOptions.find(option => option.value === value);
+    const manufacture = manufactureOptions.find(
+      (option) => option.value === value
+    );
     return manufacture ? manufacture.label : value;
   };
 
@@ -623,137 +673,150 @@ const Step3General = ({
 
       <div className="step3-general__content">
         <div className="step3-general__controls">
-        <div className="step3-general__title-section">
-          <h3>All Tables ({tables.length})</h3>
-          <div className="step3-general__actions">
-            <Button
-              type="primary"
-              icon={<PlusOutlined />}
-              onClick={() => {
-                setAddTableMode("single");
-                setIsAddModalVisible(true);
-              }}
-              className="step-form__next-btn"
-              loading={loading}
-            >
-              Add Table
-            </Button>
-            <Button
-              danger
-              onClick={handleRemoveSelected}
-              disabled={selectedTables.length === 0 || loading}
-              loading={loading}
-            >
-              Remove
-            </Button>
+          <div className="step3-general__title-section">
+            <h3>All Tables ({tables.length})</h3>
+            <div className="step3-general__actions">
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                onClick={() => {
+                  setAddTableMode("single");
+                  setIsAddModalVisible(true);
+                }}
+                className="step-form__next-btn"
+                loading={loading}
+              >
+                Add Table
+              </Button>
+              <Button
+                danger
+                onClick={handleRemoveSelected}
+                disabled={selectedTables.length === 0 || loading}
+                loading={loading}
+              >
+                Remove
+              </Button>
+            </div>
+          </div>
+
+          <div className="step3-general__sort-info">
+            <span></span>
           </div>
         </div>
-        
-        <div className="step3-general__sort-info">
-          <span></span>
-        </div>
-      </div>
 
-      <div className="step3-general__table-container">
-        <div className="table-responsive">
-          <table className="custom-table">
-            <thead>
-              <tr>
-                <th className="checkbox-col">
-                  <Checkbox
-                    checked={selectedTables.length === tables.length && tables.length > 0}
-                    indeterminate={selectedTables.length > 0 && selectedTables.length < tables.length}
-                    onChange={(e) => handleSelectAll(e.target.checked)}
-                  />
-                </th>
-                <th className="sortable">Label</th>
-                <th className="sortable">Size</th>
-                <th className="sortable">Manufacture</th>
-                <th className="sortable">Live Streaming</th>
-                <th className="sortable">Featured Table</th>
-                <th className="sortable">Status</th>
-                <th className="action-col">Action</th>
-              </tr>
-            </thead>
-            <tbody>
-              {tables.map((table) => (
-                <tr key={table.id} className={selectedTables.includes(table.id) ? 'selected' : ''}>
-                  <td>
+        <div className="step3-general__table-container">
+          <div className="table-responsive">
+            <table className="custom-table">
+              <thead>
+                <tr>
+                  <th className="checkbox-col">
                     <Checkbox
-                      checked={selectedTables.includes(table.id)}
-                      onChange={() => handleSelectTable(table.id)}
+                      checked={
+                        selectedTables.length === tables.length &&
+                        tables.length > 0
+                      }
+                      indeterminate={
+                        selectedTables.length > 0 &&
+                        selectedTables.length < tables.length
+                      }
+                      onChange={(e) => handleSelectAll(e.target.checked)}
                     />
-                  </td>
-                  <td className="label-cell">{table.label}</td>
-                  <td>{table.size ? `${table.size} foot` : '-'}</td>
-                  <td>
-                    {table.make ? (
-                      <span style={{ color: '#000' }}>
-                        {getManufactureLabel(table.make)}
-                      </span>
-                    ) : (
-                      '-'
-                    )}
-                  </td>
-                  <td>
-                    {table.streamingTable ? (
-                      <div>
-                        {table.streamingUrl ? (
-                          <a 
-                            href={table.streamingUrl} 
-                            target="_blank" 
-                            rel="noopener noreferrer"
-                            style={{ 
-                              color: '#1890ff', 
-                              fontWeight: '500',
-                              textDecoration: 'underline',
-                              cursor: 'pointer'
-                            }}
-                          >
-                            Link
-                          </a>
-                        ) : (
-                          <span style={{ color: '#52c41a', fontWeight: '500' }}>Enabled</span>
-                        )}
-                      </div>
-                    ) : (
-                      <span style={{ color: '#999' }}>No</span>
-                    )}
-                  </td>
-                  <td>
-                    <span style={{ color: '#000' }}>
-                      {table.featuredTable ? 'Yes' : 'No'}
-                    </span>
-                  </td>
-                  <td>
-                    <span style={{ color: '#000' }}>
-                      {table.status}
-                    </span>
-                  </td>
-                  <td>
-                    <div className="action-buttons">
-                      <button
-                        className="action-btn edit-btn"
-                        onClick={() => handleEditTable(table)}
-                        title="Edit table"
-                      >
-                        <EditOutlined />
-                      </button>
-                      <button
-                        className="action-btn delete-btn"
-                        onClick={() => handleDeleteTable(table)}
-                        title="Delete table"
-                      >
-                        <DeleteOutlined />
-                      </button>
-                    </div>
-                  </td>
+                  </th>
+                  <th className="sortable">Label</th>
+                  <th className="sortable">Size</th>
+                  <th className="sortable">Manufacture</th>
+                  <th className="sortable">Live Streaming</th>
+                  <th className="sortable">Featured Table</th>
+                  <th className="sortable">Status</th>
+                  <th className="action-col">Action</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
+              </thead>
+              <tbody>
+                {tables.map((table) => (
+                  <tr
+                    key={table.id}
+                    className={
+                      selectedTables.includes(table.id) ? "selected" : ""
+                    }
+                  >
+                    <td>
+                      <Checkbox
+                        checked={selectedTables.includes(table.id)}
+                        onChange={() => handleSelectTable(table.id)}
+                      />
+                    </td>
+                    <td className="label-cell">{table.label}</td>
+                    <td>{table.size ? `${table.size} foot` : "-"}</td>
+                    <td>
+                      {table.make ? (
+                        <span style={{ color: "#000" }}>
+                          {getManufactureLabel(table.make)}
+                        </span>
+                      ) : (
+                        "-"
+                      )}
+                    </td>
+                    <td>
+                      {table.streamingTable ? (
+                        <div>
+                          {table.streamingUrl ? (
+                            <a
+                              href={table.streamingUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              style={{
+                                color: "#1890ff",
+                                fontWeight: "500",
+                                textDecoration: "underline",
+                                cursor: "pointer",
+                              }}
+                            >
+                              Link
+                            </a>
+                          ) : (
+                            <span
+                              style={{ color: "#52c41a", fontWeight: "500" }}
+                            >
+                              Enabled
+                            </span>
+                          )}
+                        </div>
+                      ) : (
+                        <span style={{ color: "#999" }}>No</span>
+                      )}
+                    </td>
+                    <td>
+                      <span style={{ color: "#000" }}>
+                        {table.featuredTable ? "Yes" : "No"}
+                      </span>
+                    </td>
+                    <td>
+                      <span style={{ color: "#000" }}>{table.status}</span>
+                    </td>
+                    <td>
+                      <div className="action-buttons">
+                        <button
+                          className="action-btn edit-btn"
+                          onClick={() => handleEditTable(table)}
+                          title="Edit table"
+                        >
+                          <EditOutlined />
+                        </button>
+                        <button
+                          className="action-btn delete-btn"
+                          onClick={() => handleDeleteTable(table)}
+                          title="Delete table"
+                        >
+                          <DeleteOutlined />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
         </div>
-      </div>
       </div>
 
       <div className="step-form__actions">
@@ -790,11 +853,11 @@ const Step3General = ({
         title={editingTable ? "Edit Table" : "Add Table"}
         open={isAddModalVisible}
         onOk={
-          editingTable 
-            ? handleUpdateTable 
-            : addTableMode === "single" 
-              ? handleAddTable 
-              : handleCreateMultipleTables
+          editingTable
+            ? handleUpdateTable
+            : addTableMode === "single"
+            ? handleAddTable
+            : handleCreateMultipleTables
         }
         onCancel={() => {
           setIsAddModalVisible(false);
@@ -809,21 +872,21 @@ const Step3General = ({
             streamingTable: false,
             streamingUrl: "",
             featuredTable: false,
-            status: "OPEN"
+            status: "OPEN",
           });
           setMultipleTableData({
             startNumber: 1,
             endNumber: 1,
             size: "",
-            make: ""
+            make: "",
           });
         }}
         okText={
-          editingTable 
-            ? "Update" 
-            : addTableMode === "single" 
-              ? "Add Table" 
-              : "Create Tables"
+          editingTable
+            ? "Update"
+            : addTableMode === "single"
+            ? "Add Table"
+            : "Create Tables"
         }
         confirmLoading={loading}
         className="step-form__modal"
@@ -837,13 +900,22 @@ const Step3General = ({
               <Input
                 placeholder="Enter table label"
                 value={newTable.label}
-                onChange={(e) => setNewTable(prev => ({ ...prev, label: e.target.value }))}
-                status={validationErrors.label ? 'error' : ''}
-                style={validationErrors.label ? { borderColor: '#ff4d4f' } : {}}
+                onChange={(e) =>
+                  setNewTable((prev) => ({ ...prev, label: e.target.value }))
+                }
+                status={validationErrors.label ? "error" : ""}
+                style={validationErrors.label ? { borderColor: "#ff4d4f" } : {}}
                 maxLength={100}
               />
               {validationErrors.label && (
-                <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                <div
+                  style={{
+                    color: "#ff4d4f",
+                    fontSize: "12px",
+                    marginTop: "4px",
+                    fontWeight: "500",
+                  }}
+                >
                   {validationErrors.label}
                 </div>
               )}
@@ -853,42 +925,56 @@ const Step3General = ({
               <Select
                 placeholder="Select size"
                 value={newTable.size}
-                onChange={(value) => setNewTable(prev => ({ ...prev, size: value }))}
-                style={{ width: '100%', ...(validationErrors.size ? { borderColor: '#ff4d4f' } : {}) }}
-                status={validationErrors.size ? 'error' : ''}
+                onChange={(value) =>
+                  setNewTable((prev) => ({ ...prev, size: value }))
+                }
+                style={{
+                  width: "100%",
+                  ...(validationErrors.size ? { borderColor: "#ff4d4f" } : {}),
+                }}
+                status={validationErrors.size ? "error" : ""}
               >
-                {sizeOptions.map(option => (
+                {sizeOptions.map((option) => (
                   <Option key={option.value} value={option.value}>
                     {option.label}
                   </Option>
                 ))}
               </Select>
               {validationErrors.size && (
-                <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                <div
+                  style={{
+                    color: "#ff4d4f",
+                    fontSize: "12px",
+                    marginTop: "4px",
+                    fontWeight: "500",
+                  }}
+                >
                   {validationErrors.size}
                 </div>
               )}
             </Col>
             <Col span={12}>
               <label className="form-field__label">Manufacture *</label>
-              <div style={{ display: 'flex', gap: '8px' }}>
+              <div style={{ display: "flex", gap: "8px" }}>
                 <Select
                   placeholder="Select manufacture"
                   value={newTable.make}
-                  onChange={(value) => setNewTable(prev => ({ ...prev, make: value }))}
+                  onChange={(value) =>
+                    setNewTable((prev) => ({ ...prev, make: value }))
+                  }
                   style={{ flex: 1 }}
-                  status={validationErrors.make ? 'error' : ''}
+                  status={validationErrors.make ? "error" : ""}
                 >
-                  {manufactureOptions.map(option => (
+                  {manufactureOptions.map((option) => (
                     <Option key={option.value} value={option.value}>
-                      <div style={{ display: 'flex', alignItems: 'center' }}>
-                        <span style={{ color: '#000' }}>{option.label}</span>
+                      <div style={{ display: "flex", alignItems: "center" }}>
+                        <span style={{ color: "#000" }}>{option.label}</span>
                       </div>
                     </Option>
                   ))}
                 </Select>
-                <Button 
-                  type="dashed" 
+                <Button
+                  type="dashed"
                   onClick={handleAddManufacture}
                   title="Add new manufacture"
                 >
@@ -896,7 +982,14 @@ const Step3General = ({
                 </Button>
               </div>
               {validationErrors.make && (
-                <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                <div
+                  style={{
+                    color: "#ff4d4f",
+                    fontSize: "12px",
+                    marginTop: "4px",
+                    fontWeight: "500",
+                  }}
+                >
                   {validationErrors.make}
                 </div>
               )}
@@ -905,10 +998,12 @@ const Step3General = ({
               <label className="form-field__label">Status</label>
               <Select
                 value={newTable.status}
-                onChange={(value) => setNewTable(prev => ({ ...prev, status: value }))}
-                style={{ width: '100%' }}
+                onChange={(value) =>
+                  setNewTable((prev) => ({ ...prev, status: value }))
+                }
+                style={{ width: "100%" }}
               >
-                {statusOptions.map(option => (
+                {statusOptions.map((option) => (
                   <Option key={option.value} value={option.value}>
                     {option.label}
                   </Option>
@@ -919,13 +1014,23 @@ const Step3General = ({
               <div className="checkbox-group">
                 <Checkbox
                   checked={newTable.streamingTable}
-                  onChange={(e) => setNewTable(prev => ({ ...prev, streamingTable: e.target.checked }))}
+                  onChange={(e) =>
+                    setNewTable((prev) => ({
+                      ...prev,
+                      streamingTable: e.target.checked,
+                    }))
+                  }
                 >
                   Live Streaming Table
                 </Checkbox>
                 <Checkbox
                   checked={newTable.featuredTable}
-                  onChange={(e) => setNewTable(prev => ({ ...prev, featuredTable: e.target.checked }))}
+                  onChange={(e) =>
+                    setNewTable((prev) => ({
+                      ...prev,
+                      featuredTable: e.target.checked,
+                    }))
+                  }
                   style={{ marginLeft: 16 }}
                 >
                   Featured Table
@@ -938,7 +1043,12 @@ const Step3General = ({
                 <Input
                   placeholder="Enter streaming URL (e.g., https://youtube.com/watch?v=...)"
                   value={newTable.streamingUrl}
-                  onChange={(e) => setNewTable(prev => ({ ...prev, streamingUrl: e.target.value }))}
+                  onChange={(e) =>
+                    setNewTable((prev) => ({
+                      ...prev,
+                      streamingUrl: e.target.value,
+                    }))
+                  }
                 />
               </Col>
             )}
@@ -950,8 +1060,8 @@ const Step3General = ({
             onChange={setAddTableMode}
             items={[
               {
-                key: 'single',
-                label: 'Single Table',
+                key: "single",
+                label: "Single Table",
                 children: (
                   <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                     <Col span={24}>
@@ -959,13 +1069,29 @@ const Step3General = ({
                       <Input
                         placeholder="Enter table label"
                         value={newTable.label}
-                        onChange={(e) => setNewTable(prev => ({ ...prev, label: e.target.value }))}
-                        status={validationErrors.label ? 'error' : ''}
-                        style={validationErrors.label ? { borderColor: '#ff4d4f' } : {}}
+                        onChange={(e) =>
+                          setNewTable((prev) => ({
+                            ...prev,
+                            label: e.target.value,
+                          }))
+                        }
+                        status={validationErrors.label ? "error" : ""}
+                        style={
+                          validationErrors.label
+                            ? { borderColor: "#ff4d4f" }
+                            : {}
+                        }
                         maxLength={100}
                       />
                       {validationErrors.label && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {validationErrors.label}
                         </div>
                       )}
@@ -975,42 +1101,65 @@ const Step3General = ({
                       <Select
                         placeholder="Select size"
                         value={newTable.size}
-                        onChange={(value) => setNewTable(prev => ({ ...prev, size: value }))}
-                        style={{ width: '100%' }}
-                        status={validationErrors.size ? 'error' : ''}
+                        onChange={(value) =>
+                          setNewTable((prev) => ({ ...prev, size: value }))
+                        }
+                        style={{ width: "100%" }}
+                        status={validationErrors.size ? "error" : ""}
                       >
-                        {sizeOptions.map(option => (
+                        {sizeOptions.map((option) => (
                           <Option key={option.value} value={option.value}>
                             {option.label}
                           </Option>
                         ))}
                       </Select>
                       {validationErrors.size && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {validationErrors.size}
                         </div>
                       )}
                     </Col>
                     <Col span={12}>
                       <label className="form-field__label">Manufacture *</label>
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ display: "flex", gap: "8px" }}>
                         <Select
                           placeholder="Select manufacture"
                           value={newTable.make}
-                          onChange={(value) => setNewTable(prev => ({ ...prev, make: value }))}
-                          style={{ flex: 1, ...(validationErrors.make ? { borderColor: '#ff4d4f' } : {}) }}
-                          status={validationErrors.make ? 'error' : ''}
+                          onChange={(value) =>
+                            setNewTable((prev) => ({ ...prev, make: value }))
+                          }
+                          style={{
+                            flex: 1,
+                            ...(validationErrors.make
+                              ? { borderColor: "#ff4d4f" }
+                              : {}),
+                          }}
+                          status={validationErrors.make ? "error" : ""}
                         >
-                          {manufactureOptions.map(option => (
+                          {manufactureOptions.map((option) => (
                             <Option key={option.value} value={option.value}>
-                              <div style={{ display: 'flex', alignItems: 'center' }}>
-                                <span style={{ color: '#000' }}>{option.label}</span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span style={{ color: "#000" }}>
+                                  {option.label}
+                                </span>
                               </div>
                             </Option>
                           ))}
                         </Select>
-                        <Button 
-                          type="dashed" 
+                        <Button
+                          type="dashed"
                           onClick={handleAddManufacture}
                           title="Add new manufacture"
                         >
@@ -1018,7 +1167,14 @@ const Step3General = ({
                         </Button>
                       </div>
                       {validationErrors.make && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {validationErrors.make}
                         </div>
                       )}
@@ -1027,10 +1183,12 @@ const Step3General = ({
                       <label className="form-field__label">Status</label>
                       <Select
                         value={newTable.status}
-                        onChange={(value) => setNewTable(prev => ({ ...prev, status: value }))}
-                        style={{ width: '100%' }}
+                        onChange={(value) =>
+                          setNewTable((prev) => ({ ...prev, status: value }))
+                        }
+                        style={{ width: "100%" }}
                       >
-                        {statusOptions.map(option => (
+                        {statusOptions.map((option) => (
                           <Option key={option.value} value={option.value}>
                             {option.label}
                           </Option>
@@ -1041,13 +1199,23 @@ const Step3General = ({
                       <div className="checkbox-group">
                         <Checkbox
                           checked={newTable.streamingTable}
-                          onChange={(e) => setNewTable(prev => ({ ...prev, streamingTable: e.target.checked }))}
+                          onChange={(e) =>
+                            setNewTable((prev) => ({
+                              ...prev,
+                              streamingTable: e.target.checked,
+                            }))
+                          }
                         >
                           Live Streaming Table
                         </Checkbox>
                         <Checkbox
                           checked={newTable.featuredTable}
-                          onChange={(e) => setNewTable(prev => ({ ...prev, featuredTable: e.target.checked }))}
+                          onChange={(e) =>
+                            setNewTable((prev) => ({
+                              ...prev,
+                              featuredTable: e.target.checked,
+                            }))
+                          }
                           style={{ marginLeft: 16 }}
                         >
                           Featured Table
@@ -1056,40 +1224,73 @@ const Step3General = ({
                     </Col>
                     {newTable.streamingTable && (
                       <Col span={24}>
-                        <label className="form-field__label">Streaming URL</label>
+                        <label className="form-field__label">
+                          Streaming URL
+                        </label>
                         <Input
                           placeholder="Enter streaming URL (e.g., https://youtube.com/watch?v=...)"
                           value={newTable.streamingUrl}
-                          onChange={(e) => setNewTable(prev => ({ ...prev, streamingUrl: e.target.value }))}
-                          status={validationErrors.streamingUrl ? 'error' : ''}
+                          onChange={(e) =>
+                            setNewTable((prev) => ({
+                              ...prev,
+                              streamingUrl: e.target.value,
+                            }))
+                          }
+                          status={validationErrors.streamingUrl ? "error" : ""}
                         />
                         {validationErrors.streamingUrl && (
-                          <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                          <div
+                            style={{
+                              color: "#ff4d4f",
+                              fontSize: "12px",
+                              marginTop: "4px",
+                              fontWeight: "500",
+                            }}
+                          >
                             {validationErrors.streamingUrl}
                           </div>
                         )}
                       </Col>
                     )}
                   </Row>
-                )
+                ),
               },
               {
-                key: 'multiple',
-                label: 'Multiple Tables',
+                key: "multiple",
+                label: "Multiple Tables",
                 children: (
                   <Row gutter={[16, 16]} style={{ marginTop: 16 }}>
                     <Col span={12}>
-                      <label className="form-field__label">Start Number *</label>
+                      <label className="form-field__label">
+                        Start Number *
+                      </label>
                       <InputNumber
                         max={999}
                         value={multipleTableData.startNumber}
-                        onChange={(value) => setMultipleTableData(prev => ({ ...prev, startNumber: value }))}
-                        style={{ width: '100%', ...(multipleValidationErrors.numbers ? { borderColor: '#ff4d4f' } : {}) }}
+                        onChange={(value) =>
+                          setMultipleTableData((prev) => ({
+                            ...prev,
+                            startNumber: value,
+                          }))
+                        }
+                        style={{
+                          width: "100%",
+                          ...(multipleValidationErrors.numbers
+                            ? { borderColor: "#ff4d4f" }
+                            : {}),
+                        }}
                         placeholder="Start from table number"
-                        status={multipleValidationErrors.numbers ? 'error' : ''}
+                        status={multipleValidationErrors.numbers ? "error" : ""}
                       />
                       {multipleValidationErrors.numbers && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {multipleValidationErrors.numbers}
                         </div>
                       )}
@@ -1099,10 +1300,20 @@ const Step3General = ({
                       <InputNumber
                         max={999}
                         value={multipleTableData.endNumber}
-                        onChange={(value) => setMultipleTableData(prev => ({ ...prev, endNumber: value }))}
-                        style={{ width: '100%', ...(multipleValidationErrors.numbers ? { borderColor: '#ff4d4f' } : {}) }}
+                        onChange={(value) =>
+                          setMultipleTableData((prev) => ({
+                            ...prev,
+                            endNumber: value,
+                          }))
+                        }
+                        style={{
+                          width: "100%",
+                          ...(multipleValidationErrors.numbers
+                            ? { borderColor: "#ff4d4f" }
+                            : {}),
+                        }}
                         placeholder="End at table number"
-                        status={multipleValidationErrors.numbers ? 'error' : ''}
+                        status={multipleValidationErrors.numbers ? "error" : ""}
                       />
                     </Col>
                     <Col span={12}>
@@ -1110,42 +1321,76 @@ const Step3General = ({
                       <Select
                         placeholder="Select size"
                         value={multipleTableData.size}
-                        onChange={(value) => setMultipleTableData(prev => ({ ...prev, size: value }))}
-                        style={{ width: '100%', ...(multipleValidationErrors.size ? { borderColor: '#ff4d4f' } : {}) }}
-                        status={multipleValidationErrors.size ? 'error' : ''}
+                        onChange={(value) =>
+                          setMultipleTableData((prev) => ({
+                            ...prev,
+                            size: value,
+                          }))
+                        }
+                        style={{
+                          width: "100%",
+                          ...(multipleValidationErrors.size
+                            ? { borderColor: "#ff4d4f" }
+                            : {}),
+                        }}
+                        status={multipleValidationErrors.size ? "error" : ""}
                       >
-                        {sizeOptions.map(option => (
+                        {sizeOptions.map((option) => (
                           <Option key={option.value} value={option.value}>
                             {option.label}
                           </Option>
                         ))}
                       </Select>
                       {multipleValidationErrors.size && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {multipleValidationErrors.size}
                         </div>
                       )}
                     </Col>
                     <Col span={12}>
                       <label className="form-field__label">Manufacture *</label>
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ display: "flex", gap: "8px" }}>
                         <Select
                           placeholder="Select manufacture"
                           value={multipleTableData.make}
-                          onChange={(value) => setMultipleTableData(prev => ({ ...prev, make: value }))}
-                          style={{ flex: 1, ...(multipleValidationErrors.make ? { borderColor: '#ff4d4f' } : {}) }}
-                          status={multipleValidationErrors.make ? 'error' : ''}
+                          onChange={(value) =>
+                            setMultipleTableData((prev) => ({
+                              ...prev,
+                              make: value,
+                            }))
+                          }
+                          style={{
+                            flex: 1,
+                            ...(multipleValidationErrors.make
+                              ? { borderColor: "#ff4d4f" }
+                              : {}),
+                          }}
+                          status={multipleValidationErrors.make ? "error" : ""}
                         >
-                          {manufactureOptions.map(option => (
+                          {manufactureOptions.map((option) => (
                             <Option key={option.value} value={option.value}>
-                              <div style={{ display: 'flex', alignItems: 'center' }}>
-                                <span style={{ color: '#000' }}>{option.label}</span>
+                              <div
+                                style={{
+                                  display: "flex",
+                                  alignItems: "center",
+                                }}
+                              >
+                                <span style={{ color: "#000" }}>
+                                  {option.label}
+                                </span>
                               </div>
                             </Option>
                           ))}
                         </Select>
-                        <Button 
-                          type="dashed" 
+                        <Button
+                          type="dashed"
                           onClick={handleAddManufacture}
                           title="Add new manufacture"
                         >
@@ -1153,14 +1398,21 @@ const Step3General = ({
                         </Button>
                       </div>
                       {multipleValidationErrors.make && (
-                        <div style={{ color: '#ff4d4f', fontSize: '12px', marginTop: '4px', fontWeight: '500' }}>
+                        <div
+                          style={{
+                            color: "#ff4d4f",
+                            fontSize: "12px",
+                            marginTop: "4px",
+                            fontWeight: "500",
+                          }}
+                        >
                           {multipleValidationErrors.make}
                         </div>
                       )}
                     </Col>
                   </Row>
-                )
-              }
+                ),
+              },
             ]}
           />
         )}
@@ -1179,8 +1431,11 @@ const Step3General = ({
         className="step-form__modal"
         width={400}
       >
-        <div style={{ padding: '16px 0' }}>
-          <label className="form-field__label" style={{ display: 'block', marginBottom: '8px' }}>
+        <div style={{ padding: "16px 0" }}>
+          <label
+            className="form-field__label"
+            style={{ display: "block", marginBottom: "8px" }}
+          >
             Manufacture Name *
           </label>
           <Input

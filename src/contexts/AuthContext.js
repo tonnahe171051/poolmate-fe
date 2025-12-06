@@ -61,11 +61,7 @@ export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
 
   // Query handles all token validation automatically
-  const {
-    data: user,
-    isLoading: loading,
-    error,
-  } = useQuery({
+  const { data: user, isLoading: loading } = useQuery({
     queryKey: ["user"],
     queryFn: getUserFromStorage, // This validates token every time
     staleTime: 30 * 1000,

@@ -9,48 +9,48 @@ const Players = ({ tournament }) => {
   // Handle both prop names for backward compatibility
   const tournamentData = tournament || {};
   const tournamentId = tournamentData?.id;
-  
+
   // Fetch players list from dedicated endpoint
   const { players, loading } = useTournamentPlayers(tournamentId);
-  
+
   // Fetch player stats with match history
   const [playerStats, setPlayerStats] = useState([]);
-  const [statsLoading, setStatsLoading] = useState(false);
-  
+
   useEffect(() => {
     if (!tournamentId) return;
-    
+
     const fetchPlayerStats = async () => {
       try {
-        setStatsLoading(true);
         const stats = await tournamentService.getPlayerStats(tournamentId);
         console.log("📊 Player Stats fetched:", stats);
         setPlayerStats(Array.isArray(stats) ? stats : stats?.data || []);
       } catch (err) {
         console.warn("Player stats not available:", err);
         setPlayerStats([]);
-      } finally {
-        setStatsLoading(false);
       }
     };
-    
+
     fetchPlayerStats();
   }, [tournamentId]);
-  
+
   // Merge players with stats using id or displayName
   const enrichedPlayers = React.useMemo(() => {
-    return players.map(player => {
-      const stats = playerStats.find(s => 
-        s.tournamentPlayerId === player.id || 
-        s.tournamentPlayerId === player.tournamentPlayerId ||
-        s.displayName === player.displayName
+    return players.map((player) => {
+      const stats = playerStats.find(
+        (s) =>
+          s.tournamentPlayerId === player.id ||
+          s.tournamentPlayerId === player.tournamentPlayerId ||
+          s.displayName === player.displayName
       );
       return { ...player, ...stats };
     });
   }, [players, playerStats]);
-  
+
   // Use enriched players if available, fallback to tournament.playersList
-  const playersList = enrichedPlayers.length > 0 ? enrichedPlayers : (tournamentData.playersList || []);
+  const playersList =
+    enrichedPlayers.length > 0
+      ? enrichedPlayers
+      : tournamentData.playersList || [];
   const totalPlayers = tournamentData.totalPlayers || playersList.length;
 
   // Debug: Log players data with full details
@@ -60,9 +60,11 @@ const Players = ({ tournament }) => {
     enrichedPlayers: enrichedPlayers,
     totalPlayers,
     firstPlayer: playersList[0],
-    firstPlayerAllFields: playersList[0] ? JSON.stringify(playersList[0], null, 2) : "N/A"
+    firstPlayerAllFields: playersList[0]
+      ? JSON.stringify(playersList[0], null, 2)
+      : "N/A",
   });
-  
+
   // Check match history fields
   if (playersList.length > 0) {
     console.log("🔍 Match History Fields in first player:");
@@ -71,7 +73,7 @@ const Players = ({ tournament }) => {
       wins: playersList[0].wins,
       matchesLost: playersList[0].matchesLost,
       losses: playersList[0].losses,
-      allKeys: Object.keys(playersList[0])
+      allKeys: Object.keys(playersList[0]),
     });
   }
 
@@ -147,25 +149,29 @@ const Players = ({ tournament }) => {
       render: (_, record) => {
         const wins = record.matchesWon || record.wins || 0;
         const losses = record.matchesLost || record.losses || 0;
-        
+
         if (wins === 0 && losses === 0) {
           return "-";
         }
-        
+
         // Generate W/L badges like TournamentOverview
         const badges = [];
         for (let i = 0; i < Math.min(wins, 6); i++) {
-          badges.push(<span key={`w-${i}`} className="match-badge win">W</span>);
+          badges.push(
+            <span key={`w-${i}`} className="match-badge win">
+              W
+            </span>
+          );
         }
         for (let i = 0; i < Math.min(losses, 4); i++) {
-          badges.push(<span key={`l-${i}`} className="match-badge loss">L</span>);
+          badges.push(
+            <span key={`l-${i}`} className="match-badge loss">
+              L
+            </span>
+          );
         }
-        
-        return (
-          <div className="match-history-badges">
-            {badges}
-          </div>
-        );
+
+        return <div className="match-history-badges">{badges}</div>;
       },
       width: "15%",
     },
