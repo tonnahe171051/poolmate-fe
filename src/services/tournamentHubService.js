@@ -2,8 +2,7 @@ import * as signalR from "@microsoft/signalr";
 
 // Extract base URL without /api suffix for SignalR hub
 const getHubUrl = (token) => {
-  const backendUrl =
-    process.env.REACT_APP_BACKEND_URL || "https://localhost:7127/api";
+  const backendUrl = "http://157.10.43.240:7127/api";
 
   console.log("[SignalR] 🔧 Environment:", {
     NODE_ENV: process.env.NODE_ENV,
