@@ -38,7 +38,7 @@ const getHubUrl = (token) => {
     });
   }
 
-  const hubUrl = `${baseUrl}/hubs/tournament`;
+  const hubUrl = `http://157.10.43.240:7127/hubs/tournament`;
 
   console.log("[SignalR] 🎯 Final Hub URL:", hubUrl);
   console.log("[SignalR] 🔑 Has token:", !!token);
