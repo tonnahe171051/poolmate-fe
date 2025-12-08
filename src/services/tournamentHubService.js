@@ -5,11 +5,21 @@ const getHubUrl = (token) => {
   const backendUrl =
     process.env.REACT_APP_BACKEND_URL || "https://localhost:7127/api";
 
+  console.log("[SignalR] 🔧 Environment:", {
+    NODE_ENV: process.env.NODE_ENV,
+    REACT_APP_BACKEND_URL: process.env.REACT_APP_BACKEND_URL,
+    rawBackendUrl: backendUrl,
+  });
+
   // More robust URL cleaning
   let baseUrl = backendUrl.trim();
 
+  console.log("[SignalR] 📝 Before cleaning:", baseUrl);
+
   // Remove /api, /api/, /api//, etc.
   baseUrl = baseUrl.replace(/\/api\/*$/, "");
+
+  console.log("[SignalR] 🧹 After removing /api:", baseUrl);
 
   // Ensure HTTPS in production (required for Vercel)
   if (
@@ -17,19 +27,30 @@ const getHubUrl = (token) => {
     !baseUrl.startsWith("https://")
   ) {
     console.warn(
-      "[SignalR] Backend URL must use HTTPS in production. Got:",
+      "[SignalR] ⚠️ Backend URL must use HTTPS in production. Got:",
       baseUrl
     );
     // Optionally force HTTPS
+    const originalUrl = baseUrl;
     baseUrl = baseUrl.replace(/^http:\/\//, "https://");
+    console.log("[SignalR] 🔒 Forced HTTPS:", {
+      original: originalUrl,
+      updated: baseUrl,
+    });
   }
 
   const hubUrl = `${baseUrl}/hubs/tournament`;
 
-  console.log("[SignalR] Hub URL:", hubUrl);
+  console.log("[SignalR] 🎯 Final Hub URL:", hubUrl);
+  console.log("[SignalR] 🔑 Has token:", !!token);
 
   if (token) {
-    return `${hubUrl}?access_token=${encodeURIComponent(token)}`;
+    const fullUrl = `${hubUrl}?access_token=${encodeURIComponent(token)}`;
+    console.log(
+      "[SignalR] 🔐 Full URL with token:",
+      fullUrl.replace(/access_token=[^&]+/, "access_token=***")
+    );
+    return fullUrl;
   }
   return hubUrl;
 };
@@ -71,10 +92,12 @@ class TournamentHubService {
     try {
       const hubUrl = getHubUrl(token);
 
+      console.log("[SignalR] 🚀 Starting connection...");
       console.log(
-        "[SignalR] Connecting to:",
+        "[SignalR] 📡 Connecting to:",
         hubUrl.replace(/access_token=[^&]+/, "access_token=***")
       );
+      console.log("[SignalR] 🌍 Environment:", process.env.NODE_ENV);
 
       this.connection = new signalR.HubConnectionBuilder()
         .withUrl(hubUrl, {
