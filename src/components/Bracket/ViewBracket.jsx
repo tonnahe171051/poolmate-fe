@@ -28,16 +28,12 @@ const BracketGrid = ({
   ...props
 }) => {
   const getRoundName = (colIndex, totalRoundsInBracket) => {
-    const lastRound = totalRoundsInBracket - 1;
-
+    // Since backend now separates Stage 1 and Stage 2,
+    // we should use simple numbering instead of "Final" or "Semi-Final"
     if (isLosers) {
-      if (colIndex === lastRound) return "Losers Final";
-      if (colIndex === lastRound - 1) return "Losers Semi-Final";
       return `Losers R${colIndex + 1}`;
     }
 
-    if (colIndex === lastRound) return "Winners Final";
-    if (colIndex === lastRound - 1) return "Winners Semi-Final";
     return `Round ${colIndex + 1}`;
   };
 

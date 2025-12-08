@@ -42,6 +42,8 @@ const InteractiveMatch = ({
       match.roundNo !== undefined
         ? match.roundNo
         : (() => {
+            // If ID is a number, we can't determine round from it
+            if (typeof match.id === "number") return -1;
             // Try API format: Winners-r0-m0
             const apiMatch = match.id.match(/-r(\d+)-m\d+$/);
             if (apiMatch) return parseInt(apiMatch[1]);
@@ -239,8 +241,11 @@ const InteractiveMatch = ({
           }}
         >
           {enhancedMatch.id
-            ? enhancedMatch.id.split("-m")[1]
+            ? typeof enhancedMatch.id === "string" &&
+              enhancedMatch.id.includes("-m")
               ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+              : typeof enhancedMatch.id === "number"
+              ? enhancedMatch.id
               : ""
             : ""}
         </div>

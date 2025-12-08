@@ -25,7 +25,11 @@ const CustomStyledMatch = ({ match, onMatchClick }) => {
   const matchNumber =
     match.positionInRound ||
     (match.id && typeof match.id === "string" && match.id.includes("-m")
-      ? parseInt(match.id.split("-m")[1])
+      ? typeof match.id === "string" && match.id.includes("-m")
+        ? parseInt(match.id.split("-m")[1])
+        : typeof match.id === "number"
+        ? match.id
+        : 0
       : match.id);
 
   const domId = match.domId || `match-${match.id}`;

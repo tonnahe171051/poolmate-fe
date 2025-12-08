@@ -85,7 +85,8 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
       return;
 
     const stage1 = bracketPreview.stage1;
-    const firstRound = stage1?.rounds?.[0];
+    // UPDATED: Use new API structure with brackets array
+    const firstRound = stage1?.brackets?.[0]?.rounds?.[0];
     if (!firstRound?.matches) return;
 
     const bracketSize =
@@ -94,25 +95,29 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
     firstRound.matches.forEach((m, matchIdx) => {
       const base = matchIdx * 2;
-      slots[base] = { name: m.p1Name, seed: m.p1Seed };
-      slots[base + 1] = { name: m.p2Name, seed: m.p2Seed };
+      // CRITICAL: Use tpId directly from backend to handle duplicate names
+      // Backend already provides tpId in player1/player2 objects
+      const p1TpId = m.player1?.tpId;
+      const p2TpId = m.player2?.tpId;
+
+      console.log(
+        `🔑 Match ${matchIdx}: P1 tpId=${p1TpId} (${m.player1?.name}), P2 tpId=${p2TpId} (${m.player2?.name})`
+      );
+
+      slots[base] = p1TpId;
+      slots[base + 1] = p2TpId;
     });
 
-    const mapNameToTpId = (name, seed) => {
-      if (!name) return null;
-      const found = (tournamentPlayers || []).find((tp) => {
-        if (!tp) return false;
-        if (tp.displayName === name) return true;
-        if (seed && tp.seed === seed) return true;
-        return false;
-      });
-      return found ? found.id : null;
-    };
-
-    const assignments = slots.map((s, idx) => ({
+    // Map slots directly to assignments without name matching
+    const assignments = slots.map((tpId, idx) => ({
       slotPosition: idx,
-      tpId: s ? mapNameToTpId(s.name, s.seed) : null,
+      tpId: tpId || null,
     }));
+
+    console.log("✅ Auto-convert complete:", {
+      totalAssignments: assignments.length,
+      assignedCount: assignments.filter((a) => a.tpId).length,
+    });
 
     // Auto-converted from preview; do not mark as user-edited
     setManualAssignments(assignments);
@@ -180,6 +185,8 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Handle manual player assignment
   const handleAssignPlayer = (slotPosition, tpId) => {
+    console.log(`🎯 Assign Player: slot=${slotPosition}, tpId=${tpId}`);
+
     // Prevent assigning a player already assigned elsewhere (use current state)
     const alreadyAssigned = manualAssignments.find((a) => a.tpId === tpId);
     if (alreadyAssigned) {
@@ -342,24 +349,29 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Prepare players for bracket visualization from manual assignments
   const playersForBracket = useMemo(() => {
-    if (!bracketPreview?.stage1?.rounds?.[0]?.matches) return [];
+    // UPDATED: Use new API structure with brackets array
+    if (!bracketPreview?.stage1?.brackets?.[0]?.rounds?.[0]?.matches) return [];
 
     const players = [];
-    bracketPreview.stage1.rounds[0].matches.forEach((match) => {
-      if (match.p1Name && match.p1Name !== "TBD") {
+    bracketPreview.stage1.brackets[0].rounds[0].matches.forEach((match) => {
+      // UPDATED: Use player1/player2 objects
+      const p1 = match.player1 || {};
+      const p2 = match.player2 || {};
+
+      if (p1.name && p1.name !== "TBD") {
         players.push({
           id: `p1-${match.positionInRound}`,
-          name: match.p1Name,
-          seed: match.p1Seed,
-          country: match.p1Country,
+          name: p1.name,
+          seed: p1.seed,
+          country: p1.country,
         });
       }
-      if (match.p2Name && match.p2Name !== "TBD") {
+      if (p2.name && p2.name !== "TBD") {
         players.push({
           id: `p2-${match.positionInRound}`,
-          name: match.p2Name,
-          seed: match.p2Seed,
-          country: match.p2Country,
+          name: p2.name,
+          seed: p2.seed,
+          country: p2.country,
         });
       }
     });
@@ -374,32 +386,34 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
     return {
       tournamentId: bracketPreview.tournamentId,
       isMultiStage: bracketPreview.isMultiStage,
-      hasRounds: bracketPreview.stage1?.rounds?.length > 0,
+      hasRounds: bracketPreview.stage1?.brackets?.[0]?.rounds?.length > 0,
       canGenerate: true,
       validationErrors: [],
       stage1: {
         type: bracketPreview.stage1?.type,
         ordering: bracketPreview.stage1?.ordering,
         bracketSize: bracketPreview.stage1?.bracketSize,
-        totalRounds: bracketPreview.stage1?.rounds?.length || 0,
+        totalRounds: bracketPreview.stage1?.brackets?.[0]?.rounds?.length || 0,
         totalMatches:
-          bracketPreview.stage1?.rounds?.reduce(
+          bracketPreview.stage1?.brackets?.[0]?.rounds?.reduce(
             (sum, round) => sum + round.matches.length,
             0
           ) || 0,
-        rounds: bracketPreview.stage1?.rounds,
+        brackets: bracketPreview.stage1?.brackets,
       },
       stage2: bracketPreview.stage2
         ? {
             type: bracketPreview.stage2?.type,
             ordering: bracketPreview.stage2?.ordering,
             bracketSize: bracketPreview.stage2?.bracketSize,
-            totalRounds: bracketPreview.stage2?.rounds?.length || 0,
+            totalRounds:
+              bracketPreview.stage2?.brackets?.[0]?.rounds?.length || 0,
             totalMatches:
-              bracketPreview.stage2?.rounds?.reduce(
+              bracketPreview.stage2?.brackets?.[0]?.rounds?.reduce(
                 (sum, round) => sum + round.matches.length,
                 0
               ) || 0,
+            brackets: bracketPreview.stage2?.brackets,
           }
         : null,
     };
