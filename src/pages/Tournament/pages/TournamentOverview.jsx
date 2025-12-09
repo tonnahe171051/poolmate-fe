@@ -80,22 +80,17 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   }, [tournament?.id, tournament?.status, tournament?.playerStats, tournament?.standings]);
 
   // Calculate progress from matches data
-  const calculateProgress = useMemo(() => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0, hasChampion: false };
+  const calculateProgress = () => {
+    if (!tournament) return { percentage: 0, completed: 0, total: 0 };
     
-    const hasChampion = !!tournament.standings?.champion;
+    // ✅ FIX: Calculate based on actual completed matches, not champion existence
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
     
-    let percentage = 0;
-    if (hasChampion) {
-      percentage = 100;
-    } else if (totalMatches > 0) {
-      percentage = Math.round((completedMatches / totalMatches) * 100);
-    }
+    const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
     
-    return { percentage, completed: completedMatches, total: totalMatches, hasChampion };
-  }, [tournament]);
+    return { percentage, completed: completedMatches, total: totalMatches };
+  };
 
   // Get sorted players for results table
   const sortedPlayerStats = useMemo(() => {
@@ -267,7 +262,7 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         </div>
       );
     } else if (isStatusInProgress(tournament.status)) {
-      const progress = calculateProgress;
+      const progress = calculateProgress();
       return (
         <div className="view-tournament__section in-progress-section">
           <div className="view-tournament__section-header">
