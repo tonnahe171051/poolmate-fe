@@ -41,7 +41,7 @@ const MatchDetailModal = ({
   onUpdate,
 }) => {
   const [editMode, setEditMode] = useState(false);
-  const [loading, setLoading] = useState(false);
+  const [loading] = useState(false);
   const [scoreP1, setScoreP1] = useState(match?.scoreP1 || null);
   const [scoreP2, setScoreP2] = useState(match?.scoreP2 || null);
   const [raceTo, setRaceTo] = useState(match?.raceTo || null);

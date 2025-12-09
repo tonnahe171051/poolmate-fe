@@ -152,7 +152,7 @@ const ViewBracket = ({
   const containerRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const { winners, losers, finals, matchLookup } = useMemo(() => {
+  const { winners, losers, finals } = useMemo(() => {
     return normalizeBracketMatches(apiData, players, bracketSize, mode);
   }, [apiData, players, bracketSize, mode]);
 

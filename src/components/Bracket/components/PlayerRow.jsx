@@ -31,11 +31,7 @@ const PlayerRow = ({ participant, position, isFirstPlayer = false }) => {
       >
         <span style={getPositionBadgeStyles(isWinner)}>{position}</span>
         {country && (
-          <CountryFlag
-            countryCode={country}
-            size="small"
-            showTooltip={false}
-          />
+          <CountryFlag countryCode={country} size="small" showTooltip={false} />
         )}
         <span style={getPlayerNameStyles(isWinner)}>{playerName}</span>
       </div>
