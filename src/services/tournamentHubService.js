@@ -82,14 +82,17 @@ class TournamentHubService {
 
       // Register event handlers (case-sensitive - camelCase!)
       this.connection.on("matchUpdated", (matchData) => {
+        console.log('📡 [SignalR] matchUpdated event received:', matchData);
         this.listeners.matchUpdated.forEach((callback) => callback(matchData));
       });
 
       this.connection.on("tableUpdated", (tableData) => {
+        console.log('📡 [SignalR] tableUpdated event received:', tableData);
         this.listeners.tableUpdated.forEach((callback) => callback(tableData));
       });
 
       this.connection.on("bracketUpdated", (bracketData) => {
+        console.log('📡 [SignalR] bracketUpdated event received:', bracketData);
         this.listeners.bracketUpdated.forEach((callback) =>
           callback(bracketData)
         );

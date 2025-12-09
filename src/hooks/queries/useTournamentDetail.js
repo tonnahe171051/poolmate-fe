@@ -34,9 +34,12 @@ export const useTournamentDetail = (tournamentId) => {
           const statusResponse = await tournamentService.getStatusSummary(tournamentId);
           const statusSummary = statusResponse?.data || statusResponse;
           
+          console.log(`📊 [useTournamentDetail] Status summary fetched:`, statusSummary?.matches);
+          
           // Merge status summary with tournament data
           if (statusSummary?.matches) {
             data.matches = statusSummary.matches;
+            console.log(`✅ [useTournamentDetail] Merged matches data:`, data.matches);
           }
           
           // Extract champion and placements from status summary
