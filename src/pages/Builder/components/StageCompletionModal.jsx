@@ -13,6 +13,7 @@ import {
 } from "antd";
 import { CheckCircleOutlined, TrophyOutlined } from "@ant-design/icons";
 import tournamentService from "../../../services/tournamentService";
+import StageAssignmentModal from "./StageAssignmentModal";
 
 const { Title, Text } = Typography;
 
@@ -27,6 +28,8 @@ const StageCompletionModal = ({
   const [completing, setCompleting] = useState(false);
   const [playerStats, setPlayerStats] = useState([]);
   const [stage2Type, setStage2Type] = useState("Automatic"); // Automatic | Manual
+  const [assignmentModalVisible, setAssignmentModalVisible] = useState(false);
+  const [manualAssignmentData, setManualAssignmentData] = useState(null);
 
   const fetchPlayerStats = async () => {
     try {
@@ -50,14 +53,64 @@ const StageCompletionModal = ({
   }, [visible, tournamentId]);
 
   const handleComplete = async () => {
+    // If Manual mode selected, open assignment modal first
+    if (stage2Type === "Manual" && !manualAssignmentData) {
+      setAssignmentModalVisible(true);
+      return;
+    }
+
     try {
       setCompleting(true);
 
       const requestData = {
-        stage2: {
+        stage2: manualAssignmentData || {
           type: stage2Type,
-          manualAssignments: stage2Type === "Manual" ? [] : null,
+          manualAssignments: null,
         },
+      };
+
+      const result = await tournamentService.completeStage(
+        tournamentId,
+        stageNo,
+        requestData
+      );
+
+      message.success(
+        result.createdStage2
+          ? "Stage completed and next stage created!"
+          : "Stage completed successfully!"
+      );
+
+      onComplete?.(result);
+      onClose();
+    } catch (error) {
+      console.error("Error completing stage:", error);
+      message.error(
+        error.response?.data?.message || "Failed to complete stage"
+      );
+    } finally {
+      setCompleting(false);
+    }
+  };
+
+  // Handle assignment modal confirm
+  const handleAssignmentConfirm = (assignmentData) => {
+    setManualAssignmentData(assignmentData);
+    setAssignmentModalVisible(false);
+
+    // Automatically proceed with completion after manual assignment
+    setTimeout(() => {
+      completeWithManualData(assignmentData);
+    }, 100);
+  };
+
+  // Complete stage with manual assignment data
+  const completeWithManualData = async (assignmentData) => {
+    try {
+      setCompleting(true);
+
+      const requestData = {
+        stage2: assignmentData,
       };
 
       const result = await tournamentService.completeStage(
@@ -245,11 +298,12 @@ const StageCompletionModal = ({
                     </Text>
                   </Space>
                 </Radio>
-                <Radio value="Manual" disabled>
+                <Radio value="Manual">
                   <Space direction="vertical" size={0}>
-                    <Text strong>Manual Assignment (Coming Soon)</Text>
+                    <Text strong>Manual Assignment</Text>
                     <Text type="secondary" style={{ fontSize: 12 }}>
-                      Manually assign players to bracket positions
+                      Manually assign players to bracket positions via drag &
+                      drop
                     </Text>
                   </Space>
                 </Radio>
@@ -258,6 +312,15 @@ const StageCompletionModal = ({
           </div>
         </Space>
       )}
+
+      {/* Stage Assignment Modal */}
+      <StageAssignmentModal
+        visible={assignmentModalVisible}
+        tournamentId={tournamentId}
+        nextStageNo={stageNo + 1}
+        onClose={() => setAssignmentModalVisible(false)}
+        onConfirm={handleAssignmentConfirm}
+      />
     </Modal>
   );
 };

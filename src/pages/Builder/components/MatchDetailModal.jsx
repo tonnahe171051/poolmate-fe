@@ -96,8 +96,6 @@ const MatchDetailModal = ({
 
   const handleSave = async () => {
     try {
-      setLoading(true);
-
       // Validate scores
       if (
         (scoreP1 !== null && scoreP1 < 0) ||
@@ -187,7 +185,6 @@ const MatchDetailModal = ({
         error.response?.data?.message || "Failed to update match";
       message.error(errorMessage);
     } finally {
-      setLoading(false);
     }
   };
 
@@ -339,7 +336,6 @@ const MatchDetailModal = ({
                 type="primary"
                 icon={<SaveOutlined />}
                 onClick={handleSave}
-                loading={loading}
               >
                 Save Changes
               </Button>

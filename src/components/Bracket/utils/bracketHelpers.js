@@ -95,6 +95,7 @@ export const normalizeBracketMatches = (
 ) => {
   const winners = {};
   const losers = {};
+  const finals = {};
   const matchLookup = {};
 
   // Pass 1: Thu thập match
@@ -108,10 +109,16 @@ export const normalizeBracketMatches = (
       roundKey,
     };
 
-    // Skip Finals bracket - only add to Winners or Losers
-    if (actualSide === "Finals") return;
+    // Xác định target bracket
+    let target;
+    if (actualSide === "Finals") {
+      target = finals;
+    } else if (actualSide === "Losers") {
+      target = losers;
+    } else {
+      target = winners;
+    }
 
-    const target = actualSide === "Losers" ? losers : winners;
     if (!target[roundKey]) target[roundKey] = [];
     target[roundKey].push({
       ...match,
@@ -170,10 +177,15 @@ export const normalizeBracketMatches = (
     const match = matchLookup[matchId];
     const { bracketSide, roundKey } = match;
 
-    // Skip Finals bracket in Pass 2 - it's only for Grand Final display
-    if (bracketSide === "Finals") return;
-
-    const target = bracketSide === "Losers" ? losers : winners;
+    // Xác định target bracket
+    let target;
+    if (bracketSide === "Finals") {
+      target = finals;
+    } else if (bracketSide === "Losers") {
+      target = losers;
+    } else {
+      target = winners;
+    }
 
     let nextWinnerDomId = null;
     const nextId = match.nextWinnerMatchId || match.nextMatchId;
@@ -252,5 +264,5 @@ export const normalizeBracketMatches = (
     }
   });
 
-  return { winners, losers, matchLookup };
+  return { winners, losers, finals, matchLookup };
 };

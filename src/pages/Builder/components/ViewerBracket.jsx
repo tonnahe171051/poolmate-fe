@@ -49,6 +49,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   const [activeTab, setActiveTab] = useState("bracket");
   const [advanceNoticeVisible, setAdvanceNoticeVisible] = useState(false);
   const [editingBlocked, setEditingBlocked] = useState(false);
+  const [canCompleteShown, setCanCompleteShown] = useState(false); // Track if modal already shown
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
@@ -238,14 +239,27 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
   }, [currentStage]);
 
   // Show advance-notice modal and block editing when current stage becomes completable
+  // Only show once per stage to avoid repetitive popups
   useEffect(() => {
     if (!bracketData || !bracketData.isMultiStage) return;
     const cs = bracketData.stages?.[selectedStage];
-    if (cs?.canComplete) {
+
+    // Only show modal if:
+    // 1. Stage can be completed
+    // 2. Modal hasn't been shown yet for this stage
+    // 3. Stage is not already completed
+    if (cs?.canComplete && !canCompleteShown && cs?.status !== "Completed") {
       setAdvanceNoticeVisible(true);
       setEditingBlocked(true);
+      setCanCompleteShown(true); // Mark as shown
     }
-  }, [bracketData, selectedStage]);
+  }, [bracketData, selectedStage, canCompleteShown]);
+
+  // Reset canCompleteShown when switching stages
+  useEffect(() => {
+    setCanCompleteShown(false);
+    setEditingBlocked(false);
+  }, [selectedStage]);
 
   // Filter brackets based on filter mode
   const filteredBrackets = useMemo(() => {
@@ -394,6 +408,7 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
     handleRefresh();
     // Clear temporary editing block after refresh (completed stage will be non-editable by status)
     setEditingBlocked(false);
+    setCanCompleteShown(false); // Reset for next stage
   };
 
   // Handle bracket reset
@@ -556,7 +571,15 @@ const ViewerBracket = ({ tournament, tournamentId }) => {
 
                     {/* Action buttons */}
                     <Space size={8}>
-                      {/* Only show Complete Stage button if the current stage can be completed in a multi-stage tournament */}
+                      {/* 
+                        Complete Stage Button:
+                        - Only shown in multi-stage tournaments
+                        - Visibility controlled by BE's canComplete flag
+                        - BE logic: 
+                          * Multi-stage: survivors.Count == targetAdvance
+                          * Single stage: all matches completed
+                        - Do NOT calculate canComplete in FE
+                      */}
                       {bracketData.isMultiStage &&
                         currentStage?.canComplete && (
                           <Button

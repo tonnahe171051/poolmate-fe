@@ -152,19 +152,11 @@ const ViewBracket = ({
   const containerRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
 
-  const { winners, losers, matchLookup } = useMemo(() => {
+  const { winners, losers, finals, matchLookup } = useMemo(() => {
     return normalizeBracketMatches(apiData, players, bracketSize, mode);
   }, [apiData, players, bracketSize, mode]);
 
-  const grandFinalMatch = useMemo(() => {
-    if (!matchLookup) return null;
-    return Object.values(matchLookup).find(
-      (match) =>
-        match.bracket === "Finals" ||
-        (!match.nextWinnerMatchId && match.bracketSide === "Winners")
-    );
-  }, [matchLookup]);
-
+  // Không cần grandFinalMatch nữa - Finals bracket đã có riêng
   const winnersKeys = Object.keys(winners).sort(
     (a, b) => parseInt(a) - parseInt(b)
   );
@@ -173,13 +165,17 @@ const ViewBracket = ({
     const numB = parseInt(b.replace("L-", ""));
     return numA - numB;
   });
+  const finalsKeys = Object.keys(finals).sort(
+    (a, b) => parseInt(a) - parseInt(b)
+  );
 
   const MatchComponent = isInteractive ? InteractiveMatch : CustomStyledMatch;
   const showWinners = filterMode === "all" || filterMode === "winners";
   const showLosers =
     (filterMode === "all" || filterMode === "losers") && losersKeys.length > 0;
+  const showFinals = finalsKeys.length > 0;
 
-  if (!winnersKeys.length && !losersKeys.length)
+  if (!winnersKeys.length && !losersKeys.length && !finalsKeys.length)
     return <div style={{ padding: 20 }}>No bracket data</div>;
 
   return (
@@ -317,34 +313,34 @@ const ViewBracket = ({
                     )}
                   </div>
 
-                  {/* Right side: Grand Final */}
-                  {grandFinalMatch && (
+                  {/* Right side: Finals Bracket */}
+                  {showFinals && (
                     <div
                       style={{
                         display: "flex",
                         flexDirection: "column",
-                        alignItems: "center",
-                        gap: "30px",
-                        padding: "40px",
                         borderLeft: "4px solid #E5B300",
                         paddingLeft: "60px",
-                        minHeight: "400px",
-                        justifyContent: "center",
                       }}
                     >
                       <div
                         style={{
-                          fontSize: "24px",
+                          marginBottom: "40px",
+                          fontSize: "20px",
                           fontWeight: "bold",
                           color: "#E5B300",
-                          textAlign: "center",
-                          whiteSpace: "nowrap",
+                          borderTop: "3px dashed #fff1b8",
+                          paddingTop: "30px",
                         }}
                       >
-                        GRAND FINAL
+                        🏆 Finals Bracket
                       </div>
-                      <MatchComponent
-                        match={grandFinalMatch}
+                      <BracketGrid
+                        matchesByRound={finals}
+                        roundKeys={finalsKeys}
+                        MatchComponent={MatchComponent}
+                        isLosers={false}
+                        totalRounds={finalsKeys.length}
                         isInteractive={isInteractive}
                         onAssignPlayer={onAssignPlayer}
                         onMatchClick={onMatchClick}

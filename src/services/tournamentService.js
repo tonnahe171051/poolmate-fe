@@ -192,6 +192,19 @@ const tournamentService = {
     }
   },
 
+  // Preview next stage (GET /api/Tournaments/{id}/stages/{stageNo}/preview)
+  previewStage: async (tournamentId, stageNo) => {
+    try {
+      const response = await axiosInstance.get(
+        `/Tournaments/${tournamentId}/stages/${stageNo}/preview`
+      );
+      return response.data;
+    } catch (error) {
+      console.error(`Error previewing stage ${stageNo}:`, error);
+      throw error;
+    }
+  },
+
   // Create bracket (POST /api/Tournaments/{id}/bracket/create)
   createBracket: async (tournamentId, data = null) => {
     try {

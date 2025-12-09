@@ -5,6 +5,7 @@ import {
   getPlayerNameStyles,
   getScoreStyles,
 } from "../utils/matchStyles";
+import CountryFlag from "../../common/CountryFlag";
 
 /**
  * PlayerRow component - Displays a single player in a match
@@ -16,6 +17,7 @@ const PlayerRow = ({ participant, position, isFirstPlayer = false }) => {
   const isWinner = participant?.isWinner || false;
   const playerName = participant?.name || "TBD";
   const score = participant?.resultText || "0";
+  const country = participant?.country;
 
   return (
     <div style={getPlayerRowStyles(isFirstPlayer)}>
@@ -28,6 +30,13 @@ const PlayerRow = ({ participant, position, isFirstPlayer = false }) => {
         }}
       >
         <span style={getPositionBadgeStyles(isWinner)}>{position}</span>
+        {country && (
+          <CountryFlag
+            countryCode={country}
+            size="small"
+            showTooltip={false}
+          />
+        )}
         <span style={getPlayerNameStyles(isWinner)}>{playerName}</span>
       </div>
       <span style={getScoreStyles(isWinner)}>{score}</span>
