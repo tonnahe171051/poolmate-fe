@@ -3,6 +3,7 @@ import "./App.css";
 import ChatBot from "./components/ChatBot/ChatBot";
 import PoolmateFooter from "./components/Footer";
 import PoolmateHeader from "./components/Header";
+import ProtectedRoute from "./components/ProtectedRoute";
 import { OrganizerDashboard, Profile } from "./pages";
 import PlayerProfile from "./pages/Profile/PlayerProfile";
 import HomePage from "./pages/Home";
@@ -83,7 +84,10 @@ const queryClient = new QueryClient({
 const AppContent = () => {
   const location = useLocation();
   const chatBotRef = useRef();
-  const isProfilePage = location.pathname === "/profile" || location.pathname === "/player-profile" || location.pathname === "/profile/edit";
+  const isProfilePage =
+    location.pathname === "/profile" ||
+    location.pathname === "/player-profile" ||
+    location.pathname === "/profile/edit";
   const isPostPage = location.pathname === "/post";
   const isPlayersPage = location.pathname.startsWith("/players");
   const hideFooter = isProfilePage || isPostPage || isPlayersPage;
@@ -92,44 +96,174 @@ const AppContent = () => {
     <>
       <PoolmateHeader showUserInfo={isProfilePage} />
       <Routes>
+        {/* Public Routes */}
         <Route path="/" element={<HomePage chatBotRef={chatBotRef} />} />
-        <Route path="/profile" element={<Profile />} />
-        <Route path="/player-profile" element={<PlayerProfile />} />
-        <Route path="/players" element={<AllPlayers />} />
-        <Route path="/players/:slug" element={<ViewPlayerProfile />} />
-        <Route path="/dashboard" element={<OrganizerDashboard />} />
-        <Route path="/admin/dashboard" element={<Dashboard />} />
-        <Route path="/admin/users" element={<ManageUsers />} />
-        <Route path="/admin/players" element={<ManagePlayers />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route path="/forgot-password" element={<ForgotPasswordPage />} />
         <Route path="/reset-password" element={<ResetPasswordPage />} />
         <Route path="/api/auth/confirm-email" element={<ConfirmEmailPage />} />
-        <Route path="/change-password" element={<ChangePasswordPage />} />
         <Route
           path="/api/auth/reset-password"
           element={<ResetPasswordPage />}
         />
         <Route path="/about" element={<div>About Page</div>} />
         <Route path="/contact" element={<div>Contact Page</div>} />
-        {/* Tournament Routes */}
+
+        {/* Public Tournament Routes */}
         <Route path="/tournaments" element={<TournamentList />} />
         <Route path="/tournaments/view/:id" element={<ViewTournament />} />
-        {/* Builder Routes */}
-        <Route path="/builder" element={<TournamentBuilder />} />
-        <Route path="/builder/create" element={<TournamentWizard />} />
-        <Route path="/builder/edit/:id" element={<TournamentWizard />} />
-        <Route path="/builder/:id/dashboard" element={<BuilderDashboard />} />
-        <Route path="/builder/:id/players" element={<BuilderPlayers />} />
-        <Route path="/builder/:id/matches" element={<BuilderMatches />} />
-        <Route path="/builder/:id/tables" element={<BuilderTables />} />
-        <Route path="/builder/:id/tables/:tableId" element={<BuilderTableDetail />} />
-        <Route path="/builder/:id/viewer" element={<BuilderViewer />} />
-        {/* Table Control Route */}
+
+        {/* Public Players Routes */}
+        <Route path="/players" element={<AllPlayers />} />
+        <Route path="/players/:slug" element={<ViewPlayerProfile />} />
+
+        {/* Public Table Control Route - Device-locked, no auth required */}
         <Route path="/table-control/:tableId" element={<TableScoreControl />} />
-        {/* Post Route */}
-        <Route path="/post" element={<CreatePost />} />
+
+        {/* Protected Routes - Require Authentication */}
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute>
+              <Profile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/player-profile"
+          element={
+            <ProtectedRoute>
+              <PlayerProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/change-password"
+          element={
+            <ProtectedRoute>
+              <ChangePasswordPage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <ProtectedRoute>
+              <OrganizerDashboard />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Protected Builder Routes */}
+        <Route
+          path="/builder"
+          element={
+            <ProtectedRoute>
+              <TournamentBuilder />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/create"
+          element={
+            <ProtectedRoute>
+              <TournamentWizard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/edit/:id"
+          element={
+            <ProtectedRoute>
+              <TournamentWizard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/dashboard"
+          element={
+            <ProtectedRoute>
+              <BuilderDashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/players"
+          element={
+            <ProtectedRoute>
+              <BuilderPlayers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/matches"
+          element={
+            <ProtectedRoute>
+              <BuilderMatches />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/tables"
+          element={
+            <ProtectedRoute>
+              <BuilderTables />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/tables/:tableId"
+          element={
+            <ProtectedRoute>
+              <BuilderTableDetail />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/builder/:id/viewer"
+          element={
+            <ProtectedRoute>
+              <BuilderViewer />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Protected Post Route */}
+        <Route
+          path="/post"
+          element={
+            <ProtectedRoute>
+              <CreatePost />
+            </ProtectedRoute>
+          }
+        />
+
+        {/* Protected Admin Routes */}
+        <Route
+          path="/admin/dashboard"
+          element={
+            <ProtectedRoute>
+              <Dashboard />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/users"
+          element={
+            <ProtectedRoute>
+              <ManageUsers />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/admin/players"
+          element={
+            <ProtectedRoute>
+              <ManagePlayers />
+            </ProtectedRoute>
+          }
+        />
       </Routes>
       {!hideFooter && <PoolmateFooter />}
       <ChatBot ref={chatBotRef} />

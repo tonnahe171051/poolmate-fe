@@ -3,9 +3,20 @@ import {
   UserOutlined,
   DashboardOutlined,
   LockOutlined,
+  MenuOutlined,
 } from "@ant-design/icons";
-import { Avatar, Button, Layout, Menu, Dropdown, Typography, Spin } from "antd";
+import {
+  Avatar,
+  Button,
+  Layout,
+  Menu,
+  Dropdown,
+  Typography,
+  Spin,
+  Drawer,
+} from "antd";
 import { Link, useNavigate, useLocation } from "react-router-dom";
+import { useState } from "react";
 import { useAuth } from "../../contexts/AuthContext";
 import "./header.css";
 
@@ -23,10 +34,11 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
   const { isAuthenticated, user, logout, loading } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const [drawerVisible, setDrawerVisible] = useState(false);
 
   // Check if current page is admin page
-  const isAdminPage = location.pathname.startsWith('/admin');
-  const isAdmin = user?.roles?.includes('Admin');
+  const isAdminPage = location.pathname.startsWith("/admin");
+  const isAdmin = user?.roles?.includes("Admin");
 
   const handleLogout = () => {
     logout();
@@ -96,8 +108,9 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
 
     if (isAuthenticated && user) {
       // Chọn dropdown items phù hợp: Admin ở trang admin chỉ có Change Password + Logout
-      const currentDropdownItems = (isAdmin && isAdminPage) ? adminDropdownItems : dropdownItems;
-      
+      const currentDropdownItems =
+        isAdmin && isAdminPage ? adminDropdownItems : dropdownItems;
+
       return (
         <>
           <span style={{ marginRight: "16px", color: "#35374B" }}>
@@ -182,7 +195,7 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
           size={56}
           icon={<UserOutlined />}
         />
-        <div>
+        <div className="pm-header__logo-text">
           <Title>
             <span level={3} style={{ color: "#35374B", fontWeight: "600" }}>
               PoolMate
@@ -190,11 +203,58 @@ const PoolmateHeader = ({ showUserInfo = false, userName = "User, Dat" }) => {
           </Title>
         </div>
       </Link>
-      {/* Ẩn menu khi ở trang Admin */}
+
+      {/* Desktop Menu */}
       {!isAdminPage && (
-        <Menu mode="horizontal" items={items} className="pm-header__menu" />
+        <Menu
+          mode="horizontal"
+          items={items}
+          className="pm-header__menu pm-header__menu--desktop"
+        />
       )}
-      <div className="pm-header__auth">{renderAuthSection()}</div>
+
+      {/* Desktop Auth Section */}
+      <div className="pm-header__auth pm-header__auth--desktop">
+        {renderAuthSection()}
+      </div>
+
+      {/* Mobile Menu Button */}
+      <Button
+        className="pm-header__mobile-menu-btn"
+        type="text"
+        icon={<MenuOutlined style={{ fontSize: "20px", color: "#35374B" }} />}
+        onClick={() => setDrawerVisible(true)}
+      />
+
+      {/* Mobile Drawer */}
+      <Drawer
+        title="Menu"
+        placement="right"
+        onClose={() => setDrawerVisible(false)}
+        open={drawerVisible}
+        className="pm-header__drawer"
+      >
+        {/* Auth Section in Drawer */}
+        <div
+          style={{
+            marginBottom: "24px",
+            paddingBottom: "16px",
+            borderBottom: "1px solid #f0f0f0",
+          }}
+        >
+          {renderAuthSection()}
+        </div>
+
+        {/* Menu Items in Drawer */}
+        {!isAdminPage && (
+          <Menu
+            mode="vertical"
+            items={items}
+            onClick={() => setDrawerVisible(false)}
+            style={{ border: "none" }}
+          />
+        )}
+      </Drawer>
     </Header>
   );
 };

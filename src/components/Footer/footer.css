@@ -27,3 +27,50 @@
 .pm-footer__links a:hover {
     text-decoration: underline;
 }
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+  .pm-footer {
+    padding: 8px 16px 24px 16px;
+  }
+  
+  .pm-footer__divider {
+    margin-bottom: 16px;
+  }
+  
+  .pm-footer__icon {
+    font-size: 32px;
+    margin: 0 16px;
+    margin-bottom: 12px;
+  }
+  
+  .pm-footer__links .ant-col {
+    font-size: 0.9rem;
+    margin-bottom: 12px;
+  }
+  
+  .pm-footer__links {
+    padding: 0 8px;
+  }
+  
+  .pm-footer .ant-row:last-child {
+    margin-top: 12px;
+    font-size: 0.85rem;
+    padding: 0 8px;
+  }
+}
+
+@media (max-width: 480px) {
+  .pm-footer__icon {
+    font-size: 28px;
+    margin: 0 12px;
+  }
+  
+  .pm-footer__links .ant-col {
+    font-size: 0.85rem;
+  }
+  
+  .pm-footer .ant-row:last-child {
+    font-size: 0.75rem;
+  }
+}
