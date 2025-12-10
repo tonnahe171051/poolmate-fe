@@ -6,14 +6,12 @@ import TournamentStatus from "../components/TournamentStatus";
 import ViewerBracket from "../components/ViewerBracket";
 import ViewerTables from "../components/ViewerTables";
 import tournamentService from "../../../services/tournamentService";
-import tournamentHubService from "../../../services/tournamentHubService";
 import "../css/builderViewer.css";
 
 const BuilderViewer = () => {
   const { id } = useParams();
   const [tournament, setTournament] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [refreshKey, setRefreshKey] = useState(0); // Force re-render on bracket update
 
   const fetchTournamentData = async () => {
     try {
@@ -54,120 +52,41 @@ const BuilderViewer = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  // ✅ SignalR real-time updates - Replace 5-second polling
+  // Auto-refresh status summary every 5 seconds when tournament is running
   useEffect(() => {
     if (!tournament?.isStarted) return;
 
-    let isSubscribed = true;
-    let unsubscribeMatch = null;
-    let unsubscribeTable = null;
-    let unsubscribeBracket = null;
-
-    const setupSignalR = async () => {
+    const refreshStatusSummary = async () => {
       try {
-        const token = localStorage.getItem('token');
-        if (!token) return;
-
-        // Start SignalR connection
-        try {
-          await tournamentHubService.startConnection(token);
-        } catch (connError) {
-          // Ignore abort errors from React Strict Mode cleanup
-          if (connError.message?.includes('stopped during negotiation') || connError.name === 'AbortError') {
-            console.warn('[SignalR] Connection setup aborted (likely React Strict Mode), will retry...');
-            return;
-          }
-          // For other errors, log but continue (auto-reconnect will handle it)
-          console.warn('[SignalR] Connection failed, auto-reconnect will retry:', connError.message);
-          return;
-        }
-        
-        if (!isSubscribed) return; // Check if still subscribed after async op
-
-        // Join tournament room with retry
-        try {
-          await tournamentHubService.joinTournament(id);
-        } catch (joinError) {
-          console.warn('[SignalR] Failed to join tournament, will retry on reconnect:', joinError.message);
-        }
-        
-        if (!isSubscribed) return; // Check again
-
-        // Listen to real-time events
-        const handleMatchUpdated = async () => {
-          if (!isSubscribed) return;
-          try {
-            const statusSummary = await tournamentService.getStatusSummary(id);
-            setTournament((prev) => ({
-              ...prev,
-              matches: statusSummary.matches,
-              tables: statusSummary.tables,
-              completionPercent: statusSummary.completionPercent,
-              runtime: statusSummary.runtime,
-              standings: {
-                champion: statusSummary.champion,
-                runnerUp: statusSummary.runnerUp,
-                additionalPlacements: statusSummary.additionalPlacements,
-              },
-            }));
-          } catch (error) {
-            console.warn('Failed to refresh after match update:', error);
-          }
-        };
-
-        const handleBracketUpdated = async () => {
-          if (!isSubscribed) return;
-          console.log('🔄 Bracket updated via SignalR - refreshing tournament data...');
-          // Refresh full tournament data when bracket changes (stage completion/creation)
-          await fetchTournamentData();
-          // Wait a tick to ensure state is updated before forcing re-render
-          setTimeout(() => {
-            setRefreshKey(prev => prev + 1);
-            console.log('✅ RefreshKey updated, TournamentStatus will re-mount');
-          }, 100);
-        };
-
-        // Subscribe to SignalR events
-        unsubscribeMatch = tournamentHubService.onMatchUpdated(handleMatchUpdated);
-        unsubscribeTable = tournamentHubService.onTableUpdated(handleMatchUpdated);
-        unsubscribeBracket = tournamentHubService.onBracketUpdated(handleBracketUpdated);
-
+        const statusSummary = await tournamentService.getStatusSummary(id);
+        setTournament((prev) => ({
+          ...prev,
+          matches: statusSummary.matches,
+          tables: statusSummary.tables,
+          completionPercent: statusSummary.completionPercent,
+          runtime: statusSummary.runtime,
+          // ✅ NEW: Merge standings (champion, runnerUp, additionalPlacements)
+          standings: {
+            champion: statusSummary.champion,
+            runnerUp: statusSummary.runnerUp,
+            additionalPlacements: statusSummary.additionalPlacements,
+          },
+        }));
       } catch (error) {
-        console.warn('SignalR setup failed, tournament updates may be delayed:', error);
+        // Silent refresh, don't spam console
       }
     };
 
-    setupSignalR();
+    // Refresh every 5 seconds
+    const intervalId = setInterval(refreshStatusSummary, 5000);
 
-    return () => {
-      isSubscribed = false;
-      
-      // Cleanup event subscriptions
-      if (unsubscribeMatch) unsubscribeMatch();
-      if (unsubscribeTable) unsubscribeTable();
-      if (unsubscribeBracket) unsubscribeBracket();
-      
-      // Safely leave tournament only if connected
-      if (tournamentHubService.isConnected()) {
-        tournamentHubService.leaveTournament(id).catch(() => {});
-      }
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearInterval(intervalId);
   }, [id, tournament?.isStarted]);
 
   // Callback when tournament is started
   const handleTournamentStarted = () => {
     // Reload tournament data to get updated status
     fetchTournamentData();
-  };
-
-  // Callback when bracket changes (complete stage, reset bracket)
-  const handleBracketChange = async () => {
-    console.log('🔄 Bracket changed - refreshing tournament data...');
-    await fetchTournamentData();
-    // Force re-render TournamentStatus with new data
-    setRefreshKey(prev => prev + 1);
-    console.log('✅ Tournament data refreshed after bracket change');
   };
 
   if (loading) {
@@ -210,7 +129,6 @@ const BuilderViewer = () => {
           {/* Left: Tournament Status */}
           <div className="viewer-main__left">
             <TournamentStatus
-              key={refreshKey}
               tournament={tournament}
               onTournamentStarted={handleTournamentStarted}
             />
@@ -218,10 +136,7 @@ const BuilderViewer = () => {
 
           {/* Center: Bracket */}
           <div className="viewer-main__center">
-            <ViewerBracket 
-              tournament={tournament} 
-              onBracketChange={handleBracketChange}
-            />
+            <ViewerBracket tournament={tournament} />
           </div>
 
           {/* Right: Tables */}

@@ -89,7 +89,6 @@ const ManagePlayers = () => {
   const [dataQuality, setDataQuality] = useState(null);
   const [issuesData, setIssuesData] = useState(null);
   const [selectedIssueType, setSelectedIssueType] = useState('missing-email');
-  const [issuesCount, setIssuesCount] = useState({});
 
   // Merge modal state
   const [mergeTarget, setMergeTarget] = useState(null);
@@ -137,6 +136,9 @@ const ManagePlayers = () => {
       
       // Handle wrapped response: { statusCode, success, message, data: {...} }
       const paginationData = data?.data || data;
+      console.log('[ManagePlayers] paginationData:', paginationData);
+      console.log('[ManagePlayers] paginationData.items:', paginationData?.items);
+      console.log('[ManagePlayers] paginationData.$values:', paginationData?.$values);
       
       let playersData = [];
       let totalCount = 0;
@@ -144,21 +146,27 @@ const ManagePlayers = () => {
       if (Array.isArray(data)) {
         playersData = data;
         totalCount = data.length;
+        console.log('[ManagePlayers] Using format: Direct array');
       } else if (paginationData?.$values && Array.isArray(paginationData.$values)) {
         // Entity Framework Core response format
         playersData = paginationData.$values;
         totalCount = paginationData.totalRecords || paginationData.$values.length || 0;
+        console.log('[ManagePlayers] Using format: $values (EF Core)');
       } else if (paginationData?.items && Array.isArray(paginationData.items)) {
         playersData = paginationData.items;
         totalCount = paginationData.totalRecords || 0;
+        console.log('[ManagePlayers] Using format: items property');
       } else if (paginationData && Array.isArray(paginationData)) {
         playersData = paginationData;
         totalCount = paginationData.length;
+        console.log('[ManagePlayers] Using format: paginationData is array');
       } else {
         console.warn('[ManagePlayers] Unexpected response format:', data);
         playersData = [];
         totalCount = 0;
       }
+      
+      console.log('[ManagePlayers] Final playersData count:', playersData.length);
       
       setPlayers(playersData);
       setTotalRecords(totalCount);
@@ -199,30 +207,8 @@ const ManagePlayers = () => {
           setLoading(true);
           const response = await adminService.getPlayerDataQuality();
           const quality = response?.data || response;
+          console.log('[ManagePlayers] Data Quality:', quality);
           setDataQuality(quality);
-          
-          // Fetch actual counts for potential-duplicates to show correct number immediately
-          if (quality?.issues?.potentialDuplicates) {
-            try {
-              const duplicatesResponse = await adminService.getPlayersWithIssues('potential-duplicates', 1, 50);
-              let duplicatesIssues = duplicatesResponse?.data || duplicatesResponse;
-              
-              if (duplicatesIssues?.$values && Array.isArray(duplicatesIssues.$values)) {
-                duplicatesIssues = {
-                  players: duplicatesIssues.$values,
-                  totalCount: duplicatesIssues.totalRecords || duplicatesIssues.$values.length
-                };
-              }
-              
-              const actualCount = duplicatesIssues?.totalCount || duplicatesIssues?.players?.length || 0;
-              setIssuesCount(prev => ({
-                ...prev,
-                'potential-duplicates': actualCount
-              }));
-            } catch (error) {
-              console.error('Failed to fetch duplicate issues count:', error);
-            }
-          }
         } catch (error) {
           console.error('Failed to fetch data quality:', error);
         } finally {
@@ -308,24 +294,8 @@ const ManagePlayers = () => {
       setSelectedIssueType(issueType);
       const response = await adminService.getPlayersWithIssues(issueType, 1, 50);
       // Handle wrapped response
-      let issues = response?.data || response;
-      
-      // Handle Entity Framework Core response format
-      if (issues?.$values && Array.isArray(issues.$values)) {
-        issues = {
-          players: issues.$values,
-          totalCount: issues.totalRecords || issues.$values.length
-        };
-      }
-      
-      
-      // Lưu lại số lượng thực tế của issue type này
-      const actualCount = issues?.totalCount || issues?.players?.length || 0;
-      setIssuesCount(prev => ({
-        ...prev,
-        [issueType]: actualCount
-      }));
-      
+      const issues = response?.data || response;
+      console.log('[ManagePlayers] Issues for', issueType, ':', issues);
       setIssuesData(issues);
       setIsIssuesModalVisible(true);
     } catch (error) {
@@ -1053,11 +1023,7 @@ const ManagePlayers = () => {
                       </Col>
                       <Col xs={12} sm={8} md={6}>
                         <Card size="small" hoverable onClick={() => handleViewIssues('potential-duplicates')} style={{ cursor: 'pointer' }}>
-                          <Statistic 
-                            title="Potential Duplicates" 
-                            value={issuesCount['potential-duplicates'] || (dataQuality.issues?.potentialDuplicates ?? 0)}
-                            valueStyle={{ color: '#ff4d4f' }} 
-                          />
+                          <Statistic title="Potential Duplicates" value={dataQuality.issues?.potentialDuplicates || 0} valueStyle={{ color: '#ff4d4f' }} />
                         </Card>
                       </Col>
                     </Row>
@@ -1492,47 +1458,40 @@ const ManagePlayers = () => {
           width={800}
         >
           {issuesData ? (
-            <>
-              <Alert 
-                message={`Found ${issuesData.totalCount || issuesData.players?.length || 0} players with this issue`}
-                type="info"
-                style={{ marginBottom: 16 }}
-              />
-              <Table
-                dataSource={issuesData.players || issuesData.items || issuesData || []}
-                rowKey="id"
-                size="small"
-                pagination={{ pageSize: 10 }}
-                columns={[
-                  {
-                    title: 'ID',
-                    dataIndex: 'id',
-                    width: 60,
-                  },
-                  {
-                    title: 'Name',
-                    dataIndex: 'fullName',
-                    render: (text, record) => text || record.nickname || '-',
-                  },
-                  {
-                    title: 'Email',
-                    dataIndex: 'email',
-                    render: (text) => text || '-',
-                  },
-                  {
-                    title: 'Phone',
-                    dataIndex: 'phone',
-                    render: (text) => text || '-',
-                  },
-                  {
-                    title: 'Skill',
-                    dataIndex: 'skillLevel',
-                    width: 60,
-                    render: (level) => level || '-',
-                  },
-                ]}
-              />
-            </>
+            <Table
+              dataSource={issuesData.players || issuesData.items || []}
+              rowKey="id"
+              size="small"
+              pagination={{ pageSize: 10 }}
+              columns={[
+                {
+                  title: 'ID',
+                  dataIndex: 'id',
+                  width: 60,
+                },
+                {
+                  title: 'Name',
+                  dataIndex: 'fullName',
+                  render: (text, record) => text || record.nickname || '-',
+                },
+                {
+                  title: 'Email',
+                  dataIndex: 'email',
+                  render: (text) => text || '-',
+                },
+                {
+                  title: 'Phone',
+                  dataIndex: 'phone',
+                  render: (text) => text || '-',
+                },
+                {
+                  title: 'Skill',
+                  dataIndex: 'skillLevel',
+                  width: 60,
+                  render: (level) => level || '-',
+                },
+              ]}
+            />
           ) : (
             <div style={{ textAlign: 'center', padding: '40px' }}>
               <Text type="secondary">Loading...</Text>

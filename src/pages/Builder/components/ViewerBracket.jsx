@@ -34,7 +34,7 @@ import "./viewerBracket.css";
 const { Text } = Typography;
 const { Option } = Select;
 
-const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
+const ViewerBracket = ({ tournament, tournamentId }) => {
   const { token } = useAuth();
   const [bracketData, setBracketData] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -74,7 +74,6 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
 
   // Handle match updates from SignalR
   const handleMatchUpdated = useCallback((matchData) => {
-    console.log('\ud83d\udd04 Match updated via SignalR:', matchData.id);
     setBracketData((prev) => {
       if (!prev) return prev;
 
@@ -410,11 +409,6 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     // Clear temporary editing block after refresh (completed stage will be non-editable by status)
     setEditingBlocked(false);
     setCanCompleteShown(false); // Reset for next stage
-    
-    // Notify parent to refresh tournament data (status summary)
-    if (onBracketChange) {
-      onBracketChange();
-    }
   };
 
   // Handle bracket reset
@@ -424,13 +418,6 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
         setActionLoading(true);
         await tournamentService.resetBracket(effectiveTournamentId);
         message.success("Bracket reset successfully!");
-        
-        // Notify parent to refresh tournament data
-        if (onBracketChange) {
-          await onBracketChange();
-        }
-        
-        // Reload page to ensure clean state
         window.location.reload();
       } catch (error) {
         console.error("Error resetting bracket:", error);

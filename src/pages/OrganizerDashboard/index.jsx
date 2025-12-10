@@ -121,33 +121,13 @@ const OrganizerDashboard = () => {
         search: playerSearch || undefined,
       });
       console.log("Players response:", data);
-      
       // Handle different response structures
-      let items = [];
-      let total = 0;
-      
-      if (data?.data?.$values && Array.isArray(data.data.$values)) {
-        // Entity Framework Core response format with wrapped data
-        items = data.data.$values;
-        total = data.data?.totalRecords || items.length;
-      } else if (data?.$values && Array.isArray(data.$values)) {
-        // Entity Framework Core response format (direct)
-        items = data.$values;
-        total = data?.totalRecords || items.length;
-      } else if (data?.items && Array.isArray(data.items)) {
-        // Standard items structure
-        items = data.items;
-        total = data?.totalRecords || data?.totalCount || items.length;
-      } else if (Array.isArray(data)) {
-        // Direct array response
-        items = data;
-        total = items.length;
-      } else {
-        // Fallback: try to get items from data object
-        items = data?.data || [];
-        total = data?.totalCount || data?.totalRecords || items.length;
-      }
-      
+      const items = data?.items || data || [];
+      const total =
+        data?.data?.totalRecords ||
+        data?.totalCount ||
+        data?.totalRecords ||
+        items.length;
       setPlayers(Array.isArray(items) ? items : []);
       setPlayerTotal(total);
     } catch (error) {
