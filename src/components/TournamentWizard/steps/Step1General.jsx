@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useMemo, useEffect } from "react";
 import { usePayoutTemplates } from "../../../hooks/queries/useTournamentQueries";
 import { useTournamentForm } from "../../../hooks/useTournamentForm";
 import { AddVenue } from "../modals";
@@ -26,6 +26,24 @@ const Step1General = (props) => {
     handleVenueOk,
     calculatePreview,
   } = useTournamentForm(props.data); // Pass initial data here
+
+  // Auto-set stage2Ordering to "random" when stage 2 fields appear
+  useEffect(() => {
+    if (
+      currentFormData?.stageType === "multi" &&
+      currentFormData?.advanceToStage2Count &&
+      !currentFormData?.stage2Ordering
+    ) {
+      handleFormDataChange({
+        ...currentFormData,
+        stage2Ordering: "random",
+      });
+    }
+  }, [
+    currentFormData?.stageType,
+    currentFormData?.advanceToStage2Count,
+    currentFormData?.stage2Ordering,
+  ]);
 
   const fields = useMemo(
     () =>

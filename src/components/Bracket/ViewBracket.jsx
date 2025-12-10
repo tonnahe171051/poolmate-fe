@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useRef } from "react";
+import React, { useMemo, useState, useRef, useEffect } from "react";
 import { TransformWrapper, TransformComponent } from "react-zoom-pan-pinch";
 import { Button, Tooltip } from "antd";
 import {
@@ -148,9 +148,52 @@ const ViewBracket = ({
   onMatchClick,
   filterMode = "all",
   apiData,
+  onFullscreenChange,
 }) => {
   const containerRef = useRef(null);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const onFullscreenChangeRef = useRef(onFullscreenChange);
+
+  // Keep callback ref updated
+  useEffect(() => {
+    onFullscreenChangeRef.current = onFullscreenChange;
+  }, [onFullscreenChange]);
+
+  // Listen for fullscreen changes and notify parent
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      const isNowFullscreen = !!document.fullscreenElement;
+      setIsFullscreen(isNowFullscreen);
+
+      // Notify parent with container when entering fullscreen, null when exiting
+      if (onFullscreenChangeRef.current) {
+        onFullscreenChangeRef.current(
+          isNowFullscreen ? containerRef.current : null
+        );
+      }
+    };
+
+    document.addEventListener("fullscreenchange", handleFullscreenChange);
+    document.addEventListener("webkitfullscreenchange", handleFullscreenChange);
+    document.addEventListener("mozfullscreenchange", handleFullscreenChange);
+    document.addEventListener("MSFullscreenChange", handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener("fullscreenchange", handleFullscreenChange);
+      document.removeEventListener(
+        "webkitfullscreenchange",
+        handleFullscreenChange
+      );
+      document.removeEventListener(
+        "mozfullscreenchange",
+        handleFullscreenChange
+      );
+      document.removeEventListener(
+        "MSFullscreenChange",
+        handleFullscreenChange
+      );
+    };
+  }, []);
 
   const { winners, losers, finals } = useMemo(() => {
     return normalizeBracketMatches(apiData, players, bracketSize, mode);
@@ -234,10 +277,10 @@ const ViewBracket = ({
                   onClick={() => {
                     if (!document.fullscreenElement) {
                       containerRef.current?.requestFullscreen();
-                      setIsFullscreen(true);
+                      // Don't manually set state - let event listener handle it
                     } else {
                       document.exitFullscreen();
-                      setIsFullscreen(false);
+                      // Don't manually set state - let event listener handle it
                     }
                   }}
                 />

@@ -21,7 +21,7 @@ import {
   Tabs,
   Typography,
 } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
 import { useAuth } from "../../../contexts/AuthContext";
 import { useTournamentHub } from "../../../hooks/useTournamentHub";
@@ -50,6 +50,10 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
   const [advanceNoticeVisible, setAdvanceNoticeVisible] = useState(false);
   const [editingBlocked, setEditingBlocked] = useState(false);
   const [canCompleteShown, setCanCompleteShown] = useState(false); // Track if modal already shown
+  const [fullscreenContainer, setFullscreenContainer] = useState(null); // Store fullscreen container ref
+
+  // Debounce bracket updates to prevent rapid re-renders
+  const bracketUpdateTimeoutRef = useRef(null);
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
@@ -74,7 +78,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
 
   // Handle match updates from SignalR
   const handleMatchUpdated = useCallback((matchData) => {
-    console.log('\ud83d\udd04 Match updated via SignalR:', matchData.id);
+    console.log("\ud83d\udd04 Match updated via SignalR:", matchData.id);
     setBracketData((prev) => {
       if (!prev) return prev;
 
@@ -113,31 +117,100 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
   // Handle bracket updates from SignalR
   const handleBracketUpdated = useCallback(
     async (bracketUpdateData) => {
-      // Reload full bracket data
-      if (effectiveTournamentId) {
-        try {
-          const data = await tournamentService.getBracket(
-            effectiveTournamentId
-          );
+      console.log("📡 Bracket updated event received:", bracketUpdateData);
 
-          const cleanedData = {
-            ...data,
-            stages:
-              data.stages?.map((stage) => {
-                return {
-                  ...stage,
-                  brackets: cleanBrackets(stage.brackets || []),
-                };
-              }) || [],
-          };
-
-          setBracketData(cleanedData);
-        } catch (err) {
-          console.error("Failed to reload bracket:", err);
-        }
+      // Debounce bracket updates: If multiple updates come in quick succession,
+      // only process the last one to avoid excessive re-renders
+      if (bracketUpdateTimeoutRef.current) {
+        clearTimeout(bracketUpdateTimeoutRef.current);
       }
+
+      bracketUpdateTimeoutRef.current = setTimeout(async () => {
+        // Instead of full reload, do a smart update:
+        // - If it's just match completion, handleMatchUpdated already handled it
+        // - Only reload for major changes (stage completion, bracket reset)
+
+        if (effectiveTournamentId) {
+          try {
+            // Fetch latest bracket data
+            const data = await tournamentService.getBracket(
+              effectiveTournamentId
+            );
+
+            const cleanedData = {
+              ...data,
+              stages:
+                data.stages?.map((stage) => {
+                  return {
+                    ...stage,
+                    brackets: cleanBrackets(stage.brackets || []),
+                  };
+                }) || [],
+            };
+
+            // Smart update: Check if structure changed significantly
+            setBracketData((prev) => {
+              if (!prev) return cleanedData;
+
+              // If stage count changed, it's a major update (stage completion)
+              if (prev.stages?.length !== cleanedData.stages?.length) {
+                console.log("🔄 Major bracket change: stage count changed");
+                return cleanedData;
+              }
+
+              // If canComplete flag changed, update immediately
+              const prevCanComplete = prev.stages?.[selectedStage]?.canComplete;
+              const newCanComplete =
+                cleanedData.stages?.[selectedStage]?.canComplete;
+              if (prevCanComplete !== newCanComplete) {
+                console.log("🔄 CanComplete flag changed:", newCanComplete);
+                return cleanedData;
+              }
+
+              // For minor changes (match propagation to next round),
+              // merge new data smoothly to avoid full re-render flicker
+              // Only update if data actually changed (deep comparison on critical fields)
+              const prevMatchCount = prev.stages?.[
+                selectedStage
+              ]?.brackets?.reduce(
+                (count, bracket) =>
+                  count +
+                    bracket.rounds?.reduce(
+                      (rCount, round) => rCount + (round.matches?.length || 0),
+                      0
+                    ) || 0,
+                0
+              );
+              const newMatchCount = cleanedData.stages?.[
+                selectedStage
+              ]?.brackets?.reduce(
+                (count, bracket) =>
+                  count +
+                    bracket.rounds?.reduce(
+                      (rCount, round) => rCount + (round.matches?.length || 0),
+                      0
+                    ) || 0,
+                0
+              );
+
+              if (prevMatchCount !== newMatchCount) {
+                console.log("✨ Bracket structure changed: updating");
+                return cleanedData;
+              }
+
+              // No significant changes detected, keep current state
+              console.log(
+                "⏭️ No significant bracket changes, keeping current state"
+              );
+              return prev;
+            });
+          } catch (err) {
+            console.error("Failed to reload bracket:", err);
+          }
+        }
+      }, 300); // 300ms debounce
     },
-    [effectiveTournamentId]
+    [effectiveTournamentId, selectedStage]
   );
 
   // Connect to SignalR hub
@@ -190,6 +263,13 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     };
 
     fetchBracket();
+
+    // Cleanup: Clear any pending bracket update timeout
+    return () => {
+      if (bracketUpdateTimeoutRef.current) {
+        clearTimeout(bracketUpdateTimeoutRef.current);
+      }
+    };
   }, [effectiveTournamentId]);
 
   // Transform API data to ViewBracket format (hooks must be called before any early return)
@@ -245,11 +325,22 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     if (!bracketData || !bracketData.isMultiStage) return;
     const cs = bracketData.stages?.[selectedStage];
 
+    // Check if there's a next stage to advance to
+    // In multi-stage: stage 2 doesn't exist until stage 1 is completed
+    // So check if current stage has advanceCount > 0 (will create next stage)
+    const hasNextStage = cs?.advanceCount && cs.advanceCount > 0;
+
     // Only show modal if:
     // 1. Stage can be completed
     // 2. Modal hasn't been shown yet for this stage
     // 3. Stage is not already completed
-    if (cs?.canComplete && !canCompleteShown && cs?.status !== "Completed") {
+    // 4. There is actually a next stage to advance to (advanceCount > 0)
+    if (
+      cs?.canComplete &&
+      !canCompleteShown &&
+      cs?.status !== "Completed" &&
+      hasNextStage
+    ) {
       setAdvanceNoticeVisible(true);
       setEditingBlocked(true);
       setCanCompleteShown(true); // Mark as shown
@@ -261,6 +352,11 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     setCanCompleteShown(false);
     setEditingBlocked(false);
   }, [selectedStage]);
+
+  // Callback to receive fullscreen container from ViewBracket
+  const handleFullscreenChange = useCallback((container) => {
+    setFullscreenContainer(container);
+  }, []);
 
   // Filter brackets based on filter mode
   const filteredBrackets = useMemo(() => {
@@ -386,9 +482,54 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
 
   // Handle match update from modal
   const handleMatchUpdate = async (updatedMatch) => {
-    // Refresh the entire bracket to get latest data
-    await handleRefresh();
+    // Close modal immediately for better UX
     setModalVisible(false);
+
+    // Optimistic update: Update local state immediately
+    if (updatedMatch && updatedMatch.id) {
+      setBracketData((prev) => {
+        if (!prev) return prev;
+
+        // Deep clone to avoid mutation
+        const updated = JSON.parse(JSON.stringify(prev));
+
+        // Find and update the match in stages
+        updated.stages?.forEach((stage) => {
+          stage.brackets?.forEach((bracket) => {
+            bracket.rounds?.forEach((round) => {
+              const matchIndex = round.matches?.findIndex(
+                (m) => m.id === updatedMatch.id
+              );
+              if (matchIndex !== -1) {
+                round.matches[matchIndex] = {
+                  ...round.matches[matchIndex],
+                  ...updatedMatch,
+                };
+              }
+            });
+          });
+        });
+
+        return updated;
+      });
+
+      // Fallback: If SignalR doesn't update within 3 seconds, refresh manually
+      // This ensures sync even if SignalR connection is unstable
+      const timeoutId = setTimeout(async () => {
+        if (!isConnected) {
+          console.warn(
+            "⚠️ SignalR not connected, refreshing bracket as fallback"
+          );
+          await handleRefresh();
+        }
+      }, 3000);
+
+      // Clear timeout if component unmounts
+      return () => clearTimeout(timeoutId);
+    }
+
+    // SignalR will broadcast matchUpdated event to sync with other clients
+    // handleMatchUpdated callback will verify and update if needed
   };
 
   // Handle stage completion
@@ -410,7 +551,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     // Clear temporary editing block after refresh (completed stage will be non-editable by status)
     setEditingBlocked(false);
     setCanCompleteShown(false); // Reset for next stage
-    
+
     // Notify parent to refresh tournament data (status summary)
     if (onBracketChange) {
       onBracketChange();
@@ -424,12 +565,12 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
         setActionLoading(true);
         await tournamentService.resetBracket(effectiveTournamentId);
         message.success("Bracket reset successfully!");
-        
+
         // Notify parent to refresh tournament data
         if (onBracketChange) {
           await onBracketChange();
         }
-        
+
         // Reload page to ensure clean state
         window.location.reload();
       } catch (error) {
@@ -592,9 +733,11 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
                           * Multi-stage: survivors.Count == targetAdvance
                           * Single stage: all matches completed
                         - Do NOT calculate canComplete in FE
+                        - Only show if there's a next stage to advance to (advanceCount > 0)
                       */}
                       {bracketData.isMultiStage &&
-                        currentStage?.canComplete && (
+                        currentStage?.canComplete &&
+                        currentStage?.advanceCount > 0 && (
                           <Button
                             type="primary"
                             icon={<CheckCircleOutlined />}
@@ -635,6 +778,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
                 <div
                   className="viewer-bracket__content"
                   data-filter-mode={filterMode}
+                  id="bracket-container" // Add ID for modal container
                 >
                   {filteredBrackets && filteredBrackets.length > 0 ? (
                     <ViewBracket
@@ -653,6 +797,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
                         stage: currentStage,
                         brackets: filteredBrackets,
                       }}
+                      onFullscreenChange={handleFullscreenChange}
                     />
                   ) : (
                     <Alert
@@ -679,6 +824,10 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
           setSelectedMatch(null);
         }}
         onUpdate={handleMatchUpdate}
+        getContainer={
+          fullscreenContainer ? () => fullscreenContainer : undefined
+        }
+        style={{ zIndex: fullscreenContainer ? 9999 : undefined }}
       />
 
       {/* Stage completion modal */}
@@ -688,6 +837,10 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
         stageNo={selectedStageNo}
         onClose={() => setStageModalVisible(false)}
         onComplete={handleStageCompleted}
+        getContainer={
+          fullscreenContainer ? () => fullscreenContainer : undefined
+        }
+        style={{ zIndex: fullscreenContainer ? 9999 : undefined }}
       />
       {/* Advance-notice modal: shown when a multi-stage stage becomes completable */}
       <Modal

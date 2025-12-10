@@ -197,7 +197,6 @@ const FormField = ({ field, value, onChange, className, error }) => {
     >
       {label && <label className="form-field__label">{label}</label>}
       <div className="form-field__input">{renderField()}</div>
-      {error && <div className="form-field__error">{error}</div>}
     </div>
   );
 };

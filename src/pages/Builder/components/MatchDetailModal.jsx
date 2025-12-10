@@ -39,6 +39,8 @@ const MatchDetailModal = ({
   tournament,
   onClose,
   onUpdate,
+  getContainer, // Add getContainer prop for fullscreen support
+  style, // Add style prop to accept z-index from parent
 }) => {
   const [editMode, setEditMode] = useState(false);
   const [loading] = useState(false);
@@ -325,6 +327,8 @@ const MatchDetailModal = ({
       open={visible}
       onCancel={onClose}
       width={900}
+      getContainer={getContainer || undefined} // Use custom container for fullscreen support
+      style={style} // Forward style prop for z-index
       footer={
         <Space>
           {editMode ? (

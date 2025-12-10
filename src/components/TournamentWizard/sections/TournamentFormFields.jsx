@@ -315,11 +315,11 @@ export const createTournamentFields = ({
           label: "Stage 2 Ordering",
           type: "select",
           placeholder: "Select ordering",
-          required: true,
+          required: false, // Not required because we have fallback to "random" in handleNext
           defaultValue: "random",
           options: TOURNAMENT_OPTIONS.bracketOrderingOptions,
           span: 12,
-          rules: [{ required: true, message: "Stage 2 ordering is required" }],
+          tooltip: "Default: Random ordering if not selected",
         },
       ]
     : []),

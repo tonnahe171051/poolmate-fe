@@ -20,6 +20,7 @@ const StageAssignmentModal = ({
   nextStageNo,
   onClose,
   onConfirm,
+  getContainer, // Add getContainer prop for fullscreen support
 }) => {
   const [loading, setLoading] = useState(false);
   const [stagePreview, setStagePreview] = useState(null);
@@ -137,19 +138,31 @@ const StageAssignmentModal = ({
   };
 
   // Handle manual player assignment (drag-drop)
-  const handleAssignPlayer = (slotPosition, player) => {
+  const handleAssignPlayer = (slotPosition, playerOrId) => {
     const newAssignments = [...manualAssignments];
     const existingIndex = newAssignments.findIndex(
       (a) => a.slotPosition === slotPosition
     );
 
+    // Support both player object and player id for backward compatibility
+    let tpId = null;
+    if (playerOrId) {
+      if (typeof playerOrId === "object") {
+        // Player object with tpId or id
+        tpId = playerOrId.tpId || playerOrId.id;
+      } else {
+        // Direct player id
+        tpId = playerOrId;
+      }
+    }
+
     if (existingIndex >= 0) {
       newAssignments[existingIndex] = {
         slotPosition,
-        tpId: player?.tpId || null,
+        tpId: tpId,
       };
     } else {
-      newAssignments.push({ slotPosition, tpId: player?.tpId || null });
+      newAssignments.push({ slotPosition, tpId: tpId });
     }
 
     setManualAssignments(newAssignments);
@@ -157,9 +170,16 @@ const StageAssignmentModal = ({
 
   // Handle remove assignment
   const handleRemoveAssignment = (slotPosition) => {
-    setManualAssignments((prev) =>
-      prev.filter((a) => a.slotPosition !== slotPosition)
-    );
+    setManualAssignments((prev) => {
+      const index = prev.findIndex((a) => a.slotPosition === slotPosition);
+      if (index >= 0) {
+        // Keep the slot but set tpId to null (show TBD)
+        const newAssignments = [...prev];
+        newAssignments[index] = { slotPosition, tpId: null };
+        return newAssignments;
+      }
+      return prev;
+    });
   };
 
   // Handle confirm
@@ -194,6 +214,7 @@ const StageAssignmentModal = ({
       open={visible}
       onCancel={onClose}
       width={1200}
+      getContainer={getContainer || undefined} // Use custom container for fullscreen support
       footer={[
         <Button key="cancel" icon={<CloseOutlined />} onClick={onClose}>
           Cancel

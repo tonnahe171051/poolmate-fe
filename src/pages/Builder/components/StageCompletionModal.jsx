@@ -23,6 +23,8 @@ const StageCompletionModal = ({
   stageNo,
   onClose,
   onComplete,
+  getContainer, // Add getContainer prop for fullscreen support
+  style, // Add style prop to accept z-index from parent
 }) => {
   const [loading, setLoading] = useState(false);
   const [completing, setCompleting] = useState(false);
@@ -225,6 +227,8 @@ const StageCompletionModal = ({
       open={visible}
       onCancel={onClose}
       width={900}
+      getContainer={getContainer || undefined} // Use custom container for fullscreen support
+      style={style} // Forward style prop for z-index
       footer={[
         <Button key="cancel" onClick={onClose} disabled={completing}>
           Cancel
@@ -320,6 +324,7 @@ const StageCompletionModal = ({
         nextStageNo={stageNo + 1}
         onClose={() => setAssignmentModalVisible(false)}
         onConfirm={handleAssignmentConfirm}
+        getContainer={getContainer} // Forward getContainer for nested modal
       />
     </Modal>
   );

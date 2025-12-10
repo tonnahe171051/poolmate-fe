@@ -1,4 +1,4 @@
-import { Button, Col, Row } from "antd";
+import { Button, Col, message, Row } from "antd";
 import { useEffect, useRef, useState } from "react";
 import FormField from "./FormField";
 
@@ -56,6 +56,22 @@ const StepForm = ({
     } else {
       // Set validation errors to display them
       setValidationErrors(validationResult.errors);
+
+      // Show all validation errors in messages
+      const errorMessages = Object.entries(validationResult.errors);
+      if (errorMessages.length > 0) {
+        // Show first 3 errors to avoid overwhelming the user
+        errorMessages.slice(0, 3).forEach(([fieldName, errorMsg]) => {
+          message.error(errorMsg);
+        });
+
+        if (errorMessages.length > 3) {
+          message.warning(
+            `And ${errorMessages.length - 3} more field(s) need attention`
+          );
+        }
+      }
+
       console.log("Validation errors:", validationResult.errors);
     }
   };

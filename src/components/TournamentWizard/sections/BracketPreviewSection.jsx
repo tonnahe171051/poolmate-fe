@@ -125,10 +125,12 @@ export const BracketPreviewSection = ({
     // Only use manual assignments if there are actual player assignments
     const hasManualAssignments = Object.keys(playerLookup).length > 0;
     const isEmptyMode = bracketGenerationMode === "empty";
+    const isManualMode = bracketGenerationMode === "manual";
 
     console.log("🎮 Transform - Mode:", {
       hasManualAssignments,
       isEmptyMode,
+      isManualMode,
       bracketGenerationMode,
     });
 
@@ -146,11 +148,12 @@ export const BracketPreviewSection = ({
 
             // Determine player data based on mode
             if (
-              hasManualAssignments &&
+              isManualMode &&
               roundIndex === 0 &&
-              bracketSide === "Winners"
+              (bracketSide === "Winners" || bracketSide === "Knockout")
             ) {
-              // First round with manual assignments
+              // Manual mode: Always use manualAssignments (even if empty = show TBD)
+              // First round with manual assignments (Winners or Knockout bracket)
               // CRITICAL: positionInRound is 1-based, convert to 0-based for slot calculation
               const matchPos = match.positionInRound
                 ? match.positionInRound - 1 // Convert 1-based to 0-based
