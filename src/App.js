@@ -90,11 +90,14 @@ const AppContent = () => {
     location.pathname === "/profile/edit";
   const isPostPage = location.pathname === "/post";
   const isPlayersPage = location.pathname.startsWith("/players");
-  const hideFooter = isProfilePage || isPostPage || isPlayersPage;
+  const isTableControlPage = location.pathname.startsWith("/table/");
+  const hideHeader = isTableControlPage;
+  const hideFooter =
+    isProfilePage || isPostPage || isPlayersPage || isTableControlPage;
 
   return (
     <>
-      <PoolmateHeader showUserInfo={isProfilePage} />
+      {!hideHeader && <PoolmateHeader showUserInfo={isProfilePage} />}
       <Routes>
         {/* Public Routes */}
         <Route path="/" element={<HomePage chatBotRef={chatBotRef} />} />
