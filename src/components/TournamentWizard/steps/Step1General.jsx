@@ -39,6 +39,7 @@ const Step1General = (props) => {
         stage2Ordering: "random",
       });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
     currentFormData?.stageType,
     currentFormData?.advanceToStage2Count,
