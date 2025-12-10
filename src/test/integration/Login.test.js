@@ -86,10 +86,10 @@ describe("Login Integration Tests", () => {
       expect(
         screen.getByText(/please enter your username/i)
       ).toBeInTheDocument();
-      expect(
-        screen.getByText(/please enter your password/i)
-      ).toBeInTheDocument();
     });
+    expect(
+      screen.getByText(/please enter your password/i)
+    ).toBeInTheDocument();
   });
 
   test("should successfully login with valid credentials", async () => {
@@ -230,7 +230,7 @@ describe("Login Integration Tests", () => {
     });
   });
 
-  test("should display confirmation message from URL params", () => {
+  test("should display confirmation message from URL params", async () => {
     // Mock useSearchParams to return confirmed=true
     jest
       .spyOn(require("react-router-dom"), "useSearchParams")
@@ -239,7 +239,7 @@ describe("Login Integration Tests", () => {
     renderLoginPage();
 
     // Toast should be called with success message
-    waitFor(() => {
+    await waitFor(() => {
       expect(toast.success).toHaveBeenCalledWith(
         "Email confirmed successfully! You can now login."
       );

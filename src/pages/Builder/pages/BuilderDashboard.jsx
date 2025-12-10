@@ -187,7 +187,6 @@ const BuilderDashboard = () => {
 
   const todoList = getTodoList();
   const progress = calculateProgress();
-  const allTasksComplete = todoList.every((task) => task.status === "complete");
 
   return (
     <div className="builder-dashboard">
