@@ -90,21 +90,13 @@ const BuilderDashboard = () => {
   const calculateProgress = () => {
     if (!tournament) return { percentage: 0, completed: 0, total: 0, stageProgress: '' };
     
-    // 🎯 Check if tournament has champion (tournament completed)
-    const hasChampion = !!tournament.standings?.champion;
-    
     // Use matches object from status-summary API if available
     const totalMatches = tournament.matches?.total || tournament.totalMatches || 0;
     const completedMatches = tournament.matches?.completed || tournament.completedMatches || 0;
     
-    // 🎯 If champion found = 100%, else calculate based on matches
-    let percentage;
-    if (hasChampion) {
-      percentage = 100; // ✅ Tournament completed when champion is found
-    } else {
-      percentage = tournament.completionPercent || 
-        (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
-    }
+    // ✅ FIX: Calculate based on actual completed matches, not champion existence
+    const percentage = tournament.completionPercent || 
+      (totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0);
     
     const stageProgress = `${completedMatches} of ${totalMatches} matches`;
     
@@ -195,7 +187,6 @@ const BuilderDashboard = () => {
 
   const todoList = getTodoList();
   const progress = calculateProgress();
-  const allTasksComplete = todoList.every((task) => task.status === "complete");
 
   return (
     <div className="builder-dashboard">
@@ -257,7 +248,6 @@ const BuilderDashboard = () => {
                 <button
                   className="btn-secondary btn-viewer"
                   onClick={handleNavigateToViewer}
-                  disabled={!allTasksComplete}
                 >
                   <span className="btn-icon">👁️</span>
                   Go to Viewer

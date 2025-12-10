@@ -48,12 +48,12 @@ const ViewTournament = () => {
 
     // Subscribe to match updates to refetch data
     const unsubscribeMatch = tournamentHubService.onMatchUpdated((matchData) => {
-      console.log("[SignalR] 🔴 Match updated - refetching...");
+      console.log("[SignalR] 🔴 Match updated - refetching tournament data...", matchData);
       refetch();
     });
 
     const unsubscribeBracket = tournamentHubService.onBracketUpdated((bracketData) => {
-      console.log("[SignalR] 🔴 Bracket updated - refetching...");
+      console.log("[SignalR] 🔴 Bracket updated - refetching tournament data...", bracketData);
       refetch();
     });
 
