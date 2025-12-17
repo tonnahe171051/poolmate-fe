@@ -102,6 +102,8 @@ const TableScoreControl = ({
           setTournamentId(tid);
         }
 
+        let matchData = null;
+
         // Generate table token for access control (60 minutes lifetime)
         if (!tableToken && tid && tid2) {
           try {
