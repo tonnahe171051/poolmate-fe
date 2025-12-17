@@ -1,6 +1,5 @@
-import React, { createContext, useContext, useCallback, useMemo, useEffect, useState } from "react";
+import React, { createContext, useContext, useCallback, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useNavigate } from "react-router-dom";
 import authService from "../services/authService";
 import appHubService from "../services/appHubService";
 import { toast } from "react-toastify";
@@ -62,7 +61,6 @@ const getUserFromStorage = async () => {
 
 export const AuthProvider = ({ children }) => {
   const queryClient = useQueryClient();
-  const [deactivationMessage, setDeactivationMessage] = useState(null);
 
   // Query handles all token validation automatically
   const { data: user, isLoading: loading } = useQuery({
@@ -114,9 +112,6 @@ export const AuthProvider = ({ children }) => {
       // Listen for logout command from admin
       const unsubscribe = appHubService.onLogoutCommand((message) => {
         console.log('🔒 [AuthContext] Received logout command:', message);
-        
-        // Store the deactivation message
-        setDeactivationMessage(message);
         
         // Show modal to user
         Modal.error({
