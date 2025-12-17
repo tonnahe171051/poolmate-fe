@@ -24,11 +24,22 @@ const liveScoreService = {
   /**
    * Get active match for a specific table
    * GET /api/livescore/tournaments/{tournamentId}/tables/{tableId}/match
+   * @param {string} tableToken - Optional table access token for unauthorized access
    */
-  getActiveMatchForTable: async (tournamentId, tableId) => {
+  getActiveMatchForTable: async (tournamentId, tableId, tableToken = null) => {
     try {
+      const config = {};
+
+      // If table token provided, send it in Authorization header
+      if (tableToken) {
+        config.headers = {
+          Authorization: `Bearer ${tableToken}`,
+        };
+      }
+
       const response = await axiosInstance.get(
-        `/livescore/tournaments/${tournamentId}/tables/${tableId}/match`
+        `/livescore/tournaments/${tournamentId}/tables/${tableId}/match`,
+        config
       );
       return response.data;
     } catch (error) {
@@ -44,12 +55,27 @@ const liveScoreService = {
   /**
    * Update live score (rack-by-rack scoring)
    * POST /api/livescore/matches/{matchId}/score
+   * @param {object} scoreData - Score data (scoreP1, scoreP2, rowVersion)
+   * @param {string} tableToken - Optional table access token for unauthorized access
    */
-  updateLiveScore: async (matchId, scoreData) => {
+  updateLiveScore: async (matchId, scoreData, tableToken = null) => {
     try {
+      const config = {};
+
+      // If table token provided, send it in Authorization header
+      if (tableToken) {
+        config.headers = {
+          Authorization: `Bearer ${tableToken}`,
+        };
+      }
+
+      // Remove tableToken from body if it exists (shouldn't be in body)
+      const { tableToken: _, ...cleanScoreData } = scoreData;
+
       const response = await axiosInstance.post(
         `/livescore/matches/${matchId}/score`,
-        scoreData
+        cleanScoreData,
+        config
       );
       return response.data;
     } catch (error) {

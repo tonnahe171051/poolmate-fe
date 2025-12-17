@@ -114,6 +114,13 @@ const TableScoreControl = ({
             if (tokenData && tokenData.token) {
               setTableToken(tokenData.token);
               console.log("✅ Table token generated successfully");
+
+              // Fetch match data with the newly generated token
+              matchData = await liveScoreService.getActiveMatchForTable(
+                tid,
+                tid2,
+                tokenData.token
+              );
             }
           } catch (tokenError) {
             console.error("❌ Failed to generate table token:", tokenError);
@@ -134,14 +141,13 @@ const TableScoreControl = ({
           } finally {
             setGeneratingToken(false);
           }
-        }
-
-        // Try to get active match
-        let matchData = null;
-
-        // If we have both tournamentId and tableId
-        if (tid && tid2) {
-          matchData = await liveScoreService.getActiveMatchForTable(tid, tid2);
+        } else if (tableToken && tid && tid2) {
+          // Token already exists, just fetch match data
+          matchData = await liveScoreService.getActiveMatchForTable(
+            tid,
+            tid2,
+            tableToken
+          );
         }
 
         if (matchData) {
@@ -256,12 +262,15 @@ const TableScoreControl = ({
         throw new Error("No table access token available");
       }
 
-      const response = await liveScoreService.updateLiveScore(match.id, {
-        scoreP1: updatedMatch.player1.score,
-        scoreP2: updatedMatch.player2.score,
-        rowVersion: match.rowVersion,
-        tableToken: tableToken, // Include token for authorization
-      });
+      const response = await liveScoreService.updateLiveScore(
+        match.id,
+        {
+          scoreP1: updatedMatch.player1.score,
+          scoreP2: updatedMatch.player2.score,
+          rowVersion: match.rowVersion,
+        },
+        tableToken
+      );
 
       // Update with response data including new rowVersion
       if (response.match) {
@@ -296,7 +305,8 @@ const TableScoreControl = ({
           const tid2 = parseInt(parts[1]);
           const freshMatch = await liveScoreService.getActiveMatchForTable(
             tid,
-            tid2
+            tid2,
+            tableToken
           );
           if (freshMatch) {
             setMatch({
