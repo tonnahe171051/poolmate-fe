@@ -1,5 +1,5 @@
-import { Button, Checkbox, Form, Input } from "antd";
-import { useEffect } from "react";
+import { Button, Checkbox, Form, Input, Alert } from "antd";
+import { useEffect, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import AuthCard from "../../../components/Auth/AuthCard";
@@ -8,10 +8,12 @@ const LoginPage = () => {
   const { login, loginLoading } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const [deactivatedMessage, setDeactivatedMessage] = useState(null);
 
   useEffect(() => {
     const confirmed = searchParams.get("confirmed");
     const reset = searchParams.get("reset");
+    const deactivated = searchParams.get("deactivated");
 
     if (confirmed === "true") {
       toast.success("Email confirmed successfully! You can now login.");
@@ -23,6 +25,10 @@ const LoginPage = () => {
       toast.success(
         "Password reset successfully! Please login with your new password."
       );
+    }
+
+    if (deactivated === "true") {
+      setDeactivatedMessage("Your account has been deactivated by an administrator. Please contact support if you believe this is an error.");
     }
   }, [searchParams]);
   const onFinish = async (values) => {
@@ -41,6 +47,17 @@ const LoginPage = () => {
 
   return (
     <AuthCard title="Login">
+      {deactivatedMessage && (
+        <Alert
+          message="Account Deactivated"
+          description={deactivatedMessage}
+          type="error"
+          showIcon
+          closable
+          onClose={() => setDeactivatedMessage(null)}
+          style={{ marginBottom: 16 }}
+        />
+      )}
       <Form layout="vertical" onFinish={onFinish}>
         <Form.Item
           name="username"

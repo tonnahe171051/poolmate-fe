@@ -1,7 +1,9 @@
-import React, { createContext, useContext, useCallback, useMemo } from "react";
+import React, { createContext, useContext, useCallback, useMemo, useEffect } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import authService from "../services/authService";
+import appHubService from "../services/appHubService";
 import { toast } from "react-toastify";
+import { Modal } from "antd";
 
 const AuthContext = createContext();
 
@@ -85,8 +87,10 @@ export const AuthProvider = ({ children }) => {
   }, [user]);
 
   // Enhanced logout function
-  const logout = useCallback(() => {
+  const logout = useCallback((showMessage = true) => {
     clearAuthData();
+    // Disconnect SignalR
+    appHubService.stopConnection();
     // update react-query user cache so UI updates immediately
     try {
       queryClient.setQueryData(["user"], null);
@@ -94,8 +98,54 @@ export const AuthProvider = ({ children }) => {
     } catch (e) {
       console.error("Error updating query client on logout", e);
     }
-    toast.info("You have been logged out.");
+    if (showMessage) {
+      toast.info("You have been logged out.");
+    }
   }, [queryClient]);
+
+  // Connect to SignalR AppHub when user logs in
+  useEffect(() => {
+    if (isAuthenticated && token) {
+      // Start SignalR connection
+      appHubService.startConnection(token);
+
+      // Listen for logout command from admin
+      const unsubscribe = appHubService.onLogoutCommand((message) => {
+        console.log('🔒 [AuthContext] Received logout command:', message);
+        
+        // Show modal to user
+        Modal.error({
+          title: '🔒 Account Deactivated',
+          content: (
+            <div>
+              <p>{message.message || 'Your account has been deactivated by an administrator.'}</p>
+              {message.reason && (
+                <p><strong>Reason:</strong> {message.reason}</p>
+              )}
+              <p style={{ marginTop: 16, color: '#8c8c8c' }}>
+                You will be redirected to the login page.
+              </p>
+            </div>
+          ),
+          okText: 'OK',
+          centered: true,
+          onOk: () => {
+            // Logout without showing the normal message
+            logout(false);
+            // Redirect to login
+            window.location.href = '/login?deactivated=true';
+          },
+        });
+      });
+
+      return () => {
+        unsubscribe();
+      };
+    } else {
+      // Disconnect when logged out
+      appHubService.stopConnection();
+    }
+  }, [isAuthenticated, token, logout]);
 
   // Mutation cho login
   const loginMutation = useMutation({
