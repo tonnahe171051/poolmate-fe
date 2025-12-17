@@ -101,59 +101,115 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
   };
 
   // Handle match updates from SignalR
-  const handleMatchUpdated = useCallback((matchData) => {
-    console.log("\ud83d\udd04 Match updated via SignalR:", matchData.id);
-    setBracketData((prev) => {
-      if (!prev) return prev;
+  const handleMatchUpdated = useCallback(
+    async (matchData) => {
+      console.log("\ud83d\udd04 Match updated via SignalR:", matchData.id);
 
-      // Deep clone to avoid mutation
-      const updated = JSON.parse(JSON.stringify(prev));
+      // ✅ CRITICAL FIX: Detect match completion (score reached raceTo)
+      // When a match completes, players are assigned to next matches
+      // We need to refetch the full bracket to see these assignments
+      const isMatchCompleted =
+        matchData.scoreP1 === matchData.raceTo ||
+        matchData.scoreP2 === matchData.raceTo ||
+        matchData.status === "Completed";
 
-      // Find and update the match in stages
-      updated.stages?.forEach((stage) => {
-        stage.brackets?.forEach((bracket) => {
-          bracket.rounds?.forEach((round) => {
-            const matchIndex = round.matches?.findIndex(
-              (m) => m.id === matchData.id
+      if (isMatchCompleted) {
+        console.log(
+          "\ud83c\udfc6 Match completed! Refetching bracket to update player assignments..."
+        );
+
+        // Trigger full bracket refetch to get winner/loser assignments
+        if (effectiveTournamentId) {
+          try {
+            const data = await tournamentService.getBracket(
+              effectiveTournamentId
             );
-            if (matchIndex !== -1) {
-              round.matches[matchIndex] = {
-                ...round.matches[matchIndex],
-                ...matchData,
-              };
-            }
+
+            const cleanedData = {
+              ...data,
+              stages:
+                data.stages?.map((stage) => ({
+                  ...stage,
+                  brackets: cleanBrackets(stage.brackets || []),
+                })) || [],
+            };
+
+            setBracketData(cleanedData);
+            console.log(
+              "✅ Bracket refetched - winner/loser assignments updated"
+            );
+            return; // Don't do partial update, use full refetched data
+          } catch (err) {
+            console.error(
+              "Failed to refetch bracket after match completion:",
+              err
+            );
+            // Fall through to partial update as fallback
+          }
+        }
+      }
+
+      // For incomplete matches, do optimistic partial update
+      setBracketData((prev) => {
+        if (!prev) return prev;
+
+        // Deep clone to avoid mutation
+        const updated = JSON.parse(JSON.stringify(prev));
+
+        // Find and update the match in stages
+        updated.stages?.forEach((stage) => {
+          stage.brackets?.forEach((bracket) => {
+            bracket.rounds?.forEach((round) => {
+              const matchIndex = round.matches?.findIndex(
+                (m) => m.id === matchData.id
+              );
+              if (matchIndex !== -1) {
+                round.matches[matchIndex] = {
+                  ...round.matches[matchIndex],
+                  ...matchData,
+                };
+              }
+            });
           });
         });
+
+        return updated;
       });
 
-      return updated;
-    });
-
-    // Update selected match if it's the one being updated
-    setSelectedMatch((prev) => {
-      if (prev?.id === matchData.id) {
-        return { ...prev, ...matchData };
-      }
-      return prev;
-    });
-  }, []);
+      // Update selected match if it's the one being updated
+      setSelectedMatch((prev) => {
+        if (prev?.id === matchData.id) {
+          return { ...prev, ...matchData };
+        }
+        return prev;
+      });
+    },
+    [effectiveTournamentId]
+  );
 
   // Handle bracket updates from SignalR
   const handleBracketUpdated = useCallback(
     async (bracketUpdateData) => {
       console.log("📡 Bracket updated event received:", bracketUpdateData);
 
-      const isMatchUpdate =
+      // ✅ IMPROVED: Only skip fetch for simple score updates, not for structural changes
+      // Match completion (player advancement) is a structural change
+      const isSimpleScoreUpdate =
         bracketUpdateData?.matchId &&
         !bracketUpdateData?.stageCompleted &&
-        !bracketUpdateData?.bracketReset;
+        !bracketUpdateData?.bracketReset &&
+        !bracketUpdateData?.isStructureChange &&
+        !bracketUpdateData?.matchCompleted;
 
-      if (isMatchUpdate) {
+      if (isSimpleScoreUpdate) {
         console.log(
-          "⏭ Skipping bracket fetch - match update already handled by handleMatchUpdated"
+          "⏭ Skipping bracket fetch - simple score update already handled"
         );
         return; // Early return - no need to fetch
       }
+
+      // For all structural changes (match completion, stage completion, reset, etc.)
+      console.log("🔄 Structural change detected, fetching bracket...");
 
       // Debounce bracket updates: If multiple updates come in quick succession,
       // only process the last one to avoid excessive re-renders
