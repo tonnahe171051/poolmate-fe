@@ -49,11 +49,35 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
   const [activeTab, setActiveTab] = useState("bracket");
   const [advanceNoticeVisible, setAdvanceNoticeVisible] = useState(false);
   const [editingBlocked, setEditingBlocked] = useState(false);
-  const [canCompleteShown, setCanCompleteShown] = useState(false); // Track if modal already shown
-  const [fullscreenContainer, setFullscreenContainer] = useState(null); // Store fullscreen container ref
+  const [canCompleteShown, setCanCompleteShown] = useState(false);
+  const [fullscreenContainer, setFullscreenContainer] = useState(null);
 
   // Debounce bracket updates to prevent rapid re-renders
   const bracketUpdateTimeoutRef = useRef(null);
+
+  // Configure Ant Design message API to render into fullscreen container
+  useEffect(() => {
+    // Destroy all existing messages to ensure they re-render in the new container
+    message.destroy();
+
+    if (fullscreenContainer) {
+      // When fullscreen is active, render messages into fullscreen container
+      message.config({
+        getContainer: () => fullscreenContainer,
+        top: 24,
+        maxCount: 3,
+      });
+      console.log("📱 Message API configured for fullscreen container");
+    } else {
+      // When not in fullscreen, reset to default (document.body)
+      message.config({
+        getContainer: () => document.body,
+        top: 24,
+        maxCount: 3,
+      });
+      console.log("📱 Message API configured for body container");
+    }
+  }, [fullscreenContainer]);
 
   const effectiveTournamentId = tournamentId || tournament?.id;
 
@@ -119,6 +143,18 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
     async (bracketUpdateData) => {
       console.log("📡 Bracket updated event received:", bracketUpdateData);
 
+      const isMatchUpdate =
+        bracketUpdateData?.matchId &&
+        !bracketUpdateData?.stageCompleted &&
+        !bracketUpdateData?.bracketReset;
+
+      if (isMatchUpdate) {
+        console.log(
+          "⏭ Skipping bracket fetch - match update already handled by handleMatchUpdated"
+        );
+        return; // Early return - no need to fetch
+      }
+
       // Debounce bracket updates: If multiple updates come in quick succession,
       // only process the last one to avoid excessive re-renders
       if (bracketUpdateTimeoutRef.current) {
@@ -126,9 +162,8 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
       }
 
       bracketUpdateTimeoutRef.current = setTimeout(async () => {
-        // Instead of full reload, do a smart update:
-        // - If it's just match completion, handleMatchUpdated already handled it
-        // - Only reload for major changes (stage completion, bracket reset)
+        // Only reload for major changes (stage completion, bracket reset, or unknown changes)
+        console.log("🔄 Fetching bracket for structural change...");
 
         if (effectiveTournamentId) {
           try {
@@ -167,9 +202,6 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
                 return cleanedData;
               }
 
-              // For minor changes (match propagation to next round),
-              // merge new data smoothly to avoid full re-render flicker
-              // Only update if data actually changed (deep comparison on critical fields)
               const prevMatchCount = prev.stages?.[
                 selectedStage
               ]?.brackets?.reduce(
@@ -420,7 +452,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
       (s) => s.stageNo === match?.stageNo
     );
     if (matchStage?.status === "Completed") {
-      message.info("Stage đã hoàn thành và không thể chỉnh sửa.");
+      message.info("Stage has been completed and cannot be edited.");
       return;
     }
 
@@ -543,7 +575,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
   const handleStageCompleted = () => {
     setStageModalVisible(false);
     message.success(
-      `Stage ${selectedStageNo} đã hoàn thành, có thể sang Stage ${
+      `Stage ${selectedStageNo} completed successfully. You can now proceed to Stage ${
         selectedStageNo + 1
       }.`
     );
@@ -846,7 +878,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
       <Modal
         title={
           currentStage
-            ? `Stage ${currentStage.stageNo} có thể sang Stage ${
+            ? `Stage ${currentStage.stageNo} Ready to Advance to Stage ${
                 currentStage.stageNo + 1
               }`
             : "Advance Stage"
@@ -864,7 +896,7 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
               setEditingBlocked(false);
             }}
           >
-            Sau
+            Later
           </Button>,
           <Button
             key="go"
@@ -880,9 +912,10 @@ const ViewerBracket = ({ tournament, tournamentId, onBracketChange }) => {
         ]}
       >
         <p>
-          Stage {currentStage?.stageNo} đã hoàn thành và có thể sang Stage{" "}
-          {(currentStage?.stageNo || 0) + 1}. Khi thông báo này hiển thị, việc
-          chỉnh sửa tỉ số sẽ bị chặn cho tới khi bạn quyết định.
+          Stage {currentStage?.stageNo} has been completed and is ready to
+          advance to Stage {(currentStage?.stageNo || 0) + 1}. While this
+          notification is displayed, score editing will be blocked until you
+          make a decision.
         </p>
       </Modal>
     </div>

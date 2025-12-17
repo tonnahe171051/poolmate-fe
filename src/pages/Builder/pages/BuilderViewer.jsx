@@ -65,7 +65,7 @@ const BuilderViewer = () => {
 
     const setupSignalR = async () => {
       try {
-        const token = localStorage.getItem('token');
+        const token = localStorage.getItem("token");
         if (!token) return;
 
         // Start SignalR connection
@@ -73,24 +73,35 @@ const BuilderViewer = () => {
           await tournamentHubService.startConnection(token);
         } catch (connError) {
           // Ignore abort errors from React Strict Mode cleanup
-          if (connError.message?.includes('stopped during negotiation') || connError.name === 'AbortError') {
-            console.warn('[SignalR] Connection setup aborted (likely React Strict Mode), will retry...');
+          if (
+            connError.message?.includes("stopped during negotiation") ||
+            connError.name === "AbortError"
+          ) {
+            console.warn(
+              "[SignalR] Connection setup aborted (likely React Strict Mode), will retry..."
+            );
             return;
           }
           // For other errors, log but continue (auto-reconnect will handle it)
-          console.warn('[SignalR] Connection failed, auto-reconnect will retry:', connError.message);
+          console.warn(
+            "[SignalR] Connection failed, auto-reconnect will retry:",
+            connError.message
+          );
           return;
         }
-        
+
         if (!isSubscribed) return; // Check if still subscribed after async op
 
         // Join tournament room with retry
         try {
           await tournamentHubService.joinTournament(id);
         } catch (joinError) {
-          console.warn('[SignalR] Failed to join tournament, will retry on reconnect:', joinError.message);
+          console.warn(
+            "[SignalR] Failed to join tournament, will retry on reconnect:",
+            joinError.message
+          );
         }
-        
+
         if (!isSubscribed) return; // Check again
 
         // Listen to real-time events
@@ -111,29 +122,31 @@ const BuilderViewer = () => {
               },
             }));
           } catch (error) {
-            console.warn('Failed to refresh after match update:', error);
+            console.warn("Failed to refresh after match update:", error);
           }
         };
 
         const handleBracketUpdated = async () => {
           if (!isSubscribed) return;
-          console.log('🔄 Bracket updated via SignalR - refreshing tournament data...');
-          // Refresh full tournament data when bracket changes (stage completion/creation)
-          await fetchTournamentData();
-          // Wait a tick to ensure state is updated before forcing re-render
-          setTimeout(() => {
-            setRefreshKey(prev => prev + 1);
-            console.log('✅ RefreshKey updated, TournamentStatus will re-mount');
-          }, 100);
+          console.log("🔄 Bracket updated event received");
+          // ViewerBracket handles its own bracket updates via its internal SignalR handler
+          // BuilderViewer only needs to refresh when explicitly requested via handleBracketChange
+          // (e.g., stage completion, bracket reset)
+          // This prevents unnecessary re-renders on simple match score updates
         };
 
         // Subscribe to SignalR events
-        unsubscribeMatch = tournamentHubService.onMatchUpdated(handleMatchUpdated);
-        unsubscribeTable = tournamentHubService.onTableUpdated(handleMatchUpdated);
-        unsubscribeBracket = tournamentHubService.onBracketUpdated(handleBracketUpdated);
-
+        unsubscribeMatch =
+          tournamentHubService.onMatchUpdated(handleMatchUpdated);
+        unsubscribeTable =
+          tournamentHubService.onTableUpdated(handleMatchUpdated);
+        unsubscribeBracket =
+          tournamentHubService.onBracketUpdated(handleBracketUpdated);
       } catch (error) {
-        console.warn('SignalR setup failed, tournament updates may be delayed:', error);
+        console.warn(
+          "SignalR setup failed, tournament updates may be delayed:",
+          error
+        );
       }
     };
 
@@ -141,12 +154,12 @@ const BuilderViewer = () => {
 
     return () => {
       isSubscribed = false;
-      
+
       // Cleanup event subscriptions
       if (unsubscribeMatch) unsubscribeMatch();
       if (unsubscribeTable) unsubscribeTable();
       if (unsubscribeBracket) unsubscribeBracket();
-      
+
       // Safely leave tournament only if connected
       if (tournamentHubService.isConnected()) {
         tournamentHubService.leaveTournament(id).catch(() => {});
@@ -163,11 +176,11 @@ const BuilderViewer = () => {
 
   // Callback when bracket changes (complete stage, reset bracket)
   const handleBracketChange = async () => {
-    console.log('🔄 Bracket changed - refreshing tournament data...');
+    console.log("🔄 Bracket changed - refreshing tournament data...");
     await fetchTournamentData();
     // Force re-render TournamentStatus with new data
-    setRefreshKey(prev => prev + 1);
-    console.log('✅ Tournament data refreshed after bracket change');
+    setRefreshKey((prev) => prev + 1);
+    console.log("✅ Tournament data refreshed after bracket change");
   };
 
   if (loading) {
@@ -218,8 +231,8 @@ const BuilderViewer = () => {
 
           {/* Center: Bracket */}
           <div className="viewer-main__center">
-            <ViewerBracket 
-              tournament={tournament} 
+            <ViewerBracket
+              tournament={tournament}
               onBracketChange={handleBracketChange}
             />
           </div>
