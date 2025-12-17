@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { Spin, message } from "antd";
 import { PlusOutlined, MinusOutlined } from "@ant-design/icons";
@@ -17,39 +17,12 @@ const TableScoreControl = ({
 }) => {
   const { tableId: urlTableId } = useParams();
   const tableId = propTableId || urlTableId;
-  // Remove login requirement: do not use token
-  // Device lock: only allow one device per tableId
-  const [deviceLocked, setDeviceLocked] = useState(false);
-  const deviceIdRef = useRef(null);
 
-  useEffect(() => {
-    // Generate a random device ID for this session
-    if (!deviceIdRef.current) {
-      deviceIdRef.current = `${Date.now()}-${Math.random()
-        .toString(36)
-        .substr(2, 8)}`;
-    }
-    if (!tableId) return;
-    const lockKey = `table_lock_${tableId}`;
-    const existing = localStorage.getItem(lockKey);
-    if (existing && existing !== deviceIdRef.current) {
-      setDeviceLocked(true);
-    } else {
-      localStorage.setItem(lockKey, deviceIdRef.current);
-      setDeviceLocked(false);
-    }
-    // Release lock on unload
-    const releaseLock = () => {
-      if (localStorage.getItem(lockKey) === deviceIdRef.current) {
-        localStorage.removeItem(lockKey);
-      }
-    };
-    window.addEventListener("beforeunload", releaseLock);
-    return () => {
-      releaseLock();
-      window.removeEventListener("beforeunload", releaseLock);
-    };
-  }, [tableId]);
+  // Token-based access control
+  const [tableToken, setTableToken] = useState(null);
+  const [tokenError, setTokenError] = useState(null);
+  const [generatingToken, setGeneratingToken] = useState(false);
+
   const [loading, setLoading] = useState(true);
   const [match, setMatch] = useState(null);
   const [tableLabel, setTableLabel] = useState(null);
@@ -108,6 +81,7 @@ const TableScoreControl = ({
 
       try {
         setLoading(true);
+        setTokenError(null);
 
         // Extract tournamentId and tableId from URL if needed
         // Assuming tableId format: "tournamentId-tableId" or just "tableId"
@@ -123,12 +97,50 @@ const TableScoreControl = ({
           tid2 = parseInt(tableId);
         }
 
+        // Set tournamentId for SignalR
+        if (tid) {
+          setTournamentId(tid);
+        }
+
+        // Generate table token for access control (60 minutes lifetime)
+        if (!tableToken && tid && tid2) {
+          try {
+            setGeneratingToken(true);
+            const tokenData = await liveScoreService.generateTableToken(
+              tid,
+              tid2,
+              60
+            );
+            if (tokenData && tokenData.token) {
+              setTableToken(tokenData.token);
+              console.log("✅ Table token generated successfully");
+            }
+          } catch (tokenError) {
+            console.error("❌ Failed to generate table token:", tokenError);
+            if (tokenError.response?.status === 409) {
+              setTokenError(
+                "This table is already being controlled by another device. Only one device can control a table at a time."
+              );
+            } else if (tokenError.response?.status === 404) {
+              setTokenError("Table not found or tournament not started.");
+            } else {
+              setTokenError(
+                "Failed to get access to this table. Please try again."
+              );
+            }
+            setLoading(false);
+            setGeneratingToken(false);
+            return;
+          } finally {
+            setGeneratingToken(false);
+          }
+        }
+
         // Try to get active match
         let matchData = null;
 
         // If we have both tournamentId and tableId
         if (tid && tid2) {
-          setTournamentId(tid);
           matchData = await liveScoreService.getActiveMatchForTable(tid, tid2);
         }
 
@@ -158,7 +170,7 @@ const TableScoreControl = ({
           if (tid && tid2) {
             try {
               const allTables = await tableService.getTables(tid);
-              const currentTable = allTables.find(t => t.id === tid2);
+              const currentTable = allTables.find((t) => t.id === tid2);
               if (currentTable && currentTable.label) {
                 setTableLabel(currentTable.label);
               } else {
@@ -183,7 +195,7 @@ const TableScoreControl = ({
     };
 
     fetchMatch();
-  }, [tableId]);
+  }, [tableId, tableToken]);
 
   // Timer effect
   useEffect(() => {
@@ -238,10 +250,17 @@ const TableScoreControl = ({
     // Call API to update match score with rowVersion
     try {
       setUpdating(true);
+
+      // Check if token exists
+      if (!tableToken) {
+        throw new Error("No table access token available");
+      }
+
       const response = await liveScoreService.updateLiveScore(match.id, {
         scoreP1: updatedMatch.player1.score,
         scoreP2: updatedMatch.player2.score,
         rowVersion: match.rowVersion,
+        tableToken: tableToken, // Include token for authorization
       });
 
       // Update with response data including new rowVersion
@@ -257,6 +276,15 @@ const TableScoreControl = ({
       }
     } catch (error) {
       console.error("Error updating score:", error);
+
+      // Handle unauthorized/forbidden (401/403) - token invalid or expired
+      if (error.response?.status === 401 || error.response?.status === 403) {
+        message.error("Access denied. Another device may have taken control.");
+        setTokenError(
+          "Access token expired or invalid. Please refresh the page."
+        );
+        return;
+      }
 
       // Handle conflict (409)
       if (error.response?.status === 409) {
@@ -299,14 +327,30 @@ const TableScoreControl = ({
     // TODO: Implement referee notification system
   };
 
-  if (deviceLocked) {
+  if (tokenError) {
     return (
       <div className="table-control-locked">
-        <h2>Table is already being controlled from another device.</h2>
-        <p>
-          Only one device can control each table at a time. Please close the
-          other session and try again.
-        </p>
+        <h2>Unable to Access Table Control</h2>
+        <p>{tokenError}</p>
+        <button
+          onClick={() => window.location.reload()}
+          style={{
+            marginTop: "20px",
+            padding: "10px 20px",
+            fontSize: "16px",
+            cursor: "pointer",
+          }}
+        >
+          Retry
+        </button>
+      </div>
+    );
+  }
+
+  if (generatingToken) {
+    return (
+      <div className="table-control-loading">
+        <Spin size="large" tip="Requesting table access..." />
       </div>
     );
   }
