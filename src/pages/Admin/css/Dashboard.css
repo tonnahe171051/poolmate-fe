@@ -1,69 +1,96 @@
 .admin-dashboard {
   padding: 24px;
-  background-color: #f9fafb;
+  background-color: #f5f7fa;
+  min-height: calc(100vh - 64px);
 }
 
 .dashboard-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 24px;
 }
 
-.dashboard-header > div {
+.refresh-btn {
   display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.stat-card {
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d9d9d9;
   border-radius: 8px;
+  background: #fff;
+  cursor: pointer;
+  transition: all 0.2s ease;
 }
 
-.stat-card .ant-card-body {
+.refresh-btn:hover {
+  border-color: #1890ff;
+  color: #1890ff;
+}
+
+/* Summary Cards */
+.summary-row {
+  margin-bottom: 24px;
+}
+
+.summary-card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  transition: all 0.3s ease;
+}
+
+.summary-card:hover {
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+  transform: translateY(-2px);
+}
+
+.summary-card .ant-card-body {
   padding: 20px;
 }
 
-.stat-title {
-  color: #6b7280;
-  font-size: 14px;
-}
-
-.stat-body {
+.summary-card-content {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  align-items: center;
+  gap: 16px;
 }
 
-.stat-value {
+.summary-card-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+
+.summary-card-info {
+  flex: 1;
+}
+
+.summary-card-title {
+  color: #8c8c8c;
+  font-size: 14px;
+  display: block;
+  margin-bottom: 4px;
+}
+
+.summary-card-value {
   margin: 0 !important;
   font-weight: 600 !important;
+  font-size: 28px !important;
+  line-height: 1.2 !important;
 }
 
-.stat-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+/* Charts Section */
+.charts-row {
+  margin-bottom: 24px;
 }
 
-.stat-percentage {
-  display: flex;
-  align-items: center;
-  font-weight: 500;
-  font-size: 14px;
-}
-
-.stat-percentage.positive {
-  color: #10b981;
-}
-
-.stat-percentage.negative {
-  color: #ef4444;
-}
-
-.stat-percentage .anticon {
-  margin-right: 4px;
+.chart-card {
+  border-radius: 12px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
 }
 
 .chart-card .ant-card-body {
@@ -73,39 +100,114 @@
 .chart-header {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-start;
   margin-bottom: 20px;
+  flex-wrap: wrap;
+  gap: 12px;
 }
 
-.chart-header .ant-typography {
-  margin-bottom: 0;
+.chart-title-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.chart-stats {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.chart-stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+.chart-percentage {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-weight: 600;
+  font-size: 14px;
+  padding: 4px 8px;
+  border-radius: 6px;
+}
+
+.chart-percentage.positive {
+  color: #52c41a;
+  background-color: #f6ffed;
+}
+
+.chart-percentage.negative {
+  color: #ff4d4f;
+  background-color: #fff2f0;
 }
 
 .chart-legend {
   display: flex;
-  gap: 20px;
-  font-size: 14px;
-  color: #6b7280;
+  gap: 16px;
+  font-size: 13px;
+  color: #8c8c8c;
 }
 
-.chart-legend span {
+.legend-item {
   display: flex;
   align-items: center;
+  gap: 6px;
 }
 
 .legend-dot {
   display: inline-block;
-  width: 8px;
-  height: 8px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
-  margin-right: 8px;
 }
 
-.legend-dot.this-year {
-  background-color: #333;
+.legend-dot.current-year {
+  background-color: #1890ff;
 }
 
-.legend-dot.last-year {
-  background-color: #a0a0a0;
+.legend-dot.previous-year {
+  background-color: #8c8c8c;
 }
 
+.chart-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 280px;
+}
+
+/* Generated Info */
+.generated-info {
+  text-align: center;
+  padding: 16px;
+}
+
+/* Responsive */
+@media (max-width: 768px) {
+  .admin-dashboard {
+    padding: 16px;
+  }
+
+  .dashboard-header {
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .chart-header {
+    flex-direction: column;
+  }
+
+  .chart-stats {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .summary-card-value {
+    font-size: 24px !important;
+  }
+}

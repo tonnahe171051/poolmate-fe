@@ -12,6 +12,7 @@ const adminService = {
   /**
    * Lấy thống kê tổng quan nhanh (requires Admin role)
    * GET /api/admin/dashboard/summary
+   * Response: { totalUsers, totalTournaments, activeTournaments, totalVenues }
    */
   getQuickSummary: async () => {
     try {
@@ -19,6 +20,23 @@ const adminService = {
       return response.data;
     } catch (error) {
       console.error("[adminService] Error fetching dashboard summary:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Lấy dữ liệu biểu đồ chi tiết (requires Admin role)
+   * GET /api/admin/dashboard/stats
+   * Response: { currentYear, previousYear, userRegistrations, tournamentCreations, generatedAt }
+   * - userRegistrations/tournamentCreations có: currentYear, previousYear, currentYearTotal, previousYearTotal, percentageChange
+   * - Mỗi year có: year, label, data (12 tháng), labels (tên tháng)
+   */
+  getDashboardStats: async () => {
+    try {
+      const response = await axiosInstance.get('/admin/dashboard/stats');
+      return response.data;
+    } catch (error) {
+      console.error("[adminService] Error fetching dashboard stats:", error);
       throw error;
     }
   },
@@ -324,21 +342,24 @@ const adminService = {
   },
 
   /**
-   * 7. POST /api/admin/players/merge - Merge duplicate player records
-   * Keeps target player, moves all tournament history from sources to target, deletes sources
+   * 7. POST /api/admin/players/merge - Merge 2 player records
+   * Keeps target player, moves all tournament history from source to target, deletes source
    * Transaction-safe: all-or-nothing
+   * NOTE: Backend mới chỉ hỗ trợ merge 2 người (1 target + 1 source)
    * @param {number} targetPlayerId - Player ID to keep
-   * @param {number|number[]} sourcePlayerIds - Player ID(s) to merge into target (will be deleted)
-   * @returns {Promise<Object>} Merge result with details
+   * @param {number} sourcePlayerId - Player ID to merge into target (will be deleted)
+   * @returns {Promise<Object>} Merge result with details:
+   *   - targetPlayerId, targetPlayerName
+   *   - deletedSourcePlayerId, deletedSourcePlayerName
+   *   - transferredTournamentRecords (số record chuyển thành công)
+   *   - orphanedConflictRecords (số record bị conflict, đã orphan)
+   *   - message
    */
-  mergePlayers: async (targetPlayerId, sourcePlayerIds) => {
+  mergePlayers: async (targetPlayerId, sourcePlayerId) => {
     try {
-      // Ensure sourcePlayerIds is always an array
-      const sourceIdsArray = Array.isArray(sourcePlayerIds) ? sourcePlayerIds : [sourcePlayerIds];
-      
       const response = await axiosInstance.post('/admin/players/merge', {
         targetPlayerId,
-        sourcePlayerIds: sourceIdsArray
+        sourcePlayerId // Single ID, không phải array
       });
       return response.data;
     } catch (error) {

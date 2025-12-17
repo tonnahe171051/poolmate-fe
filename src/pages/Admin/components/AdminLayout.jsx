@@ -4,7 +4,6 @@ import {
   DashboardOutlined,
   UserOutlined,
   TeamOutlined,
-  SettingOutlined,
   MenuFoldOutlined,
   MenuUnfoldOutlined,
 } from '@ant-design/icons';
@@ -74,13 +73,6 @@ const AdminLayout = ({ children }) => {
       icon: <TeamOutlined />,
       label: 'Manage Players',
       onClick: () => navigate('/admin/players'),
-    },
-    {
-      key: '/admin/settings',
-      icon: <SettingOutlined />,
-      label: 'Settings',
-      onClick: () => navigate('/admin/settings'),
-      disabled: true,
     },
   ];
 

@@ -93,7 +93,7 @@ const ManagePlayers = () => {
 
   // Merge modal state
   const [mergeTarget, setMergeTarget] = useState(null);
-  const [mergeSources, setMergeSources] = useState([]);
+  const [mergeSource, setMergeSource] = useState(null);
   const [mergeLoading, setMergeLoading] = useState(false);
   const [mergeConfirmText, setMergeConfirmText] = useState('');
   const [showMergeWarning, setShowMergeWarning] = useState(false);
@@ -336,21 +336,20 @@ const ManagePlayers = () => {
     }
   };
 
-  // Open merge modal - Backend hỗ trợ merge nhiều players vào 1 target
+  // Open merge modal - Backend chỉ hỗ trợ merge 2 players
   const handleOpenMergeModal = () => {
-    if (selectedRows.length < 2) {
-      message.warning('Please select at least 2 players to merge');
+    if (selectedRows.length !== 2) {
+      message.warning('Please select exactly 2 players to merge');
       return;
     }
     const selectedPlayers = players.filter(p => selectedRows.includes(p.id));
     setMergeTarget(selectedPlayers[0]);
-    setMergeSources(selectedPlayers.slice(1));
+    setMergeSource(selectedPlayers[1]);
     setMergeConfirmText('');
     
-    // Check similarity - nếu merge nhiều thì cảnh báo nếu có player không tương đồng
-    const target = selectedPlayers[0];
-    const hasNonSimilar = selectedPlayers.slice(1).some(source => !checkPlayerSimilarity(target, source));
-    setShowMergeWarning(hasNonSimilar);
+    // Check similarity - cảnh báo nếu 2 player không tương đồng
+    const isSimilar = checkPlayerSimilarity(selectedPlayers[0], selectedPlayers[1]);
+    setShowMergeWarning(!isSimilar);
     
     setIsMergeModalVisible(true);
   };
@@ -389,7 +388,7 @@ const ManagePlayers = () => {
 
   // Confirm merge
   const handleConfirmMerge = async () => {
-    if (!mergeTarget || mergeSources.length === 0) {
+    if (!mergeTarget || !mergeSource) {
       message.warning('Please select target and source players');
       return;
     }
@@ -400,9 +399,6 @@ const ManagePlayers = () => {
       return;
     }
 
-    const sourceNames = mergeSources.map(s => s.fullName || s.nickname || `ID: ${s.id}`).join(', ');
-    const sourceCount = mergeSources.length;
-
     Modal.confirm({
       title: showMergeWarning ? '⚠️ HIGH RISK MERGE' : 'Confirm Merge Players',
       icon: <ExclamationCircleOutlined style={{ color: showMergeWarning ? '#ff4d4f' : undefined }} />,
@@ -410,7 +406,7 @@ const ManagePlayers = () => {
         <div>
           {showMergeWarning && (
             <Alert 
-              message="WARNING: Some players appear to be DIFFERENT people!" 
+              message="WARNING: These players appear to be DIFFERENT people!" 
               description="Their names and emails do not match. Merging them will combine their tournament history, which may cause data integrity issues."
               type="error" 
               showIcon 
@@ -420,13 +416,13 @@ const ManagePlayers = () => {
           <p><strong>Merge Summary:</strong></p>
           <ul>
             <li><Text type="success">Target (Keep):</Text> <strong>{mergeTarget.fullName || mergeTarget.nickname}</strong> (ID: {mergeTarget.id})</li>
-            <li><Text type="danger">Source(s) (Delete):</Text> {sourceCount} player(s) - {sourceNames}</li>
+            <li><Text type="danger">Source (Delete):</Text> {mergeSource.fullName || mergeSource.nickname} (ID: {mergeSource.id})</li>
           </ul>
           <p><strong>What will happen:</strong></p>
           <ul>
-            <li>All tournament history from {sourceCount} source player(s) will be transferred to target</li>
-            <li>Missing data (phone, skill level, etc.) will be filled from sources</li>
-            <li>{sourceCount} source player(s) will be <Text type="danger">permanently deleted</Text></li>
+            <li>All tournament history from source player will be transferred to target</li>
+            <li>Missing data (phone, skill level, etc.) will be filled from source</li>
+            <li>Source player will be <Text type="danger">permanently deleted</Text></li>
           </ul>
           <Alert 
             message="This action CANNOT be undone!" 
@@ -442,14 +438,16 @@ const ManagePlayers = () => {
       onOk: async () => {
         try {
           setMergeLoading(true);
-          // Backend nhận array sourcePlayerIds
-          const sourceIds = mergeSources.map(s => s.id);
-          await adminService.mergePlayers(mergeTarget.id, sourceIds);
-          message.success(`Successfully merged ${sourceCount + 1} players into 1!`);
+          // Backend mới chỉ nhận sourcePlayerId (single)
+          const result = await adminService.mergePlayers(mergeTarget.id, mergeSource.id);
+          const data = result?.data || result;
+          message.success(
+            `Successfully merged players! Transferred ${data.transferredTournamentRecords || 0} tournament records, orphaned ${data.orphanedConflictRecords || 0} conflicting records.`
+          );
           setIsMergeModalVisible(false);
           setSelectedRows([]);
           setMergeTarget(null);
-          setMergeSources([]);
+          setMergeSource(null);
           setMergeConfirmText('');
           setShowMergeWarning(false);
           fetchPlayers();
@@ -665,19 +663,24 @@ const ManagePlayers = () => {
             </Text>
           </div>
           <Space>
-            {selectedRows.length >= 2 && (
+            {selectedRows.length === 2 && (
               <Button 
                 type="primary"
                 danger
                 icon={<MergeCellsOutlined />}
                 onClick={handleOpenMergeModal}
               >
-                Merge {selectedRows.length} Players
+                Merge 2 Players
               </Button>
             )}
             {selectedRows.length === 1 && (
               <Text type="secondary">
-                Select at least 1 more player to merge ({selectedRows.length} selected)
+                Select 1 more player to merge ({selectedRows.length} selected)
+              </Text>
+            )}
+            {selectedRows.length > 2 && (
+              <Text type="warning">
+                Only 2 players can be merged at a time ({selectedRows.length} selected)
               </Text>
             )}
             <Dropdown
@@ -1217,12 +1220,12 @@ const ManagePlayers = () => {
 
         {/* Merge Players Modal */}
         <Modal
-          title={<><MergeCellsOutlined /> Merge {selectedRows.length} Players {showMergeWarning && <Tag color="error">HIGH RISK</Tag>}</>}
+          title={<><MergeCellsOutlined /> Merge 2 Players {showMergeWarning && <Tag color="error">HIGH RISK</Tag>}</>}
           open={isMergeModalVisible}
           onCancel={() => {
             setIsMergeModalVisible(false);
             setMergeTarget(null);
-            setMergeSources([]);
+            setMergeSource(null);
             setMergeConfirmText('');
             setShowMergeWarning(false);
           }}
@@ -1233,20 +1236,20 @@ const ManagePlayers = () => {
           okButtonProps={{ 
             disabled: showMergeWarning && mergeConfirmText !== 'CONFIRM' 
           }}
-          width={750}
+          width={700}
         >
           {/* Warning Alert when players don't match */}
           {showMergeWarning && (
             <Alert
-              message="⚠️ HIGH RISK: Some Players Appear to be DIFFERENT People!"
+              message="⚠️ HIGH RISK: These Players Appear to be DIFFERENT People!"
               description={
                 <div>
-                  <p>The names and emails of some selected players are <strong>significantly different</strong>.</p>
+                  <p>The names and emails of selected players are <strong>significantly different</strong>.</p>
                   <p>Merging them will:</p>
                   <ul>
                     <li>Combine their tournament history (may cause incorrect data)</li>
-                    <li>Use Target's info, discard Sources' info</li>
-                    <li>Delete all source players permanently</li>
+                    <li>Use Target's info, discard Source's info</li>
+                    <li>Delete the source player permanently</li>
                   </ul>
                 </div>
               }
@@ -1258,144 +1261,120 @@ const ManagePlayers = () => {
           )}
 
           <Alert
-            message="Select Target Player"
-            description="The target player will be kept. All tournament history from source players will be merged into the target. Source players will be deleted."
+            message="Merge Player Profiles"
+            description="Select which player to keep (Target) and which to delete (Source). All tournament history from the Source will be transferred to the Target."
             type="info"
             showIcon
             style={{ marginBottom: 16 }}
           />
 
-          {/* Select Target */}
-          <div style={{ marginBottom: 16 }}>
-            <Text strong>Choose Target Player (will be kept):</Text>
-            <Select
-              style={{ width: '100%', marginTop: 8 }}
-              value={mergeTarget?.id}
-              onChange={(value) => {
-                const allPlayers = [...(mergeTarget ? [mergeTarget] : []), ...mergeSources];
-                const newTarget = allPlayers.find(p => p.id === value);
-                const newSources = allPlayers.filter(p => p.id !== value);
-                setMergeTarget(newTarget);
-                setMergeSources(newSources);
-                
-                // Re-check similarity
-                if (newTarget && newSources.length > 0) {
-                  const hasNonSimilar = newSources.some(source => !checkPlayerSimilarity(newTarget, source));
-                  setShowMergeWarning(hasNonSimilar);
-                }
-              }}
-            >
-              {mergeTarget && (
-                <Option value={mergeTarget.id}>
-                  <Space>
-                    <Tag color="green">TARGET</Tag>
-                    <CountryFlag countryCode={mergeTarget.country} size="small" />
-                    {mergeTarget.fullName || mergeTarget.nickname} 
-                    <Text type="secondary">(ID: {mergeTarget.id})</Text>
-                  </Space>
-                </Option>
-              )}
-              {mergeSources.map(p => (
-                <Option key={p.id} value={p.id}>
-                  <Space>
-                    <Tag color="red">SOURCE</Tag>
-                    <CountryFlag countryCode={p.country} size="small" />
-                    {p.fullName || p.nickname}
-                    <Text type="secondary">(ID: {p.id})</Text>
-                  </Space>
-                </Option>
-              ))}
-            </Select>
-          </div>
-
-          {/* Players Comparison Table */}
-          {mergeTarget && mergeSources.length > 0 && (
+          {/* Swap Target/Source */}
+          {mergeTarget && mergeSource && (
             <div style={{ marginBottom: 16 }}>
-              <Text strong style={{ display: 'block', marginBottom: 8 }}>Players to Merge:</Text>
-              <table style={{ width: '100%', borderCollapse: 'collapse' }}>
-                <thead>
-                  <tr style={{ background: '#f5f5f5' }}>
-                    <th style={{ padding: 10, border: '1px solid #d9d9d9', textAlign: 'left', width: 80 }}>Role</th>
-                    <th style={{ padding: 10, border: '1px solid #d9d9d9', textAlign: 'left' }}>Name</th>
-                    <th style={{ padding: 10, border: '1px solid #d9d9d9', textAlign: 'left' }}>Email</th>
-                    <th style={{ padding: 10, border: '1px solid #d9d9d9', textAlign: 'center', width: 80 }}>Tournaments</th>
-                    <th style={{ padding: 10, border: '1px solid #d9d9d9', textAlign: 'center', width: 100 }}>Similarity</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {/* Target Row */}
-                  <tr style={{ background: '#f6ffed' }}>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9' }}>
-                      <Tag color="green">🎯 TARGET</Tag>
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9', fontWeight: 500 }}>
-                      <Space>
-                        <CountryFlag countryCode={mergeTarget.country} size="small" />
-                        {mergeTarget.fullName || mergeTarget.nickname || '-'}
-                      </Space>
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9' }}>
-                      {mergeTarget.email || <Text type="secondary">No email</Text>}
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                      <Badge count={mergeTarget.tournamentCount || 0} showZero style={{ backgroundColor: '#52c41a' }} />
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                      <Tag color="blue">Reference</Tag>
-                    </td>
-                  </tr>
-                  {/* Source Rows */}
-                  {mergeSources.map((source, index) => {
-                    const isSimilar = checkPlayerSimilarity(mergeTarget, source);
-                    const nameSimilarity = Math.round(calculateSimilarity(
-                      mergeTarget.fullName || mergeTarget.nickname || '',
-                      source.fullName || source.nickname || ''
-                    ) * 100);
-                    return (
-                      <tr key={source.id} style={{ background: isSimilar ? '#fff' : '#fff2f0' }}>
-                        <td style={{ padding: 8, border: '1px solid #d9d9d9' }}>
-                          <Tag color="red">❌ SOURCE {index + 1}</Tag>
-                        </td>
-                        <td style={{ padding: 8, border: '1px solid #d9d9d9', textDecoration: 'line-through', color: '#ff4d4f' }}>
-                          <Space>
-                            <CountryFlag countryCode={source.country} size="small" />
-                            {source.fullName || source.nickname || '-'}
-                          </Space>
-                        </td>
-                        <td style={{ padding: 8, border: '1px solid #d9d9d9', textDecoration: 'line-through', color: '#ff4d4f' }}>
-                          {source.email || <Text type="secondary">No email</Text>}
-                        </td>
-                        <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                          <Badge count={source.tournamentCount || 0} showZero style={{ backgroundColor: '#1890ff' }} />
-                        </td>
-                        <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                          {isSimilar ? (
-                            <Tag color="success">{nameSimilarity}% ✓</Tag>
-                          ) : (
-                            <Tag color="error">{nameSimilarity}% ⚠</Tag>
-                          )}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                  {/* Summary Row */}
-                  <tr style={{ background: '#e6f7ff' }}>
-                    <td colSpan={3} style={{ padding: 8, border: '1px solid #d9d9d9', fontWeight: 500 }}>
-                      <Text strong>Result after merge:</Text>
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                      <Badge 
-                        count={(mergeTarget.tournamentCount || 0) + mergeSources.reduce((sum, s) => sum + (s.tournamentCount || 0), 0)} 
-                        showZero 
-                        style={{ backgroundColor: '#722ed1' }} 
-                      />
-                    </td>
-                    <td style={{ padding: 8, border: '1px solid #d9d9d9', textAlign: 'center' }}>
-                      <Text type="secondary">{mergeSources.length + 1} → 1</Text>
-                    </td>
-                  </tr>
-                </tbody>
-              </table>
+              <Button 
+                onClick={() => {
+                  const temp = mergeTarget;
+                  setMergeTarget(mergeSource);
+                  setMergeSource(temp);
+                  // Re-check similarity (should stay the same)
+                }}
+                icon={<MergeCellsOutlined />}
+              >
+                Swap Target ↔ Source
+              </Button>
+            </div>
+          )}
+
+          {/* Players Comparison */}
+          {mergeTarget && mergeSource && (
+            <div className="merge-comparison">
+              <Row gutter={16}>
+                {/* Target Player */}
+                <Col span={12}>
+                  <Card 
+                    size="small" 
+                    title={<><Tag color="green">🎯 TARGET (Keep)</Tag></>}
+                    style={{ borderColor: '#52c41a', background: '#f6ffed' }}
+                  >
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <div>
+                        <Text strong>
+                          {mergeTarget.country && <CountryFlag countryCode={mergeTarget.country} size="small" />}
+                          {' '}{mergeTarget.fullName || mergeTarget.nickname || '-'}
+                        </Text>
+                      </div>
+                      <div>
+                        <Text type="secondary">ID:</Text> {mergeTarget.id}
+                      </div>
+                      <div>
+                        <MailOutlined /> {mergeTarget.email || <Text type="secondary">No email</Text>}
+                      </div>
+                      <div>
+                        <PhoneOutlined /> {mergeTarget.phone || <Text type="secondary">No phone</Text>}
+                      </div>
+                      <div>
+                        <TrophyOutlined /> Tournaments: <Badge count={mergeTarget.tournamentCount || 0} showZero style={{ backgroundColor: '#52c41a' }} />
+                      </div>
+                    </Space>
+                  </Card>
+                </Col>
+
+                {/* Source Player */}
+                <Col span={12}>
+                  <Card 
+                    size="small" 
+                    title={<><Tag color="red">❌ SOURCE (Delete)</Tag></>}
+                    style={{ borderColor: '#ff4d4f', background: '#fff2f0' }}
+                  >
+                    <Space direction="vertical" style={{ width: '100%' }}>
+                      <div>
+                        <Text strong style={{ textDecoration: 'line-through', color: '#ff4d4f' }}>
+                          {mergeSource.country && <CountryFlag countryCode={mergeSource.country} size="small" />}
+                          {' '}{mergeSource.fullName || mergeSource.nickname || '-'}
+                        </Text>
+                      </div>
+                      <div>
+                        <Text type="secondary">ID:</Text> {mergeSource.id}
+                      </div>
+                      <div style={{ textDecoration: 'line-through', color: '#8c8c8c' }}>
+                        <MailOutlined /> {mergeSource.email || <Text type="secondary">No email</Text>}
+                      </div>
+                      <div style={{ textDecoration: 'line-through', color: '#8c8c8c' }}>
+                        <PhoneOutlined /> {mergeSource.phone || <Text type="secondary">No phone</Text>}
+                      </div>
+                      <div>
+                        <TrophyOutlined /> Tournaments: <Badge count={mergeSource.tournamentCount || 0} showZero style={{ backgroundColor: '#1890ff' }} />
+                        <Text type="secondary" style={{ marginLeft: 8 }}>→ will transfer</Text>
+                      </div>
+                    </Space>
+                  </Card>
+                </Col>
+              </Row>
+
+              {/* Result Summary */}
+              <Card size="small" style={{ marginTop: 16, background: '#e6f7ff', borderColor: '#1890ff' }}>
+                <Row justify="space-between" align="middle">
+                  <Col>
+                    <Text strong>After merge:</Text> 2 profiles → 1 profile
+                  </Col>
+                  <Col>
+                    <Text strong>Total tournaments:</Text>{' '}
+                    <Badge 
+                      count={(mergeTarget.tournamentCount || 0) + (mergeSource.tournamentCount || 0)} 
+                      showZero 
+                      style={{ backgroundColor: '#722ed1' }} 
+                    />
+                  </Col>
+                  <Col>
+                    <Text strong>Similarity:</Text>{' '}
+                    {checkPlayerSimilarity(mergeTarget, mergeSource) ? (
+                      <Tag color="success">✓ Similar</Tag>
+                    ) : (
+                      <Tag color="error">⚠ Different</Tag>
+                    )}
+                  </Col>
+                </Row>
+              </Card>
             </div>
           )}
 
