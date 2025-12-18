@@ -147,8 +147,9 @@ const Players = ({ tournament }) => {
       title: "Match History",
       key: "matchHistory",
       render: (_, record) => {
-        const wins = record.matchesWon || record.wins || 0;
-        const losses = record.matchesLost || record.losses || 0;
+        // ✅ FIX: API trả về wins/losses, không phải matchesWon/matchesLost
+        const wins = record.wins || record.matchesWon || 0;
+        const losses = record.losses || record.matchesLost || 0;
 
         if (wins === 0 && losses === 0) {
           return "-";

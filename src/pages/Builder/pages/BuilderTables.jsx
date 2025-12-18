@@ -241,7 +241,34 @@ const BuilderTables = () => {
       setAddModalVisible(false);
       fetchTables();
     } catch (error) {
-      message.error("Failed to add table");
+      console.error('Error adding table:', error);
+      
+      // Parse error from backend
+      let errorMessage = 'Failed to add table';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMessage = errors.join('. ');
+          }
+        }
+      }
+      
+      message.error(errorMessage);
     } finally {
       setSubmitting(false);
     }
@@ -285,8 +312,33 @@ const BuilderTables = () => {
       setAddModalVisible(false);
       fetchTables();
     } catch (error) {
-      // Show API error message
-      const errorMessage = error.response?.data?.message || "Failed to create tables";
+      console.error('Error creating tables:', error);
+      
+      // Parse error from backend
+      let errorMessage = 'Failed to create tables';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMessage = errors.join('. ');
+          }
+        }
+      }
+      
       message.error(errorMessage);
     } finally {
       setSubmitting(false);

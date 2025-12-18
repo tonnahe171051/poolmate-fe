@@ -205,19 +205,48 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         }
       );
 
-      message.success(
-        result.message || "Successfully registered for tournament!"
-      );
+      const successMessage = result.message || 'Registration successful! Your registration is pending approval from the organizer.';
+      console.log('[Join Tournament] Success:', result);
+      message.success(successMessage, 3);
       setShowJoinModal(false);
       joinForm.resetFields();
-
-      // Optionally refresh the page to show updated player count
-      window.location.reload();
+      
+      // Delay reload to show success message
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     } catch (error) {
-      console.error("Error registering for tournament:", error);
-      const errorMsg =
-        error.response?.data?.message ||
-        "Failed to register. Please try again.";
+      console.error('Error registering for tournament:', error);
+      console.error('Error response:', error.response?.data);
+      
+      // Parse error from backend - handle both message format and ModelState errors
+      let errorMsg = 'Failed to register. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if it's a simple message
+        if (errorData.message) {
+          errorMsg = errorData.message;
+        }
+        // Check if it's ModelState validation errors (object with field names as keys)
+        else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMsg = errors.join('. ');
+          }
+        }
+      }
+      
       message.error(errorMsg);
     } finally {
       setJoinLoading(false);
@@ -232,11 +261,10 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
     return [...stats].sort((a, b) => {
       // Sort by ranking first
       if (a.ranking && b.ranking) return a.ranking - b.ranking;
-      if (a.placementRank && b.placementRank)
-        return a.placementRank - b.placementRank;
-      // Then by wins
-      if ((a.matchesWon || a.wins) !== (b.matchesWon || b.wins)) {
-        return (b.matchesWon || b.wins || 0) - (a.matchesWon || a.wins || 0);
+      if (a.placementRank && b.placementRank) return a.placementRank - b.placementRank;
+      // Then by wins (✅ FIX: API trả về wins, không phải matchesWon)
+      if ((a.wins || a.matchesWon) !== (b.wins || b.matchesWon)) {
+        return (b.wins || b.matchesWon || 0) - (a.wins || a.matchesWon || 0);
       }
       return 0;
     });
@@ -253,9 +281,10 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
 
   // Render match history badges (W/L)
   const renderMatchHistory = (player) => {
-    const wins = player.matchesWon || player.wins || 0;
-    const losses = player.matchesLost || player.losses || 0;
-
+    // ✅ FIX: Backend API trả về wins/losses, không phải matchesWon/matchesLost
+    const wins = player.wins || player.matchesWon || 0;
+    const losses = player.losses || player.matchesLost || 0;
+    
     const badges = [];
     // Generate W badges
     for (let i = 0; i < Math.min(wins, 6); i++) {

@@ -16,8 +16,6 @@ const generatePowerOf2Options = (maxValue) => {
 export const createTournamentFields = ({
   currentFormData,
   payoutTemplates,
-  isLoadingPreview,
-  payoutPreview,
   venueOptions,
   isSearchingVenues,
   handleVenueSearch,
@@ -356,8 +354,7 @@ export const createTournamentFields = ({
     required: currentFormData?.payoutStructure !== "custom",
     span: 8,
     min: 0,
-    prefix: "₫",
-    precision: 2,
+    suffix: "VND",
     rules: [{ validator: TOURNAMENT_VALIDATION.fees.entryFee.validator }],
   },
   {
@@ -367,8 +364,7 @@ export const createTournamentFields = ({
     placeholder: "Enter admin fee",
     span: 8,
     min: 0,
-    prefix: "₫",
-    precision: 2,
+    suffix: "VND",
     rules: [
       { validator: TOURNAMENT_VALIDATION.fees.adminFee.validator },
       {
@@ -396,8 +392,7 @@ export const createTournamentFields = ({
     placeholder: "Enter added money",
     span: 8,
     min: 0,
-    prefix: "₫",
-    precision: 2,
+    suffix: "VND",
     rules: [{ validator: TOURNAMENT_VALIDATION.fees.addedMoney.validator }],
   },
 
@@ -427,8 +422,7 @@ export const createTournamentFields = ({
     placeholder: "Enter total prize amount",
     span: 12,
     min: 0,
-    prefix: "₫",
-    precision: 2,
+    addonAfter: "VND",
     style: {
       display: currentFormData?.payoutStructure === "custom" ? "block" : "none",
     },

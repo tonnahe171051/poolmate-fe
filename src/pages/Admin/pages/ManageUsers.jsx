@@ -293,6 +293,27 @@ const ManageUsers = () => {
       const action = isLocked ? 'reactivate' : 'deactivate';
       const actionText = isLocked ? 'Unlock' : 'Lock';
       
+      // ⛔ CRITICAL: Check if trying to lock an Admin account
+      if (!isLocked && user.roles && user.roles.includes('Admin')) {
+        Modal.error({
+          title: 'Cannot Lock Admin Account',
+          content: 'Cannot deactivate this user. Admin accounts are protected and cannot be deactivated via this interface.',
+        });
+        return;
+      }
+      
+      // ⛔ CRITICAL: Check if admin is trying to lock themselves
+      if (!isLocked) {
+        const currentUserId = JSON.parse(localStorage.getItem('user'))?.userId;
+        if (currentUserId === user.id) {
+          Modal.error({
+            title: 'Cannot Lock Your Own Account',
+            content: 'You cannot deactivate your own account.',
+          });
+          return;
+        }
+      }
+      
       // Check if account is protected (only when trying to lock)
       if (!isLocked && user.lockoutEnabled === false) {
         Modal.warning({
@@ -1047,7 +1068,7 @@ const ManageUsers = () => {
 
             {/* Statistics Summary */}
             <Row gutter={16} style={{ marginBottom: 24 }}>
-              <Col span={6}>
+              <Col span={8}>
                 <Card>
                   <div style={{ textAlign: 'center' }}>
                     <Text type="secondary">Players Created</Text>
@@ -1057,7 +1078,7 @@ const ManageUsers = () => {
                   </div>
                 </Card>
               </Col>
-              <Col span={6}>
+              <Col span={8}>
                 <Card>
                   <div style={{ textAlign: 'center' }}>
                     <Text type="secondary">Tournaments</Text>
@@ -1067,7 +1088,7 @@ const ManageUsers = () => {
                   </div>
                 </Card>
               </Col>
-              <Col span={6}>
+              <Col span={8}>
                 <Card>
                   <div style={{ textAlign: 'center' }}>
                     <Text type="secondary">Posts</Text>
@@ -1077,33 +1098,15 @@ const ManageUsers = () => {
                   </div>
                 </Card>
               </Col>
-              <Col span={6}>
-                <Card>
-                  <div style={{ textAlign: 'center' }}>
-                    <Text type="secondary">Failed Login</Text>
-                    <div style={{ fontSize: 24, fontWeight: 'bold', color: '#ff4d4f' }}>
-                      {activityLog.failedLoginAttempts || 0}
-                    </div>
-                  </div>
-                </Card>
-              </Col>
             </Row>
 
             {/* Account Info */}
             <Row gutter={16} style={{ marginBottom: 16 }}>
               {activityLog.accountCreatedAt && (
-                <Col span={12}>
+                <Col span={24}>
                   <Card size="small" style={{ backgroundColor: '#f6ffed' }}>
                     <Text type="secondary">Account Created: </Text>
                     <Text strong>{new Date(activityLog.accountCreatedAt).toLocaleString()}</Text>
-                  </Card>
-                </Col>
-              )}
-              {activityLog.lastActivityAt && (
-                <Col span={12}>
-                  <Card size="small" style={{ backgroundColor: '#f0f5ff' }}>
-                    <Text type="secondary">Last Activity: </Text>
-                    <Text strong>{new Date(activityLog.lastActivityAt).toLocaleString()}</Text>
                   </Card>
                 </Col>
               )}

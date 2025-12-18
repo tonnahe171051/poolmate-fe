@@ -76,20 +76,9 @@ export const BracketPreviewSection = ({
   onAssignPlayer,
   onRemoveAssignment,
 }) => {
-  console.log("🔍 BracketPreviewSection - Input Data:", {
-    bracketData,
-    bracketGenerationMode,
-    manualAssignmentsCount: manualAssignments.length,
-    tournamentPlayersCount: tournamentPlayers.length,
-  });
-
   // Transform bracket preview data to ViewBracket API format
   const transformedApiData = useMemo(() => {
-    console.log("🔄 Transform - Starting transformation...");
-
-    // Check if we have the new API structure
     if (!bracketData?.stage1?.brackets) {
-      console.warn("⚠️ Transform - No stage1.brackets found");
       return null;
     }
 
@@ -98,41 +87,18 @@ export const BracketPreviewSection = ({
     // Map manual assignments to player lookup
     const playerLookup = {};
     manualAssignments.forEach((assignment) => {
-      // Only add to lookup if tpId is valid
       if (assignment.tpId !== null && assignment.tpId !== undefined) {
         const player = tournamentPlayers.find((p) => p.id === assignment.tpId);
         if (player) {
           playerLookup[assignment.slotPosition] = player;
-          console.log(
-            `🔗 Lookup: slot=${assignment.slotPosition} → tpId=${player.id} (${player.displayName})`
-          );
-        } else {
-          console.warn(
-            `⚠️ Lookup: slot=${assignment.slotPosition} → tpId=${assignment.tpId} NOT FOUND`
-          );
         }
       }
     });
 
-    console.log("🎯 Transform - Player Lookup:", {
-      totalSlots: Object.keys(playerLookup).length,
-      playerLookup: Object.entries(playerLookup).map(([slot, player]) => ({
-        slot: parseInt(slot),
-        name: player.displayName,
-      })),
-    });
-
-    // Only use manual assignments if there are actual player assignments
     const hasManualAssignments = Object.keys(playerLookup).length > 0;
     const isEmptyMode = bracketGenerationMode === "empty";
     const isManualMode = bracketGenerationMode === "manual";
-
-    console.log("🎮 Transform - Mode:", {
-      hasManualAssignments,
-      isEmptyMode,
-      isManualMode,
-      bracketGenerationMode,
-    });
+    const isAutoMode = bracketGenerationMode === "auto";
 
     // Convert preview brackets to viewer brackets format
     const convertBrackets = (stageBrackets, stageType) => {
@@ -146,31 +112,23 @@ export const BracketPreviewSection = ({
           matches: round.matches.map((match, matchIndex) => {
             let p1Data, p2Data;
 
-            // Determine player data based on mode
+            // Use playerLookup for manual/auto mode with assignments, or empty mode with assignments
             if (
-              isManualMode &&
+              (isManualMode ||
+                (isEmptyMode && hasManualAssignments) ||
+                (isAutoMode && hasManualAssignments)) &&
               roundIndex === 0 &&
               (bracketSide === "Winners" || bracketSide === "Knockout")
             ) {
-              // Manual mode: Always use manualAssignments (even if empty = show TBD)
-              // First round with manual assignments (Winners or Knockout bracket)
-              // CRITICAL: positionInRound is 1-based, convert to 0-based for slot calculation
+              // First round: use manual assignments
               const matchPos = match.positionInRound
-                ? match.positionInRound - 1 // Convert 1-based to 0-based
+                ? match.positionInRound - 1
                 : matchIndex;
               const slot1 = matchPos * 2;
               const slot2 = slot1 + 1;
 
               const player1 = playerLookup[slot1];
               const player2 = playerLookup[slot2];
-
-              console.log(
-                `🎲 Match ${
-                  match.positionInRound || matchIndex + 1
-                }: Slot ${slot1} = ${
-                  player1?.displayName || "TBD"
-                }, Slot ${slot2} = ${player2?.displayName || "TBD"}`
-              );
 
               p1Data = player1
                 ? {
@@ -192,11 +150,10 @@ export const BracketPreviewSection = ({
                   }
                 : { name: "TBD" };
             } else if (isEmptyMode) {
-              // Empty mode: show TBD
               p1Data = { name: "TBD" };
               p2Data = { name: "TBD" };
             } else {
-              // Use API data (player1/player2 from match)
+              // Use API data
               p1Data = match.player1
                 ? {
                     tpId: match.player1.tpId,
@@ -218,7 +175,6 @@ export const BracketPreviewSection = ({
                 : { name: "TBD" };
             }
 
-            // Create match ID
             const matchId =
               match.id || `${bracketSide}-r${roundIndex}-m${matchIndex}`;
             const domId = `match-${matchId}`;
@@ -286,12 +242,6 @@ export const BracketPreviewSection = ({
 
     const brackets = convertBrackets(stage1.brackets, stage1.type);
 
-    console.log("✅ Transform - Complete:", {
-      bracketsCount: brackets.length,
-      firstBracketRounds: brackets[0]?.rounds?.length,
-      firstRoundMatches: brackets[0]?.rounds?.[0]?.matches?.length,
-    });
-
     return {
       stage: {
         id: stage1.stageId || 1,
@@ -308,12 +258,21 @@ export const BracketPreviewSection = ({
   ]);
 
   const availablePlayers = useMemo(() => {
-    // Only count assignments that have a valid tpId
     const assignedPlayerIds = manualAssignments
       .filter((a) => a.tpId !== null && a.tpId !== undefined)
       .map((a) => a.tpId);
     return tournamentPlayers.filter((p) => !assignedPlayerIds.includes(p.id));
   }, [tournamentPlayers, manualAssignments]);
+
+  // Create stable key for ViewBracket component
+  const bracketKey = useMemo(() => {
+    const assignedCount = manualAssignments.filter(
+      (a) => a.tpId !== null && a.tpId !== undefined
+    ).length;
+    return `bracket-${bracketGenerationMode}-${assignedCount}-${
+      bracketData ? "has-data" : "no-data"
+    }`;
+  }, [bracketGenerationMode, manualAssignments, bracketData]);
 
   const calculatedBracketSize = useMemo(() => {
     const size =
@@ -460,9 +419,7 @@ export const BracketPreviewSection = ({
               {calculatedBracketSize >= 2 ? (
                 <div style={{ flex: 1, minHeight: 0 }}>
                   <ViewBracket
-                    key={`bracket-${JSON.stringify(manualAssignments)}-${
-                      bracketData ? "has-bracket" : "no-bracket"
-                    }-${bracketGenerationMode || "default"}`}
+                    key={bracketKey}
                     mode={effectiveBracketMode}
                     apiData={transformedApiData}
                     bracketSize={calculatedBracketSize}

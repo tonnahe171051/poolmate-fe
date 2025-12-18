@@ -71,8 +71,8 @@ const InteractiveMatch = ({
               ? Math.max(0, match.positionInRound - 1)
               : parseInt((match.id || "").split("-m")[1] || "0");
           const slotPosition = matchIndex * 2;
-          // Pass the full player object, not just id
-          onAssignPlayer(slotPosition, item.player);
+          // Pass player ID, not the full object
+          onAssignPlayer(slotPosition, item.player.id);
         }
       },
       collect: (monitor) => ({
@@ -96,8 +96,8 @@ const InteractiveMatch = ({
               ? Math.max(0, match.positionInRound - 1)
               : parseInt((match.id || "").split("-m")[1] || "0");
           const slotPosition = matchIndex * 2 + 1;
-          // Pass the full player object, not just id
-          onAssignPlayer(slotPosition, item.player);
+          // Pass player ID, not the full object
+          onAssignPlayer(slotPosition, item.player.id);
         }
       },
       collect: (monitor) => ({
@@ -242,14 +242,15 @@ const InteractiveMatch = ({
             textAlign: "center",
           }}
         >
-          {enhancedMatch.id
-            ? typeof enhancedMatch.id === "string" &&
-              enhancedMatch.id.includes("-m")
-              ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
-              : typeof enhancedMatch.id === "number"
-              ? enhancedMatch.id
-              : ""
-            : ""}
+          {enhancedMatch.positionInRound ||
+            (enhancedMatch.id
+              ? typeof enhancedMatch.id === "string" &&
+                enhancedMatch.id.includes("-m")
+                ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+                : typeof enhancedMatch.id === "number"
+                ? Math.abs(enhancedMatch.id)
+                : ""
+              : "")}
         </div>
 
         {/* Match Box */}
