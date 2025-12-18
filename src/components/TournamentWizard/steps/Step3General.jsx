@@ -290,7 +290,33 @@ const Step3General = ({
       message.success("Table added successfully");
     } catch (error) {
       console.error("Error adding table:", error);
-      message.error(error.response?.data?.message || "Failed to add table");
+      
+      // Parse error from backend
+      let errorMessage = 'Failed to add table';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMessage = errors.join('. ');
+          }
+        }
+      }
+      
+      message.error(errorMessage);
     } finally {
       setLoading(false);
     }
@@ -441,6 +467,33 @@ const Step3General = ({
     } catch (error) {
       console.error("Error creating tables:", error);
       console.error("Error details:", error.response?.data);
+      
+      // Parse error from backend
+      let errorMessage = 'Failed to create tables';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMessage = errors.join('. ');
+          }
+        }
+      }
+      
+      message.error(errorMessage);
     } finally {
       setLoading(false);
     }

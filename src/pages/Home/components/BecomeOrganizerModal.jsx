@@ -79,7 +79,11 @@ const BecomeOrganizerModal = ({ visible, onCancel, onSuccess }) => {
 
       const result = await organizerService.registerOrganizer(data);
       
-      toast.success('🎉 Successfully registered as organizer!');
+      console.log('[Become Organizer] Success:', result);
+      toast.success('🎉 Successfully registered as organizer!', {
+        position: 'top-center',
+        autoClose: 3000
+      });
       form.resetFields();
       setEmailExists(false);
       
@@ -89,9 +93,40 @@ const BecomeOrganizerModal = ({ visible, onCancel, onSuccess }) => {
       onCancel();
     } catch (error) {
       console.error('Error registering organizer:', error);
+      console.error('Error response:', error.response?.data);
       
-      const message = error.response?.data?.message || 'Failed to register as organizer. Please try again.';
-      toast.error(message);
+      // Parse error from backend - handle both message format and ModelState errors
+      let errorMessage = 'Failed to register as organizer. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if it's a simple message
+        if (errorData.message) {
+          errorMessage = errorData.message;
+        }
+        // Check if it's ModelState validation errors (object with field names as keys)
+        else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMessage = errors.join('. ');
+          }
+        }
+      }
+      
+      toast.error(errorMessage, {
+        position: 'top-center',
+        autoClose: 5000
+      });
     } finally {
       setLoading(false);
     }

@@ -169,15 +169,48 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         city: values.city || null,
       });
 
-      message.success(result.message || 'Successfully registered for tournament!');
+      const successMessage = result.message || 'Registration successful! Your registration is pending approval from the organizer.';
+      console.log('[Join Tournament] Success:', result);
+      message.success(successMessage, 3);
       setShowJoinModal(false);
       joinForm.resetFields();
       
-      // Optionally refresh the page to show updated player count
-      window.location.reload();
+      // Delay reload to show success message
+      setTimeout(() => {
+        window.location.reload();
+      }, 1500);
     } catch (error) {
       console.error('Error registering for tournament:', error);
-      const errorMsg = error.response?.data?.message || 'Failed to register. Please try again.';
+      console.error('Error response:', error.response?.data);
+      
+      // Parse error from backend - handle both message format and ModelState errors
+      let errorMsg = 'Failed to register. Please try again.';
+      
+      if (error.response?.data) {
+        const errorData = error.response.data;
+        
+        // Check if it's a simple message
+        if (errorData.message) {
+          errorMsg = errorData.message;
+        }
+        // Check if it's ModelState validation errors (object with field names as keys)
+        else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+          const errors = [];
+          Object.keys(errorData).forEach(key => {
+            const fieldErrors = errorData[key];
+            if (Array.isArray(fieldErrors)) {
+              errors.push(...fieldErrors);
+            } else if (typeof fieldErrors === 'string') {
+              errors.push(fieldErrors);
+            }
+          });
+          
+          if (errors.length > 0) {
+            errorMsg = errors.join('. ');
+          }
+        }
+      }
+      
       message.error(errorMsg);
     } finally {
       setJoinLoading(false);
