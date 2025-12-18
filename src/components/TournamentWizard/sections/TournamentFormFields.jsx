@@ -1,7 +1,6 @@
 import { PlusOutlined } from "@ant-design/icons";
 import { TOURNAMENT_OPTIONS } from "../../../constants";
 import { TOURNAMENT_VALIDATION } from "../../../utils/validation";
-import PayoutPreviewSection from "./PayoutPreviewSection";
 
 // Helper function to generate power of 2 options up to a max value
 const generatePowerOf2Options = (maxValue) => {
@@ -415,20 +414,5 @@ export const createTournamentFields = ({
     style: {
       display: currentFormData?.payoutStructure === "custom" ? "block" : "none",
     },
-  },
-
-  // Payout preview
-  {
-    name: "payoutPreview",
-    label: "",
-    type: "custom",
-    span: 24,
-    render: () => (
-      <PayoutPreviewSection
-        isLoadingPreview={isLoadingPreview}
-        payoutPreview={payoutPreview}
-        currentFormData={currentFormData}
-      />
-    ),
   },
 ];
