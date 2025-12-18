@@ -627,6 +627,114 @@
   }
 }
 
+/* ====== STEP 2 - ADD PLAYERS RESPONSIVE ====== */
+@media (max-width: 1024px) {
+  .step2-header > div:first-child {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  
+  .step2-header > div:last-child {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 768px) {
+  .step2-header {
+    margin-bottom: 20px;
+  }
+  
+  .step2-header > div:first-child {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 12px;
+  }
+  
+  .step2-header > div:last-child {
+    flex-direction: column;
+    gap: 12px;
+  }
+  
+  .step2-header .ant-input {
+    width: 100% !important;
+  }
+  
+  .step2-header .ant-tag {
+    padding: 6px 14px;
+    font-size: 13px;
+  }
+  
+  .step2-header .ant-btn {
+    width: 100%;
+    justify-content: center;
+  }
+  
+  /* Players table mobile optimization */
+  .players-table {
+    font-size: 12px;
+  }
+  
+  .players-table .ant-table-thead > tr > th {
+    padding: 12px 8px;
+    font-size: 12px;
+  }
+  
+  .players-table .ant-table-tbody > tr > td {
+    padding: 10px 8px;
+    font-size: 12px;
+  }
+  
+  .players-table .ant-btn-link {
+    font-size: 16px;
+    padding: 4px;
+  }
+  
+  .players-table .ant-tag {
+    font-size: 9px;
+    padding: 0 4px;
+  }
+  
+  /* Force horizontal scroll for table */
+  .step-form__fields .ant-table-container {
+    overflow-x: auto !important;
+  }
+  
+  .players-table .ant-table {
+    min-width: 800px;
+  }
+}
+
+@media (max-width: 480px) {
+  .step2-header .ant-tag {
+    padding: 5px 12px;
+    font-size: 12px;
+  }
+  
+  .step2-header .ant-btn {
+    font-size: 13px;
+    padding: 6px 12px;
+    height: auto;
+  }
+  
+  .players-table {
+    font-size: 11px;
+  }
+  
+  .players-table .ant-table-thead > tr > th {
+    padding: 10px 6px;
+    font-size: 11px;
+  }
+  
+  .players-table .ant-table-tbody > tr > td {
+    padding: 8px 6px;
+    font-size: 11px;
+  }
+  
+  .players-table .ant-btn-link {
+    font-size: 14px;
+  }
+}
+
 /* ====== STEP 5 - UPLOAD FLYER ====== */
 .step5-general {
   height: 100%;
