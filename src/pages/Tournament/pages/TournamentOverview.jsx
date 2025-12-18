@@ -226,9 +226,9 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
       // Sort by ranking first
       if (a.ranking && b.ranking) return a.ranking - b.ranking;
       if (a.placementRank && b.placementRank) return a.placementRank - b.placementRank;
-      // Then by wins
-      if ((a.matchesWon || a.wins) !== (b.matchesWon || b.wins)) {
-        return (b.matchesWon || b.wins || 0) - (a.matchesWon || a.wins || 0);
+      // Then by wins (✅ FIX: API trả về wins, không phải matchesWon)
+      if ((a.wins || a.matchesWon) !== (b.wins || b.matchesWon)) {
+        return (b.wins || b.matchesWon || 0) - (a.wins || a.matchesWon || 0);
       }
       return 0;
     });
@@ -245,8 +245,9 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
 
   // Render match history badges (W/L)
   const renderMatchHistory = (player) => {
-    const wins = player.matchesWon || player.wins || 0;
-    const losses = player.matchesLost || player.losses || 0;
+    // ✅ FIX: Backend API trả về wins/losses, không phải matchesWon/matchesLost
+    const wins = player.wins || player.matchesWon || 0;
+    const losses = player.losses || player.matchesLost || 0;
     
     const badges = [];
     // Generate W badges
