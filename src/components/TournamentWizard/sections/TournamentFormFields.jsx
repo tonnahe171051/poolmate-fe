@@ -209,8 +209,8 @@ export const createTournamentFields = ({
     span: 12,
   },
   {
-    name: "enableOnlinePayment",
-    label: "Enable online payment",
+    name: "isPublic",
+    label: "Public Tournament",
     type: "radio",
     defaultValue: "yes",
     options: TOURNAMENT_OPTIONS.yesNoOptions,
@@ -273,7 +273,7 @@ export const createTournamentFields = ({
           required: true,
           options: generatePowerOf2Options(
             parseInt(currentFormData.estimatedBracketSize)
-          ),
+          ).filter((option) => option.value > 1), // Loại bỏ option 1 player
           span: 12,
           rules: [
             { required: true, message: "Advancing players count is required" },
@@ -315,7 +315,7 @@ export const createTournamentFields = ({
           label: "Stage 2 Ordering",
           type: "select",
           placeholder: "Select ordering",
-          required: false, // Not required because we have fallback to "random" in handleNext
+          required: false,
           defaultValue: "random",
           options: TOURNAMENT_OPTIONS.bracketOrderingOptions,
           span: 12,
