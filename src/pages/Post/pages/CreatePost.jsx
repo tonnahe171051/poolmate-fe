@@ -127,7 +127,7 @@ const CreatePost = () => {
               className="user-avatar"
             >
               {!profileData?.avatarUrl && profileData?.nickname
-                ? profileData.data.nickname[0].toUpperCase()
+                ? profileData.nickname[0].toUpperCase()
                 : null}
             </Avatar>
             <div className="user-info">

@@ -1,6 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
 import { Empty, Modal, Button, Form, Input, message, Alert, Spin } from "antd";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, Link } from "react-router-dom";
 import {
   TournamentStatus,
   getStatusLabel,
@@ -23,7 +23,7 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   const { isAuthenticated } = useAuth();
   const [playerStats, setPlayerStats] = useState([]);
   const [playersMap, setPlayersMap] = useState({});
-  
+
   // Join Tournament Modal State
   const [showJoinModal, setShowJoinModal] = useState(false);
   const [joinLoading, setJoinLoading] = useState(false);
@@ -34,14 +34,18 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   // Fetch players list to get country data
   useEffect(() => {
     if (!tournament?.id) return;
-    
+
     (async () => {
       try {
-        const response = await tournamentService.getTournamentPlayers(tournament.id);
-        const players = Array.isArray(response) ? response : response?.data || [];
+        const response = await tournamentService.getTournamentPlayers(
+          tournament.id
+        );
+        const players = Array.isArray(response)
+          ? response
+          : response?.data || [];
         // Create a map of playerId/displayName to country
         const pMap = {};
-        players.forEach(p => {
+        players.forEach((p) => {
           if (p.tournamentPlayerId) pMap[p.tournamentPlayerId] = p.country;
           if (p.playerId) pMap[p.playerId] = p.country;
           if (p.displayName) pMap[p.displayName.toLowerCase()] = p.country;
@@ -56,15 +60,23 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   // Fetch player stats for results
   useEffect(() => {
     if (!tournament?.id) return;
-    
-    const isInProgress = tournament?.status === "InProgress" || tournament?.status === "In Progress" || tournament?.status === 1;
-    const isCompleted = tournament?.status === "Completed" || tournament?.status === 2;
-    
+
+    const isInProgress =
+      tournament?.status === "InProgress" ||
+      tournament?.status === "In Progress" ||
+      tournament?.status === 1;
+    const isCompleted =
+      tournament?.status === "Completed" || tournament?.status === 2;
+
     if ((isInProgress || isCompleted) && !tournament?.playerStats?.length) {
       (async () => {
         try {
-          const response = await tournamentService.getPlayerStats(tournament.id);
-          const stats = Array.isArray(response) ? response : response?.data || [];
+          const response = await tournamentService.getPlayerStats(
+            tournament.id
+          );
+          const stats = Array.isArray(response)
+            ? response
+            : response?.data || [];
           setPlayerStats(stats);
         } catch (err) {
           console.warn("Player stats not available:", err);
@@ -72,14 +84,23 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
           if (tournament?.standings) {
             const fallbackStats = [];
             if (tournament.standings.champion) {
-              fallbackStats.push({ ...tournament.standings.champion, ranking: 1 });
+              fallbackStats.push({
+                ...tournament.standings.champion,
+                ranking: 1,
+              });
             }
             if (tournament.standings.runnerUp) {
-              fallbackStats.push({ ...tournament.standings.runnerUp, ranking: 2 });
+              fallbackStats.push({
+                ...tournament.standings.runnerUp,
+                ranking: 2,
+              });
             }
             if (tournament.standings.additionalPlacements) {
               tournament.standings.additionalPlacements.forEach((p, idx) => {
-                fallbackStats.push({ ...p, ranking: p.placementRank || (3 + idx) });
+                fallbackStats.push({
+                  ...p,
+                  ranking: p.placementRank || 3 + idx,
+                });
               });
             }
             setPlayerStats(fallbackStats);
@@ -89,34 +110,43 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
     } else if (tournament?.playerStats?.length) {
       setPlayerStats(tournament.playerStats);
     }
-  }, [tournament?.id, tournament?.status, tournament?.playerStats, tournament?.standings]);
+  }, [
+    tournament?.id,
+    tournament?.status,
+    tournament?.playerStats,
+    tournament?.standings,
+  ]);
 
   // Calculate progress from matches data
   const calculateProgress = () => {
     if (!tournament) return { percentage: 0, completed: 0, total: 0 };
-    
+
     // ✅ FIX: Calculate based on actual completed matches, not champion existence
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
-    
+
     // ✅ FIX: Use toFixed(1) to show exact percentage like 99.6% instead of rounding to 100%
-    const rawPercentage = totalMatches > 0 ? (completedMatches / totalMatches) * 100 : 0;
-    const percentage = rawPercentage % 1 === 0 ? rawPercentage : parseFloat(rawPercentage.toFixed(1));
-    
+    const rawPercentage =
+      totalMatches > 0 ? (completedMatches / totalMatches) * 100 : 0;
+    const percentage =
+      rawPercentage % 1 === 0
+        ? rawPercentage
+        : parseFloat(rawPercentage.toFixed(1));
+
     return { percentage, completed: completedMatches, total: totalMatches };
   };
 
   // ========== JOIN TOURNAMENT HANDLERS ==========
-  
+
   // Handle Join Tournament button click
   const handleJoinClick = async () => {
     if (!isAuthenticated) {
       // Redirect to login with return URL
-      navigate('/login', { 
-        state: { 
-          from: `/tournaments/${tournament.id}`, 
-          action: 'join-tournament' 
-        } 
+      navigate("/login", {
+        state: {
+          from: `/tournaments/${tournament.id}`,
+          action: "join-tournament",
+        },
       });
       return;
     }
@@ -130,25 +160,28 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
       const profiles = await playerService.getMyProfiles();
       if (profiles && profiles.length > 0) {
         const profile = profiles[0]; // Get first profile
-        
+
         // Pre-fill form with profile data
         joinForm.setFieldsValue({
-          displayName: profile.fullName || profile.displayName || '',
-          nickname: profile.nickname || '',
-          email: profile.email || '',
-          phone: profile.phone || '',
-          country: profile.country || '',
-          city: profile.city || '',
+          displayName: profile.fullName || profile.displayName || "",
+          nickname: profile.nickname || "",
+          email: profile.email || "",
+          phone: profile.phone || "",
+          country: profile.country || "",
+          city: profile.city || "",
         });
       } else {
-        setProfileError('no-profile');
+        setProfileError("no-profile");
       }
     } catch (error) {
-      console.error('Error fetching player profile:', error);
-      if (error.response?.status === 404 || error.message?.includes('not found')) {
-        setProfileError('no-profile');
+      console.error("Error fetching player profile:", error);
+      if (
+        error.response?.status === 404 ||
+        error.message?.includes("not found")
+      ) {
+        setProfileError("no-profile");
       } else {
-        setProfileError('fetch-error');
+        setProfileError("fetch-error");
       }
     } finally {
       setProfileLoading(false);
@@ -158,26 +191,33 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   // Handle Join Tournament form submit
   const handleJoinSubmit = async (values) => {
     setJoinLoading(true);
-    
-    try {
-      const result = await tournamentService.registerForTournament(tournament.id, {
-        displayName: values.displayName,
-        nickname: values.nickname || null,
-        email: values.email || null,
-        phone: values.phone || null,
-        country: values.country || null,
-        city: values.city || null,
-      });
 
-      message.success(result.message || 'Successfully registered for tournament!');
+    try {
+      const result = await tournamentService.registerForTournament(
+        tournament.id,
+        {
+          displayName: values.displayName,
+          nickname: values.nickname || null,
+          email: values.email || null,
+          phone: values.phone || null,
+          country: values.country || null,
+          city: values.city || null,
+        }
+      );
+
+      message.success(
+        result.message || "Successfully registered for tournament!"
+      );
       setShowJoinModal(false);
       joinForm.resetFields();
-      
+
       // Optionally refresh the page to show updated player count
       window.location.reload();
     } catch (error) {
-      console.error('Error registering for tournament:', error);
-      const errorMsg = error.response?.data?.message || 'Failed to register. Please try again.';
+      console.error("Error registering for tournament:", error);
+      const errorMsg =
+        error.response?.data?.message ||
+        "Failed to register. Please try again.";
       message.error(errorMsg);
     } finally {
       setJoinLoading(false);
@@ -188,11 +228,12 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   const sortedPlayerStats = useMemo(() => {
     const stats = playerStats || tournament?.playerStats || [];
     if (!stats.length) return [];
-    
+
     return [...stats].sort((a, b) => {
       // Sort by ranking first
       if (a.ranking && b.ranking) return a.ranking - b.ranking;
-      if (a.placementRank && b.placementRank) return a.placementRank - b.placementRank;
+      if (a.placementRank && b.placementRank)
+        return a.placementRank - b.placementRank;
       // Then by wins
       if ((a.matchesWon || a.wins) !== (b.matchesWon || b.wins)) {
         return (b.matchesWon || b.wins || 0) - (a.matchesWon || a.wins || 0);
@@ -206,7 +247,7 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
     const champion = tournament?.standings?.champion;
     const runnerUp = tournament?.standings?.runnerUp;
     const thirdPlace = tournament?.standings?.additionalPlacements?.[0];
-    
+
     return { champion, runnerUp, thirdPlace };
   }, [tournament?.standings]);
 
@@ -214,17 +255,25 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   const renderMatchHistory = (player) => {
     const wins = player.matchesWon || player.wins || 0;
     const losses = player.matchesLost || player.losses || 0;
-    
+
     const badges = [];
     // Generate W badges
     for (let i = 0; i < Math.min(wins, 6); i++) {
-      badges.push(<span key={`w-${i}`} className="match-badge win">W</span>);
+      badges.push(
+        <span key={`w-${i}`} className="match-badge win">
+          W
+        </span>
+      );
     }
-    // Generate L badges  
+    // Generate L badges
     for (let i = 0; i < Math.min(losses, 4); i++) {
-      badges.push(<span key={`l-${i}`} className="match-badge loss">L</span>);
+      badges.push(
+        <span key={`l-${i}`} className="match-badge loss">
+          L
+        </span>
+      );
     }
-    
+
     return badges.length > 0 ? badges : <span className="no-matches">-</span>;
   };
 
@@ -275,7 +324,11 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
   };
 
   const isStatusInProgress = (status) => {
-    return status === "InProgress" || status === "In Progress" || status === TournamentStatus.IN_PROGRESS;
+    return (
+      status === "InProgress" ||
+      status === "In Progress" ||
+      status === TournamentStatus.IN_PROGRESS
+    );
   };
 
   const isStatusCompleted = (status) => {
@@ -320,13 +373,19 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
       status: tournament.status,
       onlineRegistrationEnabled: tournament.onlineRegistrationEnabled,
       isUpcoming: isStatusUpcoming(tournament.status),
-      checkBoth: isStatusUpcoming(tournament.status) && tournament.onlineRegistrationEnabled
+      checkBoth:
+        isStatusUpcoming(tournament.status) &&
+        tournament.onlineRegistrationEnabled,
     });
 
-    if (isStatusUpcoming(tournament.status) && tournament.onlineRegistrationEnabled) {
-      const isFull = tournament.bracketSizeEstimate && 
-                     tournament.totalPlayers >= tournament.bracketSizeEstimate;
-      
+    if (
+      isStatusUpcoming(tournament.status) &&
+      tournament.onlineRegistrationEnabled
+    ) {
+      const isFull =
+        tournament.bracketSizeEstimate &&
+        tournament.totalPlayers >= tournament.bracketSizeEstimate;
+
       return (
         <div className="view-tournament__section">
           <div className="view-tournament__section-header">
@@ -336,39 +395,47 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
           <div className="additional-info-grid">
             <div className="info-item">
               <span className="info-label">Total Players</span>
-              <span className="info-value">{tournament.totalPlayers} registered</span>
+              <span className="info-value">
+                {tournament.totalPlayers} registered
+              </span>
             </div>
             {tournament.bracketSizeEstimate && (
               <div className="info-item">
                 <span className="info-label">Bracket Size</span>
                 <span className="info-value">
-                  {Math.max(0, tournament.bracketSizeEstimate - tournament.totalPlayers)} spots left
+                  {Math.max(
+                    0,
+                    tournament.bracketSizeEstimate - tournament.totalPlayers
+                  )}{" "}
+                  spots left
                 </span>
               </div>
             )}
             {tournament.entryFee && (
               <div className="info-item">
                 <span className="info-label">Entry Fee</span>
-                <span className="info-value">{tournament.entryFee.toLocaleString('vi-VN')} VND</span>
+                <span className="info-value">
+                  {tournament.entryFee.toLocaleString("vi-VN")} VND
+                </span>
               </div>
             )}
           </div>
-          <Button 
+          <Button
             type="primary"
             size="large"
             className="join-tournament-btn"
             onClick={handleJoinClick}
             disabled={isFull}
-            style={{ 
-              backgroundColor: isFull ? '#d9d9d9' : '#E5B300', 
-              borderColor: isFull ? '#d9d9d9' : '#E5B300',
-              width: '100%',
-              height: '48px',
+            style={{
+              backgroundColor: isFull ? "#d9d9d9" : "#E5B300",
+              borderColor: isFull ? "#d9d9d9" : "#E5B300",
+              width: "100%",
+              height: "48px",
               fontWeight: 600,
-              marginTop: '16px'
+              marginTop: "16px",
             }}
           >
-            {isFull ? 'Tournament Full' : 'Join Tournament'}
+            {isFull ? "Tournament Full" : "Join Tournament"}
           </Button>
         </div>
       );
@@ -380,16 +447,17 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
             <h2>OVERVIEW</h2>
             {renderStatusBadge()}
           </div>
-          
+
           {/* Progress Bar Section - InProgress Tournament */}
           <div className="tournament-progress-container">
             <div className="tournament-progress-bar">
-              <div 
-                className="tournament-progress-fill" 
+              <div
+                className="tournament-progress-fill"
                 style={{ width: `${progress.percentage}%` }}
               />
               <span className="tournament-progress-text">
-                {progress.percentage}% Complete ({progress.completed} of {progress.total} matches)
+                {progress.percentage}% Complete ({progress.completed} of{" "}
+                {progress.total} matches)
               </span>
             </div>
           </div>
@@ -476,50 +544,94 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
 
             <div className="detail-row">
               <span className="detail-label">Status</span>
-              <span className="detail-value">{getStatusLabel(tournament.status)}</span>
+              <span className="detail-value">
+                {getStatusLabel(tournament.status)}
+              </span>
             </div>
 
             <div className="detail-row">
               <span className="detail-label">Start date</span>
-              <span className="detail-value">{formatDate(tournament.startUtc)}</span>
+              <span className="detail-value">
+                {formatDate(tournament.startUtc)}
+              </span>
             </div>
 
             {tournament.endUtc && (
               <div className="detail-row">
                 <span className="detail-label">End date</span>
-                <span className="detail-value">{formatDate(tournament.endUtc)}</span>
+                <span className="detail-value">
+                  {formatDate(tournament.endUtc)}
+                </span>
               </div>
             )}
 
             <div className="detail-row">
               <span className="detail-label">Organizer</span>
-              <span className="detail-value">{tournament.creatorName}</span>
+              <span className="detail-value">
+                {(() => {
+                  const creatorId =
+                    tournament.creatorId ||
+                    tournament.userId ||
+                    tournament.organizerId ||
+                    tournament.ownerId ||
+                    tournament.ownerUserId ||
+                    tournament.createdBy ||
+                    tournament?.creator?.id;
+                  return creatorId ? (
+                    <Link
+                      to={`/user/${creatorId}/posts`}
+                      style={{
+                        color: "#E5B300",
+                        textDecoration: "underline",
+                        cursor: "pointer",
+                        position: "relative",
+                        zIndex: 10,
+                      }}
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      {tournament.creatorName}
+                    </Link>
+                  ) : (
+                    tournament.creatorName
+                  );
+                })()}
+              </span>
             </div>
 
             <div className="detail-row">
               <span className="detail-label">Player type</span>
-              <span className="detail-value">{getPlayerTypeLabel(tournament.playerType)}</span>
+              <span className="detail-value">
+                {getPlayerTypeLabel(tournament.playerType)}
+              </span>
             </div>
 
             <div className="detail-row">
               <span className="detail-label">Tournament format</span>
-              <span className="detail-value">{getBracketTypeLabel(tournament.bracketType)}</span>
+              <span className="detail-value">
+                {getBracketTypeLabel(tournament.bracketType)}
+              </span>
             </div>
 
             <div className="detail-row">
               <span className="detail-label">Game type</span>
-              <span className="detail-value">{getGameTypeLabel(tournament.gameType)}</span>
+              <span className="detail-value">
+                {getGameTypeLabel(tournament.gameType)}
+              </span>
             </div>
 
             <div className="detail-row">
               <span className="detail-label">Draw type</span>
-              <span className="detail-value">{getBracketOrderingLabel(tournament.bracketOrdering)}</span>
+              <span className="detail-value">
+                {getBracketOrderingLabel(tournament.bracketOrdering)}
+              </span>
             </div>
 
             {tournament.bracketSizeEstimate && (
               <div className="detail-row">
                 <span className="detail-label">Bracket size</span>
-                <span className="detail-value">{tournament.bracketSizeEstimate}</span>
+                <span className="detail-value">
+                  {tournament.bracketSizeEstimate}
+                </span>
               </div>
             )}
 
@@ -556,19 +668,26 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
 
             <div className="detail-row">
               <span className="detail-label">Rules</span>
-              <span className="detail-value">{getRuleLabel(tournament.rule)}</span>
+              <span className="detail-value">
+                {getRuleLabel(tournament.rule)}
+              </span>
             </div>
 
-            {tournament.breakFormat !== null && tournament.breakFormat !== undefined && (
-              <div className="detail-row">
-                <span className="detail-label">Break format</span>
-                <span className="detail-value">{getBreakFormatLabel(tournament.breakFormat)}</span>
-              </div>
-            )}
+            {tournament.breakFormat !== null &&
+              tournament.breakFormat !== undefined && (
+                <div className="detail-row">
+                  <span className="detail-label">Break format</span>
+                  <span className="detail-value">
+                    {getBreakFormatLabel(tournament.breakFormat)}
+                  </span>
+                </div>
+              )}
 
             <div className="detail-row">
               <span className="detail-label">Visibility</span>
-              <span className="detail-value">{tournament.isPublic ? "Public" : "Private"}</span>
+              <span className="detail-value">
+                {tournament.isPublic ? "Public" : "Private"}
+              </span>
             </div>
 
             <div className="detail-row">
@@ -581,14 +700,18 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
             {tournament.createdAt && (
               <div className="detail-row">
                 <span className="detail-label">Created at</span>
-                <span className="detail-value">{formatDate(tournament.createdAt)}</span>
+                <span className="detail-value">
+                  {formatDate(tournament.createdAt)}
+                </span>
               </div>
             )}
 
             {tournament.updatedAt && (
               <div className="detail-row">
                 <span className="detail-label">Last updated</span>
-                <span className="detail-value">{formatDate(tournament.updatedAt)}</span>
+                <span className="detail-value">
+                  {formatDate(tournament.updatedAt)}
+                </span>
               </div>
             )}
 
@@ -599,33 +722,45 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               </div>
             )}
 
-            {tournament.entryFee !== null && tournament.entryFee !== undefined && (
-              <div className="detail-row">
-                <span className="detail-label">Entry fee</span>
-                <span className="detail-value">{tournament.entryFee.toLocaleString('vi-VN')} VND</span>
-              </div>
-            )}
+            {tournament.entryFee !== null &&
+              tournament.entryFee !== undefined && (
+                <div className="detail-row">
+                  <span className="detail-label">Entry fee</span>
+                  <span className="detail-value">
+                    {tournament.entryFee.toLocaleString("vi-VN")} VND
+                  </span>
+                </div>
+              )}
 
-            {tournament.adminFee !== null && tournament.adminFee !== undefined && (
-              <div className="detail-row">
-                <span className="detail-label">Admin fee</span>
-                <span className="detail-value">{tournament.adminFee.toLocaleString('vi-VN')} VND</span>
-              </div>
-            )}
+            {tournament.adminFee !== null &&
+              tournament.adminFee !== undefined && (
+                <div className="detail-row">
+                  <span className="detail-label">Admin fee</span>
+                  <span className="detail-value">
+                    {tournament.adminFee.toLocaleString("vi-VN")} VND
+                  </span>
+                </div>
+              )}
 
-            {tournament.addedMoney !== null && tournament.addedMoney !== undefined && (
-              <div className="detail-row">
-                <span className="detail-label">Added money</span>
-                <span className="detail-value">{tournament.addedMoney.toLocaleString('vi-VN')} VND</span>
-              </div>
-            )}
+            {tournament.addedMoney !== null &&
+              tournament.addedMoney !== undefined && (
+                <div className="detail-row">
+                  <span className="detail-label">Added money</span>
+                  <span className="detail-value">
+                    {tournament.addedMoney.toLocaleString("vi-VN")} VND
+                  </span>
+                </div>
+              )}
 
-            {tournament.totalPrize !== null && tournament.totalPrize !== undefined && (
-              <div className="detail-row">
-                <span className="detail-label">Total Prize</span>
-                <span className="detail-value prize-highlight">{tournament.totalPrize.toLocaleString('vi-VN')} VND</span>
-              </div>
-            )}
+            {tournament.totalPrize !== null &&
+              tournament.totalPrize !== undefined && (
+                <div className="detail-row">
+                  <span className="detail-label">Total Prize</span>
+                  <span className="detail-value prize-highlight">
+                    {tournament.totalPrize.toLocaleString("vi-VN")} VND
+                  </span>
+                </div>
+              )}
           </div>
         </div>
 
@@ -640,7 +775,9 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               <div className="venue-details">
                 <div className="venue-name">{tournament.venue.name}</div>
                 {tournament.venue.address && (
-                  <div className="venue-address">{tournament.venue.address}</div>
+                  <div className="venue-address">
+                    {tournament.venue.address}
+                  </div>
                 )}
                 {tournament.venue.city && (
                   <div className="venue-city">{tournament.venue.city}</div>
@@ -657,45 +794,54 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         {renderRegistrationSection()}
 
         {/* Results Section - Show for in-progress and completed tournaments */}
-        {(isStatusInProgress(tournament.status) || isStatusCompleted(tournament.status)) && (
+        {(isStatusInProgress(tournament.status) ||
+          isStatusCompleted(tournament.status)) && (
           <div className="view-tournament__section results-section">
             <div className="view-tournament__section-header">
               <h2>RESULTS</h2>
             </div>
 
             {/* Podium - Top 3 */}
-            {(podiumPlayers.champion || podiumPlayers.runnerUp || podiumPlayers.thirdPlace) && (
+            {(podiumPlayers.champion ||
+              podiumPlayers.runnerUp ||
+              podiumPlayers.thirdPlace) && (
               <div className="results-podium">
                 {/* 2nd Place - Left */}
                 <div className="podium-item podium-second">
                   {podiumPlayers.runnerUp ? (
                     <>
                       <div className="podium-rank">②</div>
-                      <div className="podium-name">{podiumPlayers.runnerUp.displayName}</div>
+                      <div className="podium-name">
+                        {podiumPlayers.runnerUp.displayName}
+                      </div>
                     </>
                   ) : (
                     <div className="podium-empty">-</div>
                   )}
                 </div>
-                
+
                 {/* 1st Place - Center (Elevated) */}
                 <div className="podium-item podium-first">
                   {podiumPlayers.champion ? (
                     <>
                       <div className="podium-rank">①</div>
-                      <div className="podium-name">{podiumPlayers.champion.displayName}</div>
+                      <div className="podium-name">
+                        {podiumPlayers.champion.displayName}
+                      </div>
                     </>
                   ) : (
                     <div className="podium-empty">-</div>
                   )}
                 </div>
-                
+
                 {/* 3rd Place - Right */}
                 <div className="podium-item podium-third">
                   {podiumPlayers.thirdPlace ? (
                     <>
                       <div className="podium-rank">③</div>
-                      <div className="podium-name">{podiumPlayers.thirdPlace.displayName}</div>
+                      <div className="podium-name">
+                        {podiumPlayers.thirdPlace.displayName}
+                      </div>
                     </>
                   ) : (
                     <div className="podium-empty">-</div>
@@ -705,14 +851,16 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
             )}
 
             {/* Podium Base Bar */}
-            {(podiumPlayers.champion || podiumPlayers.runnerUp || podiumPlayers.thirdPlace) && (
+            {(podiumPlayers.champion ||
+              podiumPlayers.runnerUp ||
+              podiumPlayers.thirdPlace) && (
               <div className="podium-base">
                 <div className="podium-bar second">2nd</div>
                 <div className="podium-bar first">1st</div>
                 <div className="podium-bar third">3rd</div>
               </div>
             )}
-            
+
             {/* Results Table */}
             {sortedPlayerStats.length > 0 ? (
               <div className="results-table">
@@ -727,14 +875,21 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
                     const medal = getMedal(place);
                     const country = getPlayerCountry(player);
                     return (
-                      <div key={player.tournamentPlayerId || index} className="result-row">
+                      <div
+                        key={player.tournamentPlayerId || index}
+                        className="result-row"
+                      >
                         <div className="col-place">
                           {medal && <span className="medal">{medal}</span>}
                           <span className="place-number">{place}</span>
                         </div>
                         <div className="col-name">
-                          {country && <CountryFlag countryCode={country} size="small" />}
-                          <span className="player-name">{player.displayName || player.name || "Unknown"}</span>
+                          {country && (
+                            <CountryFlag countryCode={country} size="small" />
+                          )}
+                          <span className="player-name">
+                            {player.displayName || player.name || "Unknown"}
+                          </span>
                         </div>
                         <div className="col-history">
                           {renderMatchHistory(player)}
@@ -780,12 +935,14 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
         destroyOnClose
       >
         {profileLoading ? (
-          <div style={{ textAlign: 'center', padding: '40px 0' }}>
+          <div style={{ textAlign: "center", padding: "40px 0" }}>
             <Spin size="large" />
-            <div style={{ marginTop: 16, color: '#666' }}>Loading your profile...</div>
+            <div style={{ marginTop: 16, color: "#666" }}>
+              Loading your profile...
+            </div>
           </div>
-        ) : profileError === 'no-profile' ? (
-          <div style={{ textAlign: 'center', padding: '20px 0' }}>
+        ) : profileError === "no-profile" ? (
+          <div style={{ textAlign: "center", padding: "20px 0" }}>
             <Alert
               type="warning"
               showIcon
@@ -793,17 +950,17 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               description="You must create a player profile before registering for tournaments."
               style={{ marginBottom: 20 }}
             />
-            <Button 
-              type="primary" 
+            <Button
+              type="primary"
               onClick={() => {
                 setShowJoinModal(false);
-                navigate('/profile/player');
+                navigate("/profile/player");
               }}
             >
               Create Player Profile
             </Button>
           </div>
-        ) : profileError === 'fetch-error' ? (
+        ) : profileError === "fetch-error" ? (
           <Alert
             type="error"
             showIcon
@@ -829,22 +986,23 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               <Form.Item
                 name="displayName"
                 label="Display Name"
-                rules={[{ required: true, message: 'Please enter your display name' }]}
+                rules={[
+                  { required: true, message: "Please enter your display name" },
+                ]}
               >
                 <Input placeholder="Your name as shown in tournament" />
               </Form.Item>
 
-              <Form.Item
-                name="nickname"
-                label="Nickname"
-              >
+              <Form.Item name="nickname" label="Nickname">
                 <Input placeholder="Optional nickname" />
               </Form.Item>
 
               <Form.Item
                 name="email"
                 label="Email"
-                rules={[{ type: 'email', message: 'Please enter a valid email' }]}
+                rules={[
+                  { type: "email", message: "Please enter a valid email" },
+                ]}
               >
                 <Input placeholder="your@email.com" />
               </Form.Item>
@@ -853,46 +1011,59 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
                 name="phone"
                 label="Phone"
                 rules={[
-                  { 
-                    pattern: /^\+?\d{10,15}$/, 
-                    message: 'Phone must be 10-15 digits (optional leading +)' 
-                  }
+                  {
+                    pattern: /^\+?\d{10,15}$/,
+                    message: "Phone must be 10-15 digits (optional leading +)",
+                  },
                 ]}
               >
                 <Input placeholder="0901234567 or +84901234567" />
               </Form.Item>
 
-              <div style={{ display: 'flex', gap: 16 }}>
+              <div style={{ display: "flex", gap: 16 }}>
                 <Form.Item
                   name="country"
                   label="Country"
                   style={{ flex: 1 }}
                   rules={[
-                    { max: 2, message: 'Country code must be 2 characters (e.g., VN, US)' }
+                    {
+                      max: 2,
+                      message:
+                        "Country code must be 2 characters (e.g., VN, US)",
+                    },
                   ]}
                 >
-                  <Input placeholder="VN" maxLength={2} style={{ textTransform: 'uppercase' }} />
+                  <Input
+                    placeholder="VN"
+                    maxLength={2}
+                    style={{ textTransform: "uppercase" }}
+                  />
                 </Form.Item>
 
-                <Form.Item
-                  name="city"
-                  label="City"
-                  style={{ flex: 2 }}
-                >
+                <Form.Item name="city" label="City" style={{ flex: 2 }}>
                   <Input placeholder="Hà Nội" />
                 </Form.Item>
               </div>
 
               <Form.Item style={{ marginBottom: 0, marginTop: 16 }}>
-                <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                <div
+                  style={{
+                    display: "flex",
+                    gap: 12,
+                    justifyContent: "flex-end",
+                  }}
+                >
                   <Button onClick={() => setShowJoinModal(false)}>
                     Cancel
                   </Button>
-                  <Button 
-                    type="primary" 
-                    htmlType="submit" 
+                  <Button
+                    type="primary"
+                    htmlType="submit"
                     loading={joinLoading}
-                    style={{ backgroundColor: '#E5B300', borderColor: '#E5B300' }}
+                    style={{
+                      backgroundColor: "#E5B300",
+                      borderColor: "#E5B300",
+                    }}
                   >
                     Register for Tournament
                   </Button>

@@ -22,7 +22,7 @@ import "../css/listPost.css";
 
 const { TextArea } = Input;
 
-const ListPost = ({ postCount }) => {
+const ListPost = ({ postCount, targetUserId }) => {
   const [posts, setPosts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -36,20 +36,26 @@ const ListPost = ({ postCount }) => {
   const editFileInputRef = useRef(null);
 
   useEffect(() => {
-    const fetchMyPosts = async () => {
+    const fetchPosts = async () => {
       try {
-        const myPosts = await postService.getMyPost();
-        setPosts(myPosts);
+        setLoading(true);
+        let fetchedPosts;
+        if (targetUserId) {
+          fetchedPosts = await postService.getPostByUserId(targetUserId);
+        } else {
+          fetchedPosts = await postService.getMyPost();
+        }
+        setPosts(fetchedPosts);
         setError(null);
       } catch (err) {
-        setError("Failed to load your posts. Please try again later.")
+        setError("Failed to load posts. Please try again later.");
       } finally {
         setLoading(false);
       }
     };
 
-    fetchMyPosts();
-  }, [postCount, updateTrigger]);
+    fetchPosts();
+  }, [postCount, updateTrigger, targetUserId]);
 
   const handleEditStart = (post) => {
     setEditingPostId(post.id);
@@ -175,18 +181,20 @@ const ListPost = ({ postCount }) => {
                 </span>
               </div>
               <div className="post-item-actions">
-                <Dropdown
-                  menu={getMenuProps(post)}
-                  trigger={["click"]}
-                  placement="bottomRight"
-                >
-                  <Button
-                    type="text"
-                    shape="circle"
-                    icon={<MoreOutlined />}
-                    className="post-item-menu-btn"
-                  />
-                </Dropdown>
+                {!targetUserId && (
+                  <Dropdown
+                    menu={getMenuProps(post)}
+                    trigger={["click"]}
+                    placement="bottomRight"
+                  >
+                    <Button
+                      type="text"
+                      shape="circle"
+                      icon={<MoreOutlined />}
+                      className="post-item-menu-btn"
+                    />
+                  </Dropdown>
+                )}
               </div>
             </div>
             <div className="post-item-body">
@@ -270,7 +278,13 @@ const ListPost = ({ postCount }) => {
         ))
       ) : (
         <div className="list-post-status">
-          <Empty description="You haven't posted anything yet." />
+          <Empty
+            description={
+              targetUserId
+                ? "This user hasn't posted anything yet."
+                : "You haven't posted anything yet."
+            }
+          />
         </div>
       )}
     </div>

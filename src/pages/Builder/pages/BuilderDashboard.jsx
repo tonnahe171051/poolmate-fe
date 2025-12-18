@@ -62,6 +62,7 @@ const BuilderDashboard = () => {
         }
         
         setTournament(data);
+        console.log("Tournament Data:", data);
       } catch (error) {
         console.error("Error fetching tournament:", error);
         message.error("Failed to load tournament data");
@@ -349,7 +350,31 @@ const BuilderDashboard = () => {
 
                 <div className="detail-row">
                   <span className="detail-label">Organizer</span>
-                  <span className="detail-value">{tournament.creatorName}</span>
+                  <span className="detail-value">
+                    {(() => {
+                      const creatorId =
+                        tournament.creatorId ||
+                        tournament.userId ||
+                        tournament.organizerId ||
+                        tournament.ownerId;
+                      return creatorId ? (
+                        <a
+                          href={`https://localhost:7127/api/Post/user/${creatorId}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          style={{
+                            color: "#E5B300",
+                            textDecoration: "underline",
+                            cursor: "pointer",
+                          }}
+                        >
+                          {tournament.creatorName}
+                        </a>
+                      ) : (
+                        tournament.creatorName
+                      );
+                    })()}
+                  </span>
                 </div>
 
                 {tournament.venue && (

@@ -37,6 +37,7 @@ import BuilderMatches from "./pages/Builder/pages/BuilderMatches";
 import BuilderTables from "./pages/Builder/pages/BuilderTables";
 import BuilderTableDetail from "./pages/Builder/pages/BuilderTableDetail";
 import CreatePost from "./pages/Post/pages/CreatePost";
+import UserPosts from "./pages/Post/pages/UserPosts";
 import TournamentList from "./pages/Tournament/pages/TournamentList";
 import ViewTournament from "./pages/Tournament/pages/ViewTournament";
 import TableScoreControl from "./pages/TableControl/TableScoreControl";
@@ -238,6 +239,14 @@ const AppContent = () => {
           element={
             <ProtectedRoute>
               <CreatePost />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/user/:userId/posts"
+          element={
+            <ProtectedRoute>
+              <UserPosts />
             </ProtectedRoute>
           }
         />
