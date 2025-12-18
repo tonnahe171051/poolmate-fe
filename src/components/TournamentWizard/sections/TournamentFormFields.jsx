@@ -369,7 +369,25 @@ export const createTournamentFields = ({
     min: 0,
     prefix: "₫",
     precision: 2,
-    rules: [{ validator: TOURNAMENT_VALIDATION.fees.adminFee.validator }],
+    rules: [
+      { validator: TOURNAMENT_VALIDATION.fees.adminFee.validator },
+      {
+        validator: (_, value) => {
+          if (
+            value !== undefined &&
+            value !== null &&
+            currentFormData?.entryFee !== undefined &&
+            currentFormData?.entryFee !== null &&
+            value > currentFormData.entryFee
+          ) {
+            return Promise.reject(
+              new Error("Admin fee cannot be greater than entry fee")
+            );
+          }
+          return Promise.resolve();
+        },
+      },
+    ],
   },
   {
     name: "addedMoney",
