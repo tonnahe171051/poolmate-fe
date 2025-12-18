@@ -68,7 +68,9 @@ export const TOURNAMENT_VALIDATION = {
           value !== "" &&
           value < 0
         ) {
-          return Promise.reject(new Error("Entry fee must be greater than $0"));
+          return Promise.reject(
+            new Error("Entry fee must be greater than 0 VND")
+          );
         }
         return Promise.resolve();
       },
@@ -82,7 +84,9 @@ export const TOURNAMENT_VALIDATION = {
           value !== "" &&
           value < 0
         ) {
-          return Promise.reject(new Error("Admin fee must be greater than $0"));
+          return Promise.reject(
+            new Error("Admin fee must be greater than 0 VND")
+          );
         }
         return Promise.resolve();
       },
@@ -97,7 +101,7 @@ export const TOURNAMENT_VALIDATION = {
           value < 0
         ) {
           return Promise.reject(
-            new Error("Added money must be greater than $0")
+            new Error("Added money must be greater than 0 VND")
           );
         }
         return Promise.resolve();

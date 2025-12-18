@@ -28,8 +28,10 @@ const CustomStyledMatch = ({ match, onMatchClick }) => {
       ? typeof match.id === "string" && match.id.includes("-m")
         ? parseInt(match.id.split("-m")[1])
         : typeof match.id === "number"
-        ? match.id
+        ? Math.abs(match.id)
         : 0
+      : typeof match.id === "number"
+      ? Math.abs(match.id)
       : match.id);
 
   const domId = match.domId || `match-${match.id}`;

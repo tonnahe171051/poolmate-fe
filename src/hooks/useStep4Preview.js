@@ -194,6 +194,11 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
       return;
     }
 
+    // If in empty mode and assigning first player, switch to manual mode
+    if (bracketGenerationMode === "empty") {
+      setBracketGenerationMode("manual");
+    }
+
     setManualAssignments((prev) => {
       const existing = prev.find((a) => a.slotPosition === slotPosition);
 
@@ -215,9 +220,21 @@ export const useStep4Preview = (tournamentId, tournamentData) => {
 
   // Handle remove player assignment
   const handleRemoveAssignment = (slotPosition) => {
-    setManualAssignments((prev) =>
-      prev.filter((a) => a.slotPosition !== slotPosition)
-    );
+    setManualAssignments((prev) => {
+      const updated = prev.map((a) =>
+        a.slotPosition === slotPosition ? { ...a, tpId: null } : a
+      );
+
+      // If all assignments are now null, switch back to empty mode
+      const hasAnyAssignments = updated.some(
+        (a) => a.tpId !== null && a.tpId !== undefined
+      );
+      if (!hasAnyAssignments && bracketGenerationMode === "manual") {
+        setBracketGenerationMode("empty");
+      }
+
+      return updated;
+    });
     setManualAssignmentsEdited(true);
     message.success("Player removed");
   };
