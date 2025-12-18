@@ -1,5 +1,6 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Empty } from "antd";
+import { Empty, Modal, Button, Form, Input, message, Alert, Spin } from "antd";
+import { useNavigate } from "react-router-dom";
 import {
   TournamentStatus,
   getStatusLabel,
@@ -12,12 +13,23 @@ import {
   getStatusColor,
 } from "../../../constants/tournamentEnums";
 import tournamentService from "../../../services/tournamentService";
+import { playerService } from "../../../services";
+import { useAuth } from "../../../contexts/AuthContext";
 import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/tournamentOverview.css";
 
 const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
+  const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
   const [playerStats, setPlayerStats] = useState([]);
   const [playersMap, setPlayersMap] = useState({});
+  
+  // Join Tournament Modal State
+  const [showJoinModal, setShowJoinModal] = useState(false);
+  const [joinLoading, setJoinLoading] = useState(false);
+  const [profileLoading, setProfileLoading] = useState(false);
+  const [profileError, setProfileError] = useState(null);
+  const [joinForm] = Form.useForm();
 
   // Fetch players list to get country data
   useEffect(() => {
@@ -87,9 +99,89 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
     
-    const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
+    // ✅ FIX: Use toFixed(1) to show exact percentage like 99.6% instead of rounding to 100%
+    const rawPercentage = totalMatches > 0 ? (completedMatches / totalMatches) * 100 : 0;
+    const percentage = rawPercentage % 1 === 0 ? rawPercentage : parseFloat(rawPercentage.toFixed(1));
     
     return { percentage, completed: completedMatches, total: totalMatches };
+  };
+
+  // ========== JOIN TOURNAMENT HANDLERS ==========
+  
+  // Handle Join Tournament button click
+  const handleJoinClick = async () => {
+    if (!isAuthenticated) {
+      // Redirect to login with return URL
+      navigate('/login', { 
+        state: { 
+          from: `/tournaments/${tournament.id}`, 
+          action: 'join-tournament' 
+        } 
+      });
+      return;
+    }
+
+    // Open modal and fetch player profile
+    setShowJoinModal(true);
+    setProfileLoading(true);
+    setProfileError(null);
+
+    try {
+      const profiles = await playerService.getMyProfiles();
+      if (profiles && profiles.length > 0) {
+        const profile = profiles[0]; // Get first profile
+        
+        // Pre-fill form with profile data
+        joinForm.setFieldsValue({
+          displayName: profile.fullName || profile.displayName || '',
+          nickname: profile.nickname || '',
+          email: profile.email || '',
+          phone: profile.phone || '',
+          country: profile.country || '',
+          city: profile.city || '',
+        });
+      } else {
+        setProfileError('no-profile');
+      }
+    } catch (error) {
+      console.error('Error fetching player profile:', error);
+      if (error.response?.status === 404 || error.message?.includes('not found')) {
+        setProfileError('no-profile');
+      } else {
+        setProfileError('fetch-error');
+      }
+    } finally {
+      setProfileLoading(false);
+    }
+  };
+
+  // Handle Join Tournament form submit
+  const handleJoinSubmit = async (values) => {
+    setJoinLoading(true);
+    
+    try {
+      const result = await tournamentService.registerForTournament(tournament.id, {
+        displayName: values.displayName,
+        nickname: values.nickname || null,
+        email: values.email || null,
+        phone: values.phone || null,
+        country: values.country || null,
+        city: values.city || null,
+      });
+
+      message.success(result.message || 'Successfully registered for tournament!');
+      setShowJoinModal(false);
+      joinForm.resetFields();
+      
+      // Optionally refresh the page to show updated player count
+      window.location.reload();
+    } catch (error) {
+      console.error('Error registering for tournament:', error);
+      const errorMsg = error.response?.data?.message || 'Failed to register. Please try again.';
+      message.error(errorMsg);
+    } finally {
+      setJoinLoading(false);
+    }
   };
 
   // Get sorted players for results table
@@ -232,6 +324,9 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
     });
 
     if (isStatusUpcoming(tournament.status) && tournament.onlineRegistrationEnabled) {
+      const isFull = tournament.bracketSizeEstimate && 
+                     tournament.totalPlayers >= tournament.bracketSizeEstimate;
+      
       return (
         <div className="view-tournament__section">
           <div className="view-tournament__section-header">
@@ -247,7 +342,7 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               <div className="info-item">
                 <span className="info-label">Bracket Size</span>
                 <span className="info-value">
-                  {tournament.bracketSizeEstimate - tournament.totalPlayers} spots left
+                  {Math.max(0, tournament.bracketSizeEstimate - tournament.totalPlayers)} spots left
                 </span>
               </div>
             )}
@@ -258,7 +353,23 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
               </div>
             )}
           </div>
-          <button className="join-tournament-btn">Join Tournament</button>
+          <Button 
+            type="primary"
+            size="large"
+            className="join-tournament-btn"
+            onClick={handleJoinClick}
+            disabled={isFull}
+            style={{ 
+              backgroundColor: isFull ? '#d9d9d9' : '#E5B300', 
+              borderColor: isFull ? '#d9d9d9' : '#E5B300',
+              width: '100%',
+              height: '48px',
+              fontWeight: 600,
+              marginTop: '16px'
+            }}
+          >
+            {isFull ? 'Tournament Full' : 'Join Tournament'}
+          </Button>
         </div>
       );
     } else if (isStatusInProgress(tournament.status)) {
@@ -654,6 +765,143 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
           </div>
         )}
       </div>
+
+      {/* Join Tournament Modal */}
+      <Modal
+        title="Join Tournament"
+        open={showJoinModal}
+        onCancel={() => {
+          setShowJoinModal(false);
+          joinForm.resetFields();
+          setProfileError(null);
+        }}
+        footer={null}
+        width={500}
+        destroyOnClose
+      >
+        {profileLoading ? (
+          <div style={{ textAlign: 'center', padding: '40px 0' }}>
+            <Spin size="large" />
+            <div style={{ marginTop: 16, color: '#666' }}>Loading your profile...</div>
+          </div>
+        ) : profileError === 'no-profile' ? (
+          <div style={{ textAlign: 'center', padding: '20px 0' }}>
+            <Alert
+              type="warning"
+              showIcon
+              message="Player Profile Required"
+              description="You must create a player profile before registering for tournaments."
+              style={{ marginBottom: 20 }}
+            />
+            <Button 
+              type="primary" 
+              onClick={() => {
+                setShowJoinModal(false);
+                navigate('/profile/player');
+              }}
+            >
+              Create Player Profile
+            </Button>
+          </div>
+        ) : profileError === 'fetch-error' ? (
+          <Alert
+            type="error"
+            showIcon
+            message="Error"
+            description="Failed to load your profile. Please try again."
+          />
+        ) : (
+          <>
+            <Alert
+              type="info"
+              showIcon
+              message="Registration Info"
+              description={`You are registering for "${tournament.name}". Your registration will be pending until the organizer approves it.`}
+              style={{ marginBottom: 20 }}
+            />
+
+            <Form
+              form={joinForm}
+              layout="vertical"
+              onFinish={handleJoinSubmit}
+              requiredMark="optional"
+            >
+              <Form.Item
+                name="displayName"
+                label="Display Name"
+                rules={[{ required: true, message: 'Please enter your display name' }]}
+              >
+                <Input placeholder="Your name as shown in tournament" />
+              </Form.Item>
+
+              <Form.Item
+                name="nickname"
+                label="Nickname"
+              >
+                <Input placeholder="Optional nickname" />
+              </Form.Item>
+
+              <Form.Item
+                name="email"
+                label="Email"
+                rules={[{ type: 'email', message: 'Please enter a valid email' }]}
+              >
+                <Input placeholder="your@email.com" />
+              </Form.Item>
+
+              <Form.Item
+                name="phone"
+                label="Phone"
+                rules={[
+                  { 
+                    pattern: /^\+?\d{10,15}$/, 
+                    message: 'Phone must be 10-15 digits (optional leading +)' 
+                  }
+                ]}
+              >
+                <Input placeholder="0901234567 or +84901234567" />
+              </Form.Item>
+
+              <div style={{ display: 'flex', gap: 16 }}>
+                <Form.Item
+                  name="country"
+                  label="Country"
+                  style={{ flex: 1 }}
+                  rules={[
+                    { max: 2, message: 'Country code must be 2 characters (e.g., VN, US)' }
+                  ]}
+                >
+                  <Input placeholder="VN" maxLength={2} style={{ textTransform: 'uppercase' }} />
+                </Form.Item>
+
+                <Form.Item
+                  name="city"
+                  label="City"
+                  style={{ flex: 2 }}
+                >
+                  <Input placeholder="Hà Nội" />
+                </Form.Item>
+              </div>
+
+              <Form.Item style={{ marginBottom: 0, marginTop: 16 }}>
+                <div style={{ display: 'flex', gap: 12, justifyContent: 'flex-end' }}>
+                  <Button onClick={() => setShowJoinModal(false)}>
+                    Cancel
+                  </Button>
+                  <Button 
+                    type="primary" 
+                    htmlType="submit" 
+                    loading={joinLoading}
+                    style={{ backgroundColor: '#E5B300', borderColor: '#E5B300' }}
+                  >
+                    Register for Tournament
+                  </Button>
+                </div>
+              </Form.Item>
+            </Form>
+          </>
+        )}
+      </Modal>
     </div>
   );
 };

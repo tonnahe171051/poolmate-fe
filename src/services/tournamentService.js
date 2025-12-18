@@ -357,6 +357,28 @@ const tournamentService = {
       throw error;
     }
   },
+
+  // ========== TOURNAMENT REGISTRATION APIS ==========
+
+  /**
+   * Self-register for a tournament (requires player profile)
+   * POST /api/tournaments/{id}/register
+   * @param {number} tournamentId - Tournament ID
+   * @param {Object} data - { displayName, nickname?, email?, phone?, country?, city? }
+   * @returns {Promise<Object>} { id, message }
+   */
+  registerForTournament: async (tournamentId, data) => {
+    try {
+      const response = await axiosInstance.post(
+        `/Tournaments/${tournamentId}/register`,
+        data
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error registering for tournament:", error);
+      throw error;
+    }
+  },
 };
 
 export default tournamentService;

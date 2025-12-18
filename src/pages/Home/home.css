@@ -133,6 +133,37 @@
   color: white !important;
 }
 
+/* Become Organizer Button */
+.home-page .organizer-button {
+  height: 60px !important;
+  padding: 0 32px !important;
+  font-size: 1.1rem !important;
+  font-weight: 600 !important;
+  border-radius: 12px !important;
+  border: 2px solid #35374B !important;
+  color: #35374B !important;
+  background: white !important;
+  transition: all 0.3s ease !important;
+}
+
+.home-page .organizer-button:hover {
+  background: #35374B !important;
+  color: white !important;
+  transform: translateY(-2px) !important;
+  box-shadow: 0 6px 20px rgba(53, 55, 75, 0.25) !important;
+}
+
+.home-page .organizer-button.organizer-active {
+  background: linear-gradient(135deg, #52c41a 0%, #389e0d 100%) !important;
+  border-color: #52c41a !important;
+  color: white !important;
+}
+
+.home-page .organizer-button.organizer-active:hover {
+  background: linear-gradient(135deg, #389e0d 0%, #237804 100%) !important;
+  border-color: #389e0d !important;
+}
+
 /* Hero Image - Billiard Table Graphic */
 .home-page .hero-image {
   display: flex;

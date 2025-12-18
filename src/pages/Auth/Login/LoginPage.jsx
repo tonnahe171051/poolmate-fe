@@ -34,10 +34,18 @@ const LoginPage = () => {
   const onFinish = async (values) => {
     try {
       const response = await login(values);
-      // Redirect based on user role
-      if (response?.roles?.includes('Admin')) {
+      
+      // Redirect logic based on roles
+      const roles = response?.roles || [];
+      
+      if (roles.includes('Admin')) {
+        // Admin -> Admin dashboard
         navigate("/admin/dashboard");
+      } else if (roles.includes('Organizer')) {
+        // Organizer (with or without Player) -> Dashboard
+        navigate("/dashboard");
       } else {
+        // Player only or no role -> Home
         navigate("/");
       }
     } catch (error) {
