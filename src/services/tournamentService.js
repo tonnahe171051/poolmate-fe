@@ -379,6 +379,56 @@ const tournamentService = {
       throw error;
     }
   },
+
+  // ========== BULK IMPORT PLAYERS FROM EXCEL ==========
+
+  /**
+   * Import players from Excel file
+   * POST /api/Tournaments/{id}/players/import-excel
+   * @param {number} tournamentId - Tournament ID
+   * @param {File} file - Excel file (.xlsx or .xls)
+   * @returns {Promise<Object>} { addedCount, skipped: [] }
+   */
+  importPlayersFromExcel: async (tournamentId, file) => {
+    try {
+      const formData = new FormData();
+      formData.append("File", file);
+
+      const response = await axiosInstance.post(
+        `/Tournaments/${tournamentId}/players/import-excel`,
+        formData,
+        {
+          headers: {
+            "Content-Type": "multipart/form-data",
+          },
+        }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error importing players from Excel:", error);
+      throw error;
+    }
+  },
+
+  /**
+   * Download Excel template for players import
+   * GET /api/Tournaments/template/players
+   * @returns {Promise<Blob>} Excel file blob
+   */
+  downloadPlayersTemplate: async () => {
+    try {
+      const response = await axiosInstance.get(
+        "/Tournaments/template/players",
+        {
+          responseType: "blob",
+        }
+      );
+      return response.data;
+    } catch (error) {
+      console.error("Error downloading players template:", error);
+      throw error;
+    }
+  },
 };
 
 export default tournamentService;
