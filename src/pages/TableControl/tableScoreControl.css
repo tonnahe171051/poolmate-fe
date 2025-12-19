@@ -1,4 +1,8 @@
-/* Table Score Control - Yellow/White Theme */
+/* ========================================
+   TABLE SCORE CONTROL - Yellow/White Theme
+   ======================================== */
+
+/* Base Styles */
 .table-control {
   min-height: 100vh;
   background: linear-gradient(135deg, #FFFBF0 0%, #FFF8E1 100%);
@@ -50,6 +54,37 @@
   font-size: 18px;
 }
 
+/* Compact mode responsive */
+@media (max-width: 768px) {
+  .table-control--compact {
+    padding: 10px;
+  }
+  
+  .table-control--compact .match-status-badge {
+    font-size: 14px;
+    padding: 6px 12px;
+  }
+  
+  .table-control--compact .match-completed-banner {
+    padding: 10px 12px;
+    margin: 0 0 12px 0;
+  }
+  
+  .table-control--compact .player-card {
+    padding: 15px;
+  }
+  
+  .table-control--compact .player-card__score {
+    font-size: 48px;
+  }
+  
+  .table-control--compact .score-btn {
+    width: 45px;
+    height: 45px;
+    font-size: 18px;
+  }
+}
+
 /* Embedded Mode - in dashboard */
 .table-control--embedded {
   background: transparent;
@@ -81,14 +116,50 @@
   flex-wrap: wrap;
 }
 
+.table-control__title-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1;
+  min-width: 300px;
+}
+
 .table-control__title {
   font-size: 28px;
   font-weight: 700;
   color: #333;
   margin: 0;
   text-shadow: none;
-  flex: 1;
-  min-width: 300px;
+}
+
+/* Match Status Badges */
+.match-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font-size: 14px;
+  font-weight: 600;
+  width: fit-content;
+}
+
+.match-status-badge.completed {
+  background: linear-gradient(135deg, #fff7e6 0%, #fffbf0 100%);
+  border: 1.5px solid #faad14;
+  color: #ad6800;
+}
+
+.match-status-badge.in-progress {
+  background: linear-gradient(135deg, #e6f7ff 0%, #f0f9ff 100%);
+  border: 1.5px solid #1890ff;
+  color: #0050b3;
+}
+
+.match-status-badge.not-started {
+  background: linear-gradient(135deg, #f6f6f6 0%, #fafafa 100%);
+  border: 1.5px solid #d9d9d9;
+  color: #595959;
 }
 
 .table-control__race {
@@ -116,13 +187,26 @@
   text-shadow: 0 0 8px #4caf50;
 }
 
-@keyframes pulse {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.5;
-  }
+/* Match Completed Banner */
+.match-completed-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 16px 24px;
+  margin: 0 20px 20px 20px;
+  background: linear-gradient(135deg, #fff7e6 0%, #fffbf0 100%);
+  border: 2px solid #faad14;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(250, 173, 20, 0.2);
+  animation: slideDown 0.5s ease-out;
+}
+
+.match-completed-banner span {
+  font-size: 18px;
+  font-weight: 600;
+  color: #ad6800;
+  letter-spacing: 0.5px;
 }
 
 .table-control__content {
@@ -144,14 +228,6 @@
   box-shadow: 0 8px 32px rgba(229, 179, 0, 0.2);
   transition: all 0.3s ease;
   border: 3px solid #E5B300;
-}
-
-.player-card--left {
-  border-color: #E5B300;
-}
-
-.player-card--right {
-  border-color: #E5B300;
 }
 
 .player-card--winner {
@@ -317,7 +393,11 @@
   border-radius: 10px;
 }
 
-/* Responsive Design */
+/* ========================================
+   RESPONSIVE DESIGN
+   ======================================== */
+
+/* Tablet - 1200px and below */
 @media (max-width: 1200px) {
   .table-control__content {
     grid-template-columns: 1fr;
@@ -331,8 +411,15 @@
   .player-card__score {
     font-size: 80px;
   }
+  
+  /* Responsive for status badge */
+  .match-status-badge {
+    font-size: 15px;
+    padding: 7px 15px;
+  }
 }
 
+/* Mobile - 768px and below */
 @media (max-width: 768px) {
   .table-control {
     padding: 15px;
@@ -343,6 +430,12 @@
     gap: 15px;
     align-items: flex-start;
   }
+  
+  .table-control__title-section {
+    min-width: unset;
+    width: 100%;
+    gap: 8px;
+  }
 
   .table-control__title {
     font-size: 20px;
@@ -352,6 +445,33 @@
     font-size: 24px;
     align-self: stretch;
     text-align: center;
+  }
+  
+  .connection-status {
+    font-size: 20px;
+  }
+  
+  /* Match status badge responsive */
+  .match-status-badge {
+    padding: 8px 16px;
+    font-size: 16px;
+    gap: 6px;
+  }
+  
+  /* Completed banner responsive */
+  .match-completed-banner {
+    padding: 12px 16px;
+    margin: 0 10px 15px 10px;
+    gap: 10px;
+  }
+  
+  .match-completed-banner span {
+    font-size: 16px;
+    text-align: center;
+  }
+  
+  .match-completed-banner .anticon {
+    font-size: 20px !important;
   }
 
   .player-card {
@@ -384,5 +504,157 @@
 
   .match-time {
     font-size: 18px;
+  }
+}
+
+/* Extra Small - 480px and below */
+@media (max-width: 480px) {
+  .table-control {
+    padding: 10px;
+  }
+  
+  .table-control__header {
+    gap: 12px;
+    margin-bottom: 20px;
+    padding: 0 10px;
+  }
+  
+  .table-control__title {
+    font-size: 18px;
+  }
+  
+  .table-control__race {
+    font-size: 20px;
+    padding: 6px 12px;
+  }
+  
+  /* Compact status badge for small screens */
+  .match-status-badge {
+    padding: 6px 12px;
+    font-size: 14px;
+    gap: 5px;
+  }
+  
+  /* Compact completed banner */
+  .match-completed-banner {
+    padding: 10px 12px;
+    margin: 0 5px 10px 5px;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  
+  .match-completed-banner span {
+    font-size: 14px;
+    flex: 1 1 100%;
+    text-align: center;
+  }
+  
+  .match-completed-banner .anticon {
+    font-size: 18px !important;
+  }
+  
+  .table-control__content {
+    gap: 25px;
+    padding: 0 10px;
+  }
+  
+  .player-card {
+    padding: 15px;
+  }
+  
+  .player-card__name {
+    font-size: 18px;
+  }
+  
+  .player-card__rating {
+    font-size: 14px;
+  }
+  
+  .player-card__score {
+    font-size: 48px;
+  }
+  
+  .score-btn {
+    width: 50px;
+    height: 50px;
+    font-size: 20px;
+  }
+  
+  .rack-display {
+    padding: 15px 20px;
+  }
+  
+  .rack-label {
+    font-size: 18px;
+  }
+  
+  .ref-button {
+    width: 80px;
+    height: 80px;
+    font-size: 24px;
+  }
+  
+  .match-time {
+    font-size: 16px;
+    padding: 8px 15px;
+  }
+  
+  .table-control__footer {
+    margin-top: 30px;
+    padding: 0 10px;
+  }
+}
+
+/* Landscape Orientation */
+@media (max-width: 768px) and (orientation: landscape) {
+  .table-control {
+    padding: 10px;
+  }
+  
+  .table-control__header {
+    margin-bottom: 15px;
+  }
+  
+  .table-control__content {
+    gap: 20px;
+  }
+  
+  .player-card {
+    padding: 15px;
+  }
+  
+  .player-card__score {
+    font-size: 50px;
+    padding: 10px 0;
+  }
+  
+  .match-completed-banner {
+    padding: 10px 16px;
+    margin: 0 10px 10px 10px;
+  }
+}
+
+/* ========================================
+   ANIMATIONS
+   ======================================== */
+
+@keyframes pulse {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
   }
 }

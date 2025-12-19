@@ -1,7 +1,13 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams } from "react-router-dom";
 import { Spin, message } from "antd";
-import { PlusOutlined, MinusOutlined } from "@ant-design/icons";
+import {
+  PlusOutlined,
+  MinusOutlined,
+  TrophyOutlined,
+  PlayCircleOutlined,
+  ClockCircleOutlined,
+} from "@ant-design/icons";
 import { useTournamentHub } from "../../hooks/useTournamentHub";
 import liveScoreService from "../../services/liveScoreService";
 import tableService from "../../services/tableService";
@@ -35,6 +41,10 @@ const TableScoreControl = ({
   const handleMatchUpdated = useCallback(
     (matchData) => {
       if (match && matchData.id === match.id) {
+        // Check for status changes
+        const statusChanged =
+          matchData.status && matchData.status !== match.status;
+
         setMatch((prevMatch) => ({
           ...prevMatch,
           player1: {
@@ -52,8 +62,22 @@ const TableScoreControl = ({
                 : prevMatch.player2.score,
           },
           status: matchData.status || prevMatch.status,
+          winner: matchData.winner || prevMatch.winner,
           rowVersion: matchData.rowVersion || prevMatch.rowVersion,
         }));
+
+        // Show notifications for status changes
+        if (statusChanged) {
+          if (matchData.status === "Completed") {
+            const winner = matchData.winner?.name || "Unknown";
+            message.success({
+              content: `🏆 Match completed! Winner: ${winner}`,
+              duration: 5,
+            });
+          } else if (matchData.status === "NotStarted") {
+            message.info("Match has been reset");
+          }
+        }
 
         // Update current rack
         const totalRacks = (matchData.scoreP1 || 0) + (matchData.scoreP2 || 0);
@@ -68,10 +92,63 @@ const TableScoreControl = ({
     [match, onMatchUpdate]
   );
 
+  // Handle table updates from SignalR (table reassignment detection)
+  const handleTableUpdated = useCallback(
+    async (tableData) => {
+      console.log("[TableScoreControl] Table updated:", tableData);
+
+      // Check if this is our table
+      const parts = tableId.toString().split("-");
+      if (parts.length === 2) {
+        const tid = parseInt(parts[0]);
+        const tid2 = parseInt(parts[1]);
+
+        if (tableData.tableId === tid2 && tableData.tournamentId === tid) {
+          // Check if match changed
+          if (
+            tableData.currentMatchId &&
+            tableData.currentMatchId !== match?.id
+          ) {
+            message.warning(
+              "This table has been assigned to a different match. Reloading..."
+            );
+
+            // Reload match data
+            try {
+              const freshMatch = await liveScoreService.getActiveMatchForTable(
+                tid,
+                tid2,
+                tableToken
+              );
+
+              if (freshMatch && freshMatch.id !== match?.id) {
+                // Different match - reload entire component
+                window.location.reload();
+              } else if (!freshMatch) {
+                // No match on this table anymore
+                message.info("No active match on this table");
+                setMatch(null);
+              }
+            } catch (error) {
+              console.error("Error reloading match:", error);
+              message.error("Failed to reload match data");
+            }
+          } else if (!tableData.currentMatchId && match) {
+            // Table freed - no match assigned
+            message.info("Match has been removed from this table");
+            setMatch(null);
+          }
+        }
+      }
+    },
+    [tableId, match, tableToken]
+  );
+
   // Connect to SignalR for realtime updates (no token)
   const { isConnected } = useTournamentHub(tournamentId, null, {
     autoConnect: !!tournamentId,
     onMatchUpdated: handleMatchUpdated,
+    onTableUpdated: handleTableUpdated,
   });
 
   // Fetch active match for this table
@@ -274,16 +351,36 @@ const TableScoreControl = ({
         tableToken
       );
 
-      // Update with response data including new rowVersion
-      if (response.match) {
-        setMatch({
-          ...updatedMatch,
-          rowVersion: response.match.rowVersion,
+      // Check if match completed
+      if (response.isCompleted) {
+        // Show winner celebration
+        const winner = response.match.winner?.name || "Unknown";
+        message.success({
+          content: `🏆 ${winner} wins!`,
+          duration: 5,
         });
-      }
 
-      if (!compact) {
-        message.success("Score updated");
+        // Update match status
+        setMatch((prev) => ({
+          ...prev,
+          status: "Completed",
+          winner: response.match.winner,
+          rowVersion: response.match.rowVersion,
+        }));
+      } else {
+        // Update with response data including new rowVersion
+        if (response.match) {
+          setMatch({
+            ...updatedMatch,
+            rowVersion: response.match.rowVersion,
+            status: response.match.status,
+            winner: response.match.winner,
+          });
+        }
+
+        if (!compact) {
+          message.success("Score updated");
+        }
       }
     } catch (error) {
       console.error("Error updating score:", error);
@@ -390,6 +487,34 @@ const TableScoreControl = ({
     return `${sign}${absHours} hrs ${absMinutes} mins`;
   };
 
+  // Get match status badge component
+  const getMatchStatusBadge = () => {
+    if (!match) return null;
+
+    switch (match.status) {
+      case "Completed":
+        return (
+          <div className="match-status-badge completed">
+            <TrophyOutlined /> Completed - Winner: {match.winner?.name || "TBD"}
+          </div>
+        );
+      case "InProgress":
+        return (
+          <div className="match-status-badge in-progress">
+            <PlayCircleOutlined /> In Progress
+          </div>
+        );
+      case "NotStarted":
+        return (
+          <div className="match-status-badge not-started">
+            <ClockCircleOutlined /> Not Started
+          </div>
+        );
+      default:
+        return null;
+    }
+  };
+
   return (
     <div
       className={`table-control ${compact ? "table-control--compact" : ""} ${
@@ -398,9 +523,13 @@ const TableScoreControl = ({
     >
       {!compact && (
         <div className="table-control__header">
-          <h1 className="table-control__title">
-            {tableLabel || `Table ${match.tableId}`} - Match {match.matchNumber}
-          </h1>
+          <div className="table-control__title-section">
+            <h1 className="table-control__title">
+              {tableLabel || `Table ${match.tableId}`} - Match{" "}
+              {match.matchNumber}
+            </h1>
+            {getMatchStatusBadge()}
+          </div>
           <div className="table-control__race">
             <span>
               Race to {match.raceTo}/{match.raceTo}
@@ -414,6 +543,14 @@ const TableScoreControl = ({
               </span>
             )}
           </div>
+        </div>
+      )}
+
+      {/* Completed Match Banner */}
+      {match.status === "Completed" && (
+        <div className="match-completed-banner">
+          <TrophyOutlined style={{ fontSize: 24, color: "#faad14" }} />
+          <span>Match Completed - Winner: {match.winner?.name || "TBD"}</span>
         </div>
       )}
 
@@ -440,14 +577,22 @@ const TableScoreControl = ({
             <button
               className="score-btn score-btn--add"
               onClick={() => handleScoreChange(1, 1)}
-              disabled={updating || match.player1.score >= match.raceTo}
+              disabled={
+                updating ||
+                match.status === "Completed" ||
+                match.player1.score >= match.raceTo
+              }
             >
               <PlusOutlined />
             </button>
             <button
               className="score-btn score-btn--subtract"
               onClick={() => handleScoreChange(1, -1)}
-              disabled={updating || match.player1.score <= 0}
+              disabled={
+                updating ||
+                match.status === "Completed" ||
+                match.player1.score <= 0
+              }
             >
               <MinusOutlined />
             </button>
@@ -483,14 +628,22 @@ const TableScoreControl = ({
             <button
               className="score-btn score-btn--add"
               onClick={() => handleScoreChange(2, 1)}
-              disabled={updating || match.player2.score >= match.raceTo}
+              disabled={
+                updating ||
+                match.status === "Completed" ||
+                match.player2.score >= match.raceTo
+              }
             >
               <PlusOutlined />
             </button>
             <button
               className="score-btn score-btn--subtract"
               onClick={() => handleScoreChange(2, -1)}
-              disabled={updating || match.player2.score <= 0}
+              disabled={
+                updating ||
+                match.status === "Completed" ||
+                match.player2.score <= 0
+              }
             >
               <MinusOutlined />
             </button>
