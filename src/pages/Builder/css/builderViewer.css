@@ -64,6 +64,31 @@
   transition: all 0.3s ease;
 }
 
+.btn-toggle {
+  background: #F3F4F6;
+  color: #374151;
+  border: 1px solid #E5E7EB;
+}
+
+.btn-toggle:hover {
+  background: #E5E7EB;
+  border-color: #D1D5DB;
+  transform: translateY(-1px);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.btn-toggle.active {
+  background: #E5B300;
+  color: #1a1a1a;
+  border-color: #E5B300;
+}
+
+.btn-toggle.active:hover {
+  background: #FBBF24;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(229, 179, 0, 0.3);
+}
+
 .btn-setup {
   background: #F3F4F6;
   color: #374151;
@@ -145,6 +170,23 @@
   flex-direction: column; /* Add flex-direction */
 }
 
+/* Layout Adjustments for Hidden Columns */
+.viewer-main.hide-status {
+  grid-template-columns: 1fr 380px;
+}
+
+.viewer-main.hide-tables {
+  grid-template-columns: 280px 1fr;
+}
+
+.viewer-main.hide-status.hide-tables {
+  grid-template-columns: 1fr;
+}
+
+.viewer-main.hide-status.hide-tables .viewer-main__center {
+  max-width: 100%;
+}
+
 /* Scrollbar Styling */
 .viewer-main__left::-webkit-scrollbar,
 .viewer-main__right::-webkit-scrollbar {
@@ -173,12 +215,36 @@
   .viewer-main {
     grid-template-columns: 260px 1fr 340px;
   }
+
+  .viewer-main.hide-status {
+    grid-template-columns: 1fr 340px;
+  }
+
+  .viewer-main.hide-tables {
+    grid-template-columns: 260px 1fr;
+  }
+
+  .viewer-main.hide-status.hide-tables {
+    grid-template-columns: 1fr;
+  }
 }
 
 @media (max-width: 1400px) {
   .viewer-main {
     grid-template-columns: 240px 1fr 320px;
     gap: 12px;
+  }
+
+  .viewer-main.hide-status {
+    grid-template-columns: 1fr 320px;
+  }
+
+  .viewer-main.hide-tables {
+    grid-template-columns: 240px 1fr;
+  }
+
+  .viewer-main.hide-status.hide-tables {
+    grid-template-columns: 1fr;
   }
 
   .viewer-header__title h1 {
@@ -236,13 +302,19 @@
   .viewer-header__actions {
     width: 100%;
     justify-content: space-between;
+    flex-wrap: wrap;
   }
 
   .viewer-header__actions button {
-    flex: 1;
+    flex: 1 1 auto;
+    min-width: 120px;
     justify-content: center;
     padding: 6px 12px;
     font-size: 13px;
+  }
+
+  .viewer-header__actions button span {
+    font-size: 16px;
   }
 
   .viewer-main {

@@ -15,6 +15,8 @@ const BuilderViewer = () => {
   const [tournament, setTournament] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0); // Force re-render on bracket update
+  const [showStatus, setShowStatus] = useState(true); // Toggle tournament status visibility
+  const [showTables, setShowTables] = useState(true); // Toggle tables visibility
 
   const fetchTournamentData = async () => {
     try {
@@ -218,6 +220,22 @@ const BuilderViewer = () => {
             <h1>{tournament?.name || "Tournament Viewer"}</h1>
           </div>
           <div className="viewer-header__actions">
+            <button
+              className={`btn-toggle ${!showStatus ? "active" : ""}`}
+              onClick={() => setShowStatus(!showStatus)}
+              title={showStatus ? "Hide Status" : "Show Status"}
+            >
+              <span>{showStatus ? "📊" : "📊"}</span>{" "}
+              {showStatus ? "Hide Status" : "Show Status"}
+            </button>
+            <button
+              className={`btn-toggle ${!showTables ? "active" : ""}`}
+              onClick={() => setShowTables(!showTables)}
+              title={showTables ? "Hide Tables" : "Show Tables"}
+            >
+              <span>{showTables ? "🎱" : "🎱"}</span>{" "}
+              {showTables ? "Hide Tables" : "Show Tables"}
+            </button>
             <button className="btn-setup" onClick={handleNavigateToSetup}>
               <span>⚙️</span> Setup
             </button>
@@ -231,15 +249,21 @@ const BuilderViewer = () => {
         </div>
 
         {/* Main Content - 3 Columns */}
-        <div className="viewer-main">
+        <div
+          className={`viewer-main ${!showStatus ? "hide-status" : ""} ${
+            !showTables ? "hide-tables" : ""
+          }`}
+        >
           {/* Left: Tournament Status */}
-          <div className="viewer-main__left">
-            <TournamentStatus
-              key={refreshKey}
-              tournament={tournament}
-              onTournamentStarted={handleTournamentStarted}
-            />
-          </div>
+          {showStatus && (
+            <div className="viewer-main__left">
+              <TournamentStatus
+                key={refreshKey}
+                tournament={tournament}
+                onTournamentStarted={handleTournamentStarted}
+              />
+            </div>
+          )}
 
           {/* Center: Bracket */}
           <div className="viewer-main__center">
@@ -250,9 +274,11 @@ const BuilderViewer = () => {
           </div>
 
           {/* Right: Tables */}
-          <div className="viewer-main__right">
-            <ViewerTables tournament={tournament} />
-          </div>
+          {showTables && (
+            <div className="viewer-main__right">
+              <ViewerTables tournament={tournament} />
+            </div>
+          )}
         </div>
       </div>
     </div>
