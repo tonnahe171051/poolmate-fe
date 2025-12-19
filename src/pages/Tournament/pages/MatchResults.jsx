@@ -1,17 +1,10 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { useParams } from "react-router-dom";
-import {
-  Select,
-  Spin,
-  Empty,
-  Input,
-} from "antd";
-import {
-  SearchOutlined,
-} from "@ant-design/icons";
+import { Select, Spin, Empty, Input } from "antd";
+import { SearchOutlined } from "@ant-design/icons";
 import CountryFlag from "../../../components/common/CountryFlag";
 import { tournamentService } from "../../../services";
-import tournamentHubService from "../../../services/tournamentHubService";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import { useAuth } from "../../../contexts/AuthContext";
 import "../css/matchResults.css";
 
@@ -20,14 +13,15 @@ const { Option } = Select;
 const MatchResults = ({ tournament }) => {
   const { token } = useAuth();
   const { id: urlTournamentId } = useParams();
-  
+
   // Get tournamentId from props first, fallback to URL params
-  const tournamentId = tournament?.id || (urlTournamentId ? parseInt(urlTournamentId) : null);
-  
+  const tournamentId =
+    tournament?.id || (urlTournamentId ? parseInt(urlTournamentId) : null);
+
   // State
   const [allMatches, setAllMatches] = useState([]);
   const [loading, setLoading] = useState(false);
-  
+
   // Filters
   const [filters, setFilters] = useState({
     status: null,
@@ -35,17 +29,17 @@ const MatchResults = ({ tournament }) => {
     roundNo: null,
     search: "",
   });
-  
+
   // Available rounds for filter
   const [availableRounds, setAvailableRounds] = useState([]);
 
   // Extract all matches from bracket data
   const extractMatchesFromBracket = useCallback((data) => {
     if (!data || !data.stages) return [];
-    
+
     const matches = [];
     const rounds = new Set();
-    
+
     for (const stage of data.stages) {
       for (const bracket of stage.brackets || []) {
         for (const round of bracket.rounds || []) {
@@ -61,7 +55,7 @@ const MatchResults = ({ tournament }) => {
         }
       }
     }
-    
+
     setAvailableRounds([...rounds].sort((a, b) => a - b));
     return matches;
   }, []);
@@ -69,13 +63,13 @@ const MatchResults = ({ tournament }) => {
   // Load bracket data
   const loadBracket = useCallback(async () => {
     if (!tournamentId) return;
-    
+
     try {
       setLoading(true);
-      
+
       const response = await tournamentService.getBracket(tournamentId);
       console.log("Bracket response:", response);
-      
+
       if (response) {
         const extractedMatches = extractMatchesFromBracket(response);
         console.log("Extracted matches:", extractedMatches);
@@ -96,117 +90,78 @@ const MatchResults = ({ tournament }) => {
     loadBracket();
   }, [loadBracket]);
 
-  // Setup SignalR connection and listeners
-  // IMPORTANT: Setup listeners BEFORE connection starts
-  useEffect(() => {
-    if (!tournamentId || !token) {
-      return;
-    }
+  // ✅ SignalR connection using hook
+  const handleMatchUpdated = useCallback(() => {
+    console.log("[MatchResults] Match updated - reloading bracket");
+    loadBracket();
+  }, [loadBracket]);
 
-    let cleanup;
+  const handleBracketUpdated = useCallback(() => {
+    console.log("[MatchResults] Bracket updated - reloading bracket");
+    loadBracket();
+  }, [loadBracket]);
 
-    const setupSignalR = async () => {
-      try {
-        // Step 1: Start connection
-        await tournamentHubService.startConnection(token);
-
-        // Step 2: Join tournament group (AFTER connection starts!)
-        const joined = await tournamentHubService.joinTournament(tournamentId);
-        if (!joined) {
-          return;
-        }
-
-        // Step 3: Setup event listeners
-        const handleMatchUpdate = (match) => {
-          loadBracket();
-        };
-
-        const handleTableUpdate = (table) => {
-          loadBracket();
-        };
-
-        const handleBracketUpdate = (data) => {
-          loadBracket();
-        };
-
-        // Register listeners
-        tournamentHubService.onMatchUpdated(handleMatchUpdate);
-        tournamentHubService.onTableUpdated(handleTableUpdate);
-        tournamentHubService.onBracketUpdated(handleBracketUpdate);
-
-        // Set cleanup function
-        cleanup = () => {
-          tournamentHubService.offMatchUpdated(handleMatchUpdate);
-          tournamentHubService.offTableUpdated(handleTableUpdate);
-          tournamentHubService.offBracketUpdated(handleBracketUpdate);
-        };
-      } catch (err) {
-        console.error("Error setting up SignalR:", err);
-      }
-    };
-
-    setupSignalR();
-
-    return () => {
-      if (cleanup && typeof cleanup === 'function') {
-        cleanup();
-      }
-    }
-  }, [tournamentId, token, loadBracket]);
+  useTournamentHub(tournamentId, token, {
+    autoConnect: !!tournamentId && !!token,
+    onMatchUpdated: handleMatchUpdated,
+    onTableUpdated: handleMatchUpdated, // Table updates also affect matches
+    onBracketUpdated: handleBracketUpdated,
+  });
 
   // Filter handlers
   const handleStatusChange = (value) => {
-    setFilters(prev => ({ ...prev, status: value }));
+    setFilters((prev) => ({ ...prev, status: value }));
   };
 
   const handleBracketSideChange = (value) => {
-    setFilters(prev => ({ ...prev, bracketSide: value }));
+    setFilters((prev) => ({ ...prev, bracketSide: value }));
   };
 
   const handleRoundChange = (value) => {
-    setFilters(prev => ({ ...prev, roundNo: value }));
+    setFilters((prev) => ({ ...prev, roundNo: value }));
   };
 
   const handleSearchChange = (e) => {
-    setFilters(prev => ({ ...prev, search: e.target.value }));
+    setFilters((prev) => ({ ...prev, search: e.target.value }));
   };
 
   // Apply filters to matches
   const getFilteredMatches = useCallback(() => {
     let filtered = [...allMatches];
-    
+
     // Filter by status
     if (filters.status) {
-      filtered = filtered.filter(m => m.status === filters.status);
+      filtered = filtered.filter((m) => m.status === filters.status);
     }
-    
+
     // Filter by bracket side
     if (filters.bracketSide) {
-      filtered = filtered.filter(m => m.bracketSide === filters.bracketSide);
+      filtered = filtered.filter((m) => m.bracketSide === filters.bracketSide);
     }
-    
+
     // Filter by round
     if (filters.roundNo) {
-      filtered = filtered.filter(m => m.roundNo === filters.roundNo);
+      filtered = filtered.filter((m) => m.roundNo === filters.roundNo);
     }
-    
+
     // Filter by search
     if (filters.search) {
       const searchLower = filters.search.toLowerCase();
-      filtered = filtered.filter(m => 
-        m.player1?.name?.toLowerCase().includes(searchLower) ||
-        m.player2?.name?.toLowerCase().includes(searchLower) ||
-        m.tableLabel?.toLowerCase().includes(searchLower)
+      filtered = filtered.filter(
+        (m) =>
+          m.player1?.name?.toLowerCase().includes(searchLower) ||
+          m.player2?.name?.toLowerCase().includes(searchLower) ||
+          m.tableLabel?.toLowerCase().includes(searchLower)
       );
     }
-    
+
     return filtered;
   }, [allMatches, filters]);
 
   // Group matches by round
   const groupMatchesByRound = useCallback((matches) => {
     const grouped = {};
-    
+
     for (const match of matches) {
       const roundKey = match.roundNo || 0;
       if (!grouped[roundKey]) {
@@ -218,7 +173,7 @@ const MatchResults = ({ tournament }) => {
       }
       grouped[roundKey].matches.push(match);
     }
-    
+
     // Sort by round number
     return Object.values(grouped).sort((a, b) => a.roundNo - b.roundNo);
   }, []);
@@ -247,9 +202,11 @@ const MatchResults = ({ tournament }) => {
     };
 
     return (
-      <div 
-        key={match.id} 
-        className={`match-result-row ${isInProgress ? "match-result-row--live" : ""} ${isCompleted ? "match-result-row--completed" : ""}`}
+      <div
+        key={match.id}
+        className={`match-result-row ${
+          isInProgress ? "match-result-row--live" : ""
+        } ${isCompleted ? "match-result-row--completed" : ""}`}
       >
         {/* Table Number */}
         <div className="match-result-row__table">
@@ -257,7 +214,11 @@ const MatchResults = ({ tournament }) => {
         </div>
 
         {/* Player 1 */}
-        <div className={`match-result-row__player match-result-row__player--left ${p1IsWinner ? "winner" : ""}`}>
+        <div
+          className={`match-result-row__player match-result-row__player--left ${
+            p1IsWinner ? "winner" : ""
+          }`}
+        >
           <span className="player-name">{match.player1?.name || "TBD"}</span>
           {match.player1?.country && (
             <CountryFlag countryCode={match.player1.country} size="small" />
@@ -265,7 +226,11 @@ const MatchResults = ({ tournament }) => {
         </div>
 
         {/* Score Player 1 */}
-        <div className={`match-result-row__score ${p1IsWinner ? "score--winner" : ""}`}>
+        <div
+          className={`match-result-row__score ${
+            p1IsWinner ? "score--winner" : ""
+          }`}
+        >
           <span>{match.scoreP1 ?? "-"}</span>
         </div>
 
@@ -275,12 +240,20 @@ const MatchResults = ({ tournament }) => {
         </div>
 
         {/* Score Player 2 */}
-        <div className={`match-result-row__score ${p2IsWinner ? "score--winner" : ""}`}>
+        <div
+          className={`match-result-row__score ${
+            p2IsWinner ? "score--winner" : ""
+          }`}
+        >
           <span>{match.scoreP2 ?? "-"}</span>
         </div>
 
         {/* Player 2 */}
-        <div className={`match-result-row__player match-result-row__player--right ${p2IsWinner ? "winner" : ""}`}>
+        <div
+          className={`match-result-row__player match-result-row__player--right ${
+            p2IsWinner ? "winner" : ""
+          }`}
+        >
           {match.player2?.country && (
             <CountryFlag countryCode={match.player2.country} size="small" />
           )}
@@ -289,9 +262,7 @@ const MatchResults = ({ tournament }) => {
 
         {/* Match Info */}
         <div className="match-result-row__info">
-          <div className="match-time">
-            {match.scheduledDisplay || ""}
-          </div>
+          <div className="match-time">{match.scheduledDisplay || ""}</div>
           <div className="match-next">
             #{match.positionInRound} / {getNextMatchInfo()}
           </div>
@@ -305,7 +276,9 @@ const MatchResults = ({ tournament }) => {
     return (
       <div key={roundGroup.roundNo} className="round-section">
         <div className="round-header">
-          <span className="round-title">ROUND {roundGroup.roundNo} - RACE TO {roundGroup.raceTo || "?"}</span>
+          <span className="round-title">
+            ROUND {roundGroup.roundNo} - RACE TO {roundGroup.raceTo || "?"}
+          </span>
         </div>
         <div className="round-matches">
           {roundGroup.matches.map(renderMatchRow)}
@@ -326,7 +299,7 @@ const MatchResults = ({ tournament }) => {
           className="search-input"
           allowClear
         />
-        
+
         <Select
           placeholder="Status"
           value={filters.status}
@@ -358,8 +331,10 @@ const MatchResults = ({ tournament }) => {
           allowClear
           className="filter-select"
         >
-          {availableRounds.map(r => (
-            <Option key={r} value={r}>Round {r}</Option>
+          {availableRounds.map((r) => (
+            <Option key={r} value={r}>
+              Round {r}
+            </Option>
           ))}
         </Select>
       </div>
@@ -372,15 +347,21 @@ const MatchResults = ({ tournament }) => {
         </div>
         <div className="stat-item stat-item--live">
           <span className="stat-label">In Progress</span>
-          <span className="stat-value">{allMatches.filter(m => m.status === "InProgress").length}</span>
+          <span className="stat-value">
+            {allMatches.filter((m) => m.status === "InProgress").length}
+          </span>
         </div>
         <div className="stat-item stat-item--completed">
           <span className="stat-label">Completed</span>
-          <span className="stat-value">{allMatches.filter(m => m.status === "Completed").length}</span>
+          <span className="stat-value">
+            {allMatches.filter((m) => m.status === "Completed").length}
+          </span>
         </div>
         <div className="stat-item stat-item--pending">
           <span className="stat-label">Not Started</span>
-          <span className="stat-value">{allMatches.filter(m => m.status === "NotStarted").length}</span>
+          <span className="stat-value">
+            {allMatches.filter((m) => m.status === "NotStarted").length}
+          </span>
         </div>
       </div>
 
@@ -392,10 +373,7 @@ const MatchResults = ({ tournament }) => {
             <p>Loading matches...</p>
           </div>
         ) : groupedMatches.length === 0 ? (
-          <Empty 
-            description="No matches found" 
-            className="matches-empty"
-          />
+          <Empty description="No matches found" className="matches-empty" />
         ) : (
           <div className="matches-list">
             {groupedMatches.map(renderRoundSection)}

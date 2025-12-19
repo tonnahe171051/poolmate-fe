@@ -1,21 +1,24 @@
 import React, { useState, useMemo, useCallback, useEffect } from "react";
 import ReactCountryFlag from "react-country-flag";
-import { 
-  LeftOutlined, 
-  TrophyOutlined, 
+import {
+  LeftOutlined,
+  TrophyOutlined,
   FilterOutlined,
-  EyeOutlined 
+  EyeOutlined,
 } from "@ant-design/icons";
 import { Spin, Select, Radio, Space, Alert, Empty } from "antd";
 import ViewBracket from "../../../components/Bracket/ViewBracket";
 import tournamentService from "../../../services/tournamentService";
-import tournamentHubService from "../../../services/tournamentHubService";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import { useAuth } from "../../../contexts/AuthContext";
 import "../css/tournamentBracket.css";
 
 const { Option } = Select;
 
-const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) => {
+const TournamentBracket = ({
+  tournamentData,
+  tournamentId: propTournamentId,
+}) => {
   const { token } = useAuth();
   const [showBracket, setShowBracket] = useState(false);
   const [bracketData, setBracketData] = useState(null);
@@ -47,63 +50,23 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
     }
   }, [tournamentId]);
 
-  // Setup SignalR connection and listeners
-  // IMPORTANT: Setup listeners BEFORE connection starts
-  useEffect(() => {
-    if (!tournamentId || !token) {
-      return;
-    }
+  // ✅ SignalR connection using hook
+  const handleMatchUpdated = useCallback(() => {
+    console.log("[TournamentBracket] Match updated - refetching bracket");
+    fetchBracket();
+  }, [fetchBracket]);
 
-    let cleanup;
+  const handleBracketUpdated = useCallback(() => {
+    console.log("[TournamentBracket] Bracket updated - refetching bracket");
+    fetchBracket();
+  }, [fetchBracket]);
 
-    const setupSignalR = async () => {
-      try {
-        // Step 1: Start connection
-        await tournamentHubService.startConnection(token);
-
-        // Step 2: Join tournament group (AFTER connection starts!)
-        const joined = await tournamentHubService.joinTournament(tournamentId);
-        if (!joined) {
-          return;
-        }
-
-        // Step 3: Setup event listeners
-        const handleMatchUpdate = (match) => {
-          fetchBracket();
-        };
-
-        const handleTableUpdate = (table) => {
-          fetchBracket();
-        };
-
-        const handleBracketUpdate = (data) => {
-          fetchBracket();
-        };
-
-        // Register listeners
-        tournamentHubService.onMatchUpdated(handleMatchUpdate);
-        tournamentHubService.onTableUpdated(handleTableUpdate);
-        tournamentHubService.onBracketUpdated(handleBracketUpdate);
-
-        // Set cleanup function
-        cleanup = () => {
-          tournamentHubService.offMatchUpdated(handleMatchUpdate);
-          tournamentHubService.offTableUpdated(handleTableUpdate);
-          tournamentHubService.offBracketUpdated(handleBracketUpdate);
-        };
-      } catch (err) {
-        console.error("Error setting up SignalR:", err);
-      }
-    };
-
-    setupSignalR();
-
-    return () => {
-      if (cleanup && typeof cleanup === 'function') {
-        cleanup();
-      }
-    }
-  }, [tournamentId, token, fetchBracket]);
+  useTournamentHub(tournamentId, token, {
+    autoConnect: !!tournamentId && !!token,
+    onMatchUpdated: handleMatchUpdated,
+    onTableUpdated: handleMatchUpdated, // Table updates also affect bracket
+    onBracketUpdated: handleBracketUpdated,
+  });
 
   // Initial fetch
   useEffect(() => {
@@ -118,7 +81,9 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
   // Bracket mode (single/double)
   const bracketMode = useMemo(() => {
     if (!currentStage) return "single";
-    return currentStage.type?.toLowerCase().includes("double") ? "double" : "single";
+    return currentStage.type?.toLowerCase().includes("double")
+      ? "double"
+      : "single";
   }, [currentStage]);
 
   // Filter brackets based on filter mode
@@ -177,52 +142,59 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
     currentStage.brackets.forEach((bracket) => {
       bracket.rounds?.forEach((round) => {
         const key = `${bracket.bracketSide}-R${round.roundNo}`;
-        const raceTo = round.matches?.[0]?.raceTo || tournamentData?.winnersRaceTo || 7;
-        
+        const raceTo =
+          round.matches?.[0]?.raceTo || tournamentData?.winnersRaceTo || 7;
+
         if (!roundsMap.has(key)) {
           roundsMap.set(key, {
             roundNo: round.roundNo,
             bracketSide: bracket.bracketSide,
             raceTo: raceTo,
             label: `${bracket.bracketSide} Round ${round.roundNo}`,
-            matches: []
+            matches: [],
           });
         }
-        
+
         round.matches?.forEach((match) => {
           // Skip TBD matches (no players)
-          const hasPlayers = (match.player1?.name && match.player1.name !== "TBD") || 
-                             (match.player2?.name && match.player2.name !== "TBD");
-          
+          const hasPlayers =
+            (match.player1?.name && match.player1.name !== "TBD") ||
+            (match.player2?.name && match.player2.name !== "TBD");
+
           if (!match.isBye && hasPlayers) {
             roundsMap.get(key).matches.push({
               ...match,
               bracketSide: bracket.bracketSide,
               raceTo: match.raceTo || raceTo,
-              tableSequence: tableSequence++
+              tableSequence: tableSequence++,
             });
           }
         });
       });
     });
 
-    return Array.from(roundsMap.values()).filter(r => r.matches.length > 0);
+    return Array.from(roundsMap.values()).filter((r) => r.matches.length > 0);
   }, [currentStage, tournamentData]);
 
   // Filter matches by filter mode
   const filteredRounds = useMemo(() => {
     if (filterMode === "all") return matchesByRound;
-    if (filterMode === "winners") return matchesByRound.filter(r => r.bracketSide === "Winners");
-    if (filterMode === "losers") return matchesByRound.filter(r => r.bracketSide === "Losers");
+    if (filterMode === "winners")
+      return matchesByRound.filter((r) => r.bracketSide === "Winners");
+    if (filterMode === "losers")
+      return matchesByRound.filter((r) => r.bracketSide === "Losers");
     return matchesByRound;
   }, [matchesByRound, filterMode]);
 
   // Get status color
   const getStatusClass = (status) => {
     switch (status) {
-      case "Completed": return "status-completed";
-      case "InProgress": return "status-inprogress";
-      default: return "status-notstarted";
+      case "Completed":
+        return "status-completed";
+      case "InProgress":
+        return "status-inprogress";
+      default:
+        return "status-notstarted";
     }
   };
 
@@ -235,7 +207,7 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
         day: "numeric",
         hour: "numeric",
         minute: "2-digit",
-        hour12: true
+        hour12: true,
       });
     }
     return "TBD";
@@ -287,45 +259,45 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
         /* Full Screen Bracket View */
         <div className="bracket bracket-fullscreen">
           <div className="bracket bracket-fullscreen-header">
-            <button 
+            <button
               className="bracket bracket-back-btn"
               onClick={() => setShowBracket(false)}
             >
               <LeftOutlined /> Back to Matches
             </button>
 
-          {/* Stage & Filter Controls */}
-          <div className="bracket bracket-controls">
-            {bracketData.isMultiStage && bracketData.stages?.length > 1 && (
-              <Select
-                value={selectedStage}
-                onChange={setSelectedStage}
-                style={{ minWidth: 150 }}
-              >
-                {bracketData.stages.map((stage, idx) => (
-                  <Option key={idx} value={idx}>
-                    <Space>
-                      <TrophyOutlined />
-                      Stage {stage.stageNo}
-                    </Space>
-                  </Option>
-                ))}
-              </Select>
-            )}
+            {/* Stage & Filter Controls */}
+            <div className="bracket bracket-controls">
+              {bracketData.isMultiStage && bracketData.stages?.length > 1 && (
+                <Select
+                  value={selectedStage}
+                  onChange={setSelectedStage}
+                  style={{ minWidth: 150 }}
+                >
+                  {bracketData.stages.map((stage, idx) => (
+                    <Option key={idx} value={idx}>
+                      <Space>
+                        <TrophyOutlined />
+                        Stage {stage.stageNo}
+                      </Space>
+                    </Option>
+                  ))}
+                </Select>
+              )}
 
-            {bracketMode === "double" && (
-              <Radio.Group
-                value={filterMode}
-                onChange={(e) => setFilterMode(e.target.value)}
-                buttonStyle="solid"
-                size="small"
-              >
-                <Radio.Button value="all">All</Radio.Button>
-                <Radio.Button value="winners">Winners</Radio.Button>
-                <Radio.Button value="losers">Losers</Radio.Button>
-              </Radio.Group>
-            )}
-          </div>
+              {bracketMode === "double" && (
+                <Radio.Group
+                  value={filterMode}
+                  onChange={(e) => setFilterMode(e.target.value)}
+                  buttonStyle="solid"
+                  size="small"
+                >
+                  <Radio.Button value="all">All</Radio.Button>
+                  <Radio.Button value="winners">Winners</Radio.Button>
+                  <Radio.Button value="losers">Losers</Radio.Button>
+                </Radio.Group>
+              )}
+            </div>
           </div>
 
           <div className="bracket bracket-fullscreen-content">
@@ -401,15 +373,19 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
                   {/* Round Header */}
                   <div className="bracket round-header">
                     <span className="bracket round-title">{round.label}</span>
-                    <span className="bracket round-race">Race to {round.raceTo}</span>
+                    <span className="bracket round-race">
+                      Race to {round.raceTo}
+                    </span>
                   </div>
 
                   {/* Matches */}
                   <div className="bracket matches-list">
                     {round.matches.map((match) => (
-                      <div 
-                        key={match.id} 
-                        className={`bracket match-row ${getStatusClass(match.status)}`}
+                      <div
+                        key={match.id}
+                        className={`bracket match-row ${getStatusClass(
+                          match.status
+                        )}`}
                       >
                         {/* Table Label */}
                         <div className="bracket match-table">
@@ -434,11 +410,19 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
 
                           {/* Score */}
                           <div className="bracket match-score">
-                            <span className={`score ${match.scoreP1 >= match.raceTo ? 'winner' : ''}`}>
+                            <span
+                              className={`score ${
+                                match.scoreP1 >= match.raceTo ? "winner" : ""
+                              }`}
+                            >
                               {match.scoreP1 ?? 0}
                             </span>
                             <span className="score-divider">-</span>
-                            <span className={`score ${match.scoreP2 >= match.raceTo ? 'winner' : ''}`}>
+                            <span
+                              className={`score ${
+                                match.scoreP2 >= match.raceTo ? "winner" : ""
+                              }`}
+                            >
                               {match.scoreP2 ?? 0}
                             </span>
                           </div>
@@ -476,7 +460,7 @@ const TournamentBracket = ({ tournamentData, tournamentId: propTournamentId }) =
           </div>
 
           {/* Floating View Bracket Button */}
-          <button 
+          <button
             className="bracket view-bracket-btn"
             onClick={() => setShowBracket(true)}
             title="View Bracket"

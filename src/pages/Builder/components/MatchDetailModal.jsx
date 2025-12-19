@@ -25,8 +25,9 @@ import {
   Typography,
 } from "antd";
 import dayjs from "dayjs";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import CountryFlag from "../../../components/common/CountryFlag";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import tournamentService from "../../../services/tournamentService";
 import "./matchDetailModal.css";
 
@@ -91,6 +92,53 @@ const MatchDetailModal = ({
 
     fetchTables();
   }, [visible, tournament?.id]);
+
+  // ✅ SignalR real-time updates
+  const handleMatchUpdated = useCallback(
+    (matchData) => {
+      // Only update if this is the same match we're viewing
+      if (matchData.id === match?.id) {
+        console.log(
+          "[MatchDetailModal] Match updated from SignalR:",
+          matchData
+        );
+
+        // Update local state with new data
+        setScoreP1(matchData.scoreP1 ?? null);
+        setScoreP2(matchData.scoreP2 ?? null);
+        setRaceTo(matchData.raceTo ?? null);
+        setTableId(matchData.tableId ?? null);
+        setMatchStatus(matchData.status || "NotStarted");
+        setWinnerTpId(matchData.winner?.tpId ?? null);
+
+        if (matchData.scheduledUtc) {
+          setScheduledDate(dayjs(matchData.scheduledUtc));
+        }
+
+        // Show notification if in edit mode
+        if (editMode) {
+          message.warning(
+            "This match was updated by another user. Your changes may conflict."
+          );
+        } else {
+          message.info("Match updated");
+        }
+
+        // Notify parent to refresh
+        if (onUpdate) {
+          onUpdate(matchData);
+        }
+      }
+    },
+    [match?.id, editMode, onUpdate]
+  );
+
+  // Connect to SignalR for real-time updates
+  const token = localStorage.getItem("token");
+  useTournamentHub(tournament?.id, token, {
+    autoConnect: !!tournament?.id && !!visible,
+    onMatchUpdated: handleMatchUpdated,
+  });
 
   if (!match) {
     return null;

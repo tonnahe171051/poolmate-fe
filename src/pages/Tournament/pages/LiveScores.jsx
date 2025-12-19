@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { Spin, Empty } from "antd";
-import tournamentHubService from "../../../services/tournamentHubService";
+import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import tournamentService from "../../../services/tournamentService";
 import tableService from "../../../services/tableService";
 import CountryFlag from "../../../components/common/CountryFlag";
@@ -110,52 +110,55 @@ const LiveScores = ({ tournament }) => {
     }
   }, [tournament?.id]);
 
-  // Subscribe to SignalR events (connection already established in ViewTournament)
-  useEffect(() => {
-    if (!tournament?.id) return;
-
-    console.log("[LiveScores] Subscribing to SignalR events...");
-
-    // Subscribe to match updates
-    const unsubMatch = tournamentHubService.onMatchUpdated((matchData) => {
-      console.log("[LiveScores] 🔴 Match updated:", matchData);
+  // ✅ SignalR connection using hook (connection shared with ViewTournament parent)
+  const handleMatchUpdated = useCallback(
+    (matchData) => {
+      console.log("[LiveScores] Match updated:", matchData.id);
       // Update local state or refetch
       setMatches((prevMatches) => {
-        const index = prevMatches.findIndex((m) => m.id === matchData.id || m.id === matchData.matchId);
+        const index = prevMatches.findIndex(
+          (m) => m.id === matchData.id || m.id === matchData.matchId
+        );
         if (index !== -1) {
           const updated = [...prevMatches];
           const updatedMatch = { ...updated[index] };
           if (matchData.scoreP1 !== undefined) {
-            updatedMatch.player1 = { ...updatedMatch.player1, score: matchData.scoreP1 };
+            updatedMatch.player1 = {
+              ...updatedMatch.player1,
+              score: matchData.scoreP1,
+            };
           }
           if (matchData.scoreP2 !== undefined) {
-            updatedMatch.player2 = { ...updatedMatch.player2, score: matchData.scoreP2 };
+            updatedMatch.player2 = {
+              ...updatedMatch.player2,
+              score: matchData.scoreP2,
+            };
           }
           if (matchData.status) {
             updatedMatch.status = getMatchStatusDisplay(matchData.status);
           }
           updated[index] = updatedMatch;
-          console.log("[LiveScores] Updated match in state:", updatedMatch);
           return updated;
         }
         // If match not found, refetch all
         fetchTablesAndMatches();
         return prevMatches;
       });
-    });
+    },
+    [fetchTablesAndMatches]
+  );
 
-    // Subscribe to bracket updates
-    const unsubBracket = tournamentHubService.onBracketUpdated(() => {
-      console.log("[LiveScores] 🔴 Bracket updated - refreshing...");
-      fetchTablesAndMatches();
-    });
+  const handleBracketUpdated = useCallback(() => {
+    console.log("[LiveScores] Bracket updated - refetching");
+    fetchTablesAndMatches();
+  }, [fetchTablesAndMatches]);
 
-    return () => {
-      console.log("[LiveScores] Unsubscribing from SignalR events...");
-      unsubMatch();
-      unsubBracket();
-    };
-  }, [tournament?.id, fetchTablesAndMatches]);
+  const token = localStorage.getItem("token");
+  useTournamentHub(tournament?.id, token, {
+    autoConnect: !!tournament?.id,
+    onMatchUpdated: handleMatchUpdated,
+    onBracketUpdated: handleBracketUpdated,
+  });
 
   // Initial fetch on mount
   useEffect(() => {
@@ -215,7 +218,11 @@ const LiveScores = ({ tournament }) => {
               {/* Players Section */}
               <div className="players-section">
                 {/* Player 1 */}
-                <div className={`player-row ${match.player1.score > match.player2.score ? 'winning' : ''}`}>
+                <div
+                  className={`player-row ${
+                    match.player1.score > match.player2.score ? "winning" : ""
+                  }`}
+                >
                   <div className="player-info">
                     {match.player1.country && (
                       <CountryFlag
@@ -237,7 +244,11 @@ const LiveScores = ({ tournament }) => {
                 </div>
 
                 {/* Player 2 */}
-                <div className={`player-row ${match.player2.score > match.player1.score ? 'winning' : ''}`}>
+                <div
+                  className={`player-row ${
+                    match.player2.score > match.player1.score ? "winning" : ""
+                  }`}
+                >
                   <div className="player-info">
                     {match.player2.country && (
                       <CountryFlag
