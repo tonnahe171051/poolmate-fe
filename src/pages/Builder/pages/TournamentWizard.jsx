@@ -96,23 +96,22 @@ const TournamentWizard = () => {
           startDate: tournamentData.startUtc,
           endDate: tournamentData.endUtc,
 
-          // FIX 1: Venue mapping - thêm venue name vào autocomplete
           venueId: tournamentData.venue?.id,
-          venue: tournamentData.venue?.name, // Mapping venue name cho autocomplete
+          venue: tournamentData.venue?.name,
 
-          // Settings
-          enableOnlineRegistration: tournamentData.isPublic ? "yes" : "no",
+          // Settings - Convert boolean to "yes"/"no" string
+          isPublic: tournamentData.isPublic ? "yes" : "no",
+          enableOnlineRegistration: tournamentData.onlineRegistrationEnabled
+            ? "yes"
+            : "no",
           estimatedBracketSize: tournamentData.bracketSizeEstimate,
 
-          // FIX 2: Player type mapping - chuyển từ PascalCase sang lowercase
           playerType: tournamentData.playerType?.toLowerCase(), // "Singles" -> "singles"
 
-          // FIX 2 & 3: Multi-stage settings - Map đúng stageType và stage1Type
           stageType: tournamentData.isMultiStage ? "multi" : "single",
           isMultiStage: tournamentData.isMultiStage,
           advanceToStage2Count: tournamentData.advanceToStage2Count,
 
-          // FIX 3: Stage 1 settings - Map bracketType từ "DoubleElimination" -> "doubleelimination"
           stage1Type: tournamentData.bracketType
             ?.replace(/([A-Z])/g, (match) => match.toLowerCase())
             .replace(/\s+/g, ""), // "DoubleElimination" -> "doubleelimination"
@@ -122,7 +121,6 @@ const TournamentWizard = () => {
             tournamentData.bracketOrdering?.toLowerCase() ||
             "random",
 
-          // FIX 2: Stage 2 settings - chỉ set khi isMultiStage = true
           stage2Ordering: tournamentData.isMultiStage
             ? tournamentData.stage2Ordering?.toLowerCase() || "random"
             : undefined,

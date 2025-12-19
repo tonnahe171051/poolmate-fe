@@ -1,4 +1,4 @@
-import { useMemo, useEffect } from "react";
+import { useMemo } from "react";
 import { usePayoutTemplates } from "../../../hooks/queries/useTournamentQueries";
 import { useTournamentForm } from "../../../hooks/useTournamentForm";
 import { AddVenue } from "../modals";
@@ -26,25 +26,6 @@ const Step1General = (props) => {
     handleVenueOk,
     calculatePreview,
   } = useTournamentForm(props.data); // Pass initial data here
-
-  // Auto-set stage2Ordering to "random" when stage 2 fields appear
-  useEffect(() => {
-    if (
-      currentFormData?.stageType === "multi" &&
-      currentFormData?.advanceToStage2Count &&
-      !currentFormData?.stage2Ordering
-    ) {
-      handleFormDataChange({
-        ...currentFormData,
-        stage2Ordering: "random",
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [
-    currentFormData?.stageType,
-    currentFormData?.advanceToStage2Count,
-    currentFormData?.stage2Ordering,
-  ]);
 
   const fields = useMemo(
     () =>
@@ -77,38 +58,47 @@ const Step1General = (props) => {
     ]
   );
 
-  const handleNext = async (stepFormData) => {
-    // Determine stage type from form data or backend data
-    const isMultiStage =
-      stepFormData.stageType === "multi" || stepFormData.isMultiStage === true;
+  /**
+   * Prepare step 1 data with all defaults and cleanup
+   * @param {Object} formData - Raw form data
+   * @param {number} venueId - Selected venue ID
+   * @returns {Object} Cleaned data with defaults
+   */
+  const prepareStep1Data = (formData, venueId) => {
+    const isMultiStage = formData.stageType === "multi";
 
-    // Ensure rules has a default value if not selected
-    const dataWithDefaults = {
-      ...stepFormData,
-      venueId: selectedVenueId || stepFormData.venueId, // FIX 1: Preserve venueId
-      rules: stepFormData.rules || "wpa",
+    return {
+      ...formData,
 
-      // Handle multi-stage vs single-stage logic
-      isMultiStage: isMultiStage,
+      // Venue
+      venueId: venueId || formData.venueId,
+
+      // Rules
+      rules: formData.rules || "wpa",
+
+      // Multi-stage
+      isMultiStage,
       stageType: isMultiStage ? "multi" : "single",
 
-      // For single-stage: Clear stage2 fields
-      advanceToStage2Count: isMultiStage
-        ? stepFormData.advanceToStage2Count
-        : undefined,
-      stage2Ordering: isMultiStage
-        ? stepFormData.stage2Ordering || "random"
-        : undefined,
+      // Stage 1 ordering
+      stage1Ordering: formData.stage1Ordering || "random",
 
-      // Ensure stage1Ordering has default
-      stage1Ordering:
-        stepFormData.stage1Ordering || stepFormData.bracketOrdering || "random",
+      // Stage 2 settings (only if multi-stage)
+      advanceToStage2Count: isMultiStage ? formData.advanceToStage2Count : null,
+      stage2Ordering: isMultiStage ? formData.stage2Ordering || "random" : null,
     };
+  };
 
-    await calculatePreview(dataWithDefaults);
+  const handleNext = async (stepFormData) => {
+    // Build clean data with all defaults applied
+    const cleanData = prepareStep1Data(stepFormData, selectedVenueId);
 
+    // Calculate preview
+    await calculatePreview(cleanData);
+
+    // Pass to wizard
     if (props.onNext) {
-      props.onNext(dataWithDefaults);
+      props.onNext(cleanData);
     }
   };
 

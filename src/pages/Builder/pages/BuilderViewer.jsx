@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useNavigate } from "react-router-dom";
 import { Spin, message } from "antd";
 import BuilderSidebar from "../../../components/Sidebar/BuilderSidebar";
 import TournamentStatus from "../components/TournamentStatus";
@@ -11,6 +11,7 @@ import "../css/builderViewer.css";
 
 const BuilderViewer = () => {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [tournament, setTournament] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshKey, setRefreshKey] = useState(0); // Force re-render on bracket update
@@ -183,6 +184,17 @@ const BuilderViewer = () => {
     console.log("✅ Tournament data refreshed after bracket change");
   };
 
+  // Navigate to tournament setup
+  const handleNavigateToSetup = () => {
+    navigate(`/builder/edit/${id}`);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  // Navigate to public tournament page
+  const handleNavigateToPublicPage = () => {
+    window.open(`/tournaments/view/${id}`, "_blank");
+  };
+
   if (loading) {
     return (
       <div className="builder-viewer">
@@ -206,13 +218,13 @@ const BuilderViewer = () => {
             <h1>{tournament?.name || "Tournament Viewer"}</h1>
           </div>
           <div className="viewer-header__actions">
-            <button className="btn-setup">
+            <button className="btn-setup" onClick={handleNavigateToSetup}>
               <span>⚙️</span> Setup
             </button>
-            <button className="btn-overlays">
-              <span>📺</span> Overlays
-            </button>
-            <button className="btn-public-page">
+            <button
+              className="btn-public-page"
+              onClick={handleNavigateToPublicPage}
+            >
               <span>🌐</span> Public Page
             </button>
           </div>

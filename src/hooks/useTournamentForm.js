@@ -6,18 +6,23 @@ export const useTournamentForm = (initialFormData = {}) => {
   const [currentFormData, setCurrentFormData] = useState(initialFormData);
 
   const { calculatePreview, ...payoutState } = usePayoutPreview();
-  const venueState = useVenueManagement();
+  const venueManagement = useVenueManagement();
 
-  // FIX 1: Initialize venue when component mounts with existing data
+  // Sync currentFormData when initialFormData changes (e.g., after update/create)
   useEffect(() => {
-    if (initialFormData?.venue && initialFormData?.venueId) {
-      venueState.handleVenueSelect(initialFormData.venueId, {
-        title: initialFormData.venue,
-        id: initialFormData.venueId,
-      });
+    setCurrentFormData(initialFormData);
+  }, [initialFormData]);
+
+  // Re-initialize venue when initialFormData changes
+  useEffect(() => {
+    if (initialFormData?.venueId && initialFormData?.venue) {
+      venueManagement.initializeVenue(
+        initialFormData.venueId,
+        initialFormData.venue
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialFormData?.venue, initialFormData?.venueId]);
+  }, [initialFormData?.venueId, initialFormData?.venue]); // Re-run when venue data changes
 
   const handleFormDataChange = useCallback(
     (newFormData) => {
@@ -25,6 +30,25 @@ export const useTournamentForm = (initialFormData = {}) => {
       calculatePreview(newFormData);
     },
     [calculatePreview]
+  );
+
+  /**
+   * Handle venue change with proper state sync
+   * @param {number} venueId - Selected venue ID
+   * @param {Object} option - Venue option object
+   * @returns {Object} Updated form data
+   */
+  const handleVenueChange = useCallback(
+    (venueId, option) => {
+      const venueData = venueManagement.handleVenueSelect(venueId, option);
+      const updatedFormData = {
+        ...currentFormData,
+        ...venueData,
+      };
+      setCurrentFormData(updatedFormData);
+      return updatedFormData;
+    },
+    [currentFormData, venueManagement]
   );
 
   const handleVenueUpdate = useCallback(
@@ -39,9 +63,10 @@ export const useTournamentForm = (initialFormData = {}) => {
   return {
     currentFormData,
     handleFormDataChange,
+    handleVenueChange,
     handleVenueUpdate,
     calculatePreview,
     ...payoutState,
-    ...venueState,
+    ...venueManagement,
   };
 };

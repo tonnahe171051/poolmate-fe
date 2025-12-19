@@ -1,173 +1,12 @@
 import { Card, Col, Row, message } from "antd";
+import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { ENUM_MAPPINGS } from "../../constants/tournamentOptions";
 import { tournamentService } from "../../services";
+import { buildTournamentPayload } from "../../utils/tournament/tournamentPayloadBuilder";
+import { validateTournamentData } from "../../utils/validation";
 import StepIndicator from "./StepIndicator";
 import "./stepWizard.css";
-
-// Helper: Map enum values from frontend to backend format
-const mapEnumValue = (category, value, defaultValue = null) => {
-  const mapping = ENUM_MAPPINGS[category];
-  if (!mapping) {
-    console.warn(`No mapping found for category: ${category}`);
-    return defaultValue;
-  }
-  return mapping[value] || defaultValue || value;
-};
-
-// Helper: Format date to ISO string
-const formatDate = (date) => {
-  if (!date) return new Date().toISOString();
-  if (date.format) return date.toISOString();
-  return new Date(date).toISOString();
-};
-
-// Helper: Build tournament update payload
-const buildUpdatePayload = (formData) => {
-  const isMultiStage =
-    formData.stageType === "multi" || formData.isMultiStage === true;
-
-  const stage1Ordering = mapEnumValue(
-    "bracketOrdering",
-    formData.stage1Ordering || "random"
-  );
-  const stage2Ordering = mapEnumValue(
-    "bracketOrdering",
-    formData.stage2Ordering || "random"
-  );
-
-  const payload = {
-    name: formData.name?.trim(),
-    description: formData.description?.trim(),
-    startUtc: formatDate(formData.startDate),
-    endUtc: formatDate(formData.endDate),
-    venueId: parseInt(formData.venueId) || undefined,
-
-    isPublic: formData.enableOnlineRegistration === "yes",
-    onlineRegistrationEnabled: formData.enableOnlineRegistration === "yes",
-    bracketSizeEstimate: parseInt(formData.estimatedBracketSize) || undefined,
-
-    // Map enums
-    playerType: mapEnumValue("playerType", formData.playerType),
-    gameType: mapEnumValue("gameType", formData.gameType),
-    rule: mapEnumValue("ruleType", formData.rules),
-    breakFormat: formData.breakFormat,
-
-    // Multi-stage settings - UPDATED
-    isMultiStage: isMultiStage,
-    advanceToStage2Count: isMultiStage
-      ? parseInt(formData.advanceToStage2Count) || undefined
-      : undefined,
-
-    // Stage ordering - UPDATED
-    stage1Ordering: stage1Ordering,
-    stage2Ordering: isMultiStage ? stage2Ordering : undefined,
-
-    // Bracket settings - UPDATED
-    bracketType: mapEnumValue("bracketType", formData.stage1Type),
-    bracketOrdering: stage1Ordering, // Sync with stage1Ordering
-
-    winnersRaceTo: parseInt(formData.winnersRaceTo) || undefined,
-    losersRaceTo: parseInt(formData.losersRaceTo) || undefined,
-    finalsRaceTo: parseInt(formData.finalsRaceTo) || undefined,
-
-    entryFee: formData.entryFee ? parseFloat(formData.entryFee) : undefined,
-    adminFee: formData.adminFee ? parseFloat(formData.adminFee) : undefined,
-    addedMoney: formData.addedMoney
-      ? parseFloat(formData.addedMoney)
-      : undefined,
-
-    payoutMode: formData.payoutStructure === "custom" ? "Custom" : "Template",
-    payoutTemplateId:
-      formData.payoutStructure === "custom"
-        ? undefined
-        : parseInt(formData.payoutStructure) || undefined,
-    totalPrize:
-      formData.payoutStructure === "custom" && formData.totalPrize
-        ? parseFloat(formData.totalPrize)
-        : undefined,
-  };
-
-  // Remove undefined values
-  Object.keys(payload).forEach(
-    (key) => payload[key] === undefined && delete payload[key]
-  );
-  return payload;
-};
-
-// Helper: Build tournament create payload
-const buildCreatePayload = (formData) => {
-  const isMultiStage =
-    formData.stageType === "multi" || formData.isMultiStage === true;
-
-  // Determine bracket settings based on stage type
-  const bracketType = mapEnumValue(
-    "bracketType",
-    formData.stage1Type,
-    "DoubleElimination"
-  );
-  const stage1Ordering = mapEnumValue(
-    "bracketOrdering",
-    formData.stage1Ordering || "random",
-    "Random"
-  );
-  const stage2Ordering = mapEnumValue(
-    "bracketOrdering",
-    formData.stage2Ordering || "random",
-    "Random"
-  );
-
-  const payload = {
-    name: formData.name?.trim() || "Untitled Tournament",
-    description: formData.description?.trim(),
-    startUtc: formatDate(formData.startDate),
-    endUtc: formatDate(formData.endDate),
-    venueId: parseInt(formData.venueId) || null,
-    isPublic: formData.enableOnlineRegistration === "yes",
-    onlineRegistrationEnabled: formData.enableOnlineRegistration === "yes",
-    bracketSizeEstimate: parseInt(formData.estimatedBracketSize) || 8,
-
-    playerType: mapEnumValue("playerType", formData.playerType, "Singles"),
-    gameType: mapEnumValue("gameType", formData.gameType, "NineBall"),
-    rule: mapEnumValue("ruleType", formData.rules, "WPA"),
-    breakFormat: formData.breakFormat || "WinnerBreak",
-
-    // Multi-stage settings - UPDATED to match backend schema
-    isMultiStage: isMultiStage,
-    advanceToStage2Count: isMultiStage
-      ? parseInt(formData.advanceToStage2Count) || null
-      : null,
-
-    // Stage ordering - UPDATED
-    stage1Ordering: stage1Ordering,
-    stage2Ordering: isMultiStage ? stage2Ordering : null,
-
-    // Bracket settings (synced with Stage1) - UPDATED
-    bracketType: bracketType,
-    bracketOrdering: stage1Ordering, // Sync with stage1Ordering
-
-    winnersRaceTo: parseInt(formData.winnersRaceTo) || null,
-    losersRaceTo: parseInt(formData.losersRaceTo) || null,
-    finalsRaceTo: parseInt(formData.finalsRaceTo) || null,
-
-    entryFee: formData.entryFee ? parseFloat(formData.entryFee) : null,
-    adminFee: formData.adminFee ? parseFloat(formData.adminFee) : null,
-    addedMoney: formData.addedMoney ? parseFloat(formData.addedMoney) : null,
-
-    payoutMode: formData.payoutStructure === "custom" ? "Custom" : "Template",
-    payoutTemplateId:
-      formData.payoutStructure === "custom"
-        ? null
-        : parseInt(formData.payoutStructure) || null,
-    totalPrize:
-      formData.payoutStructure === "custom" && formData.totalPrize
-        ? parseFloat(formData.totalPrize)
-        : null,
-  };
-
-  return payload;
-};
 
 const StepWizard = ({
   steps,
@@ -179,6 +18,7 @@ const StepWizard = ({
 }) => {
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
 
   const isEditMode = propIsEditMode || location.pathname.includes("/edit/");
   const tournamentIdFromUrl =
@@ -219,7 +59,31 @@ const StepWizard = ({
   const handleCreate = async (updatedFormData) => {
     setIsLoading(true);
     try {
-      const payload = buildCreatePayload(updatedFormData);
+      // Validate form data before creating
+      const validationErrors = validateTournamentData(updatedFormData);
+      if (validationErrors.length > 0) {
+        const errorMessage = validationErrors
+          .map((e) => `• ${e.message}`)
+          .join("\n");
+        message.error({
+          content: (
+            <div>
+              <div style={{ fontWeight: "bold", marginBottom: 8 }}>
+                Please fix the following errors:
+              </div>
+              <div style={{ whiteSpace: "pre-line" }}>{errorMessage}</div>
+            </div>
+          ),
+          duration: 5,
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Build payload using centralized utility
+      const payload = buildTournamentPayload(updatedFormData, false);
+      console.log("Creating tournament with payload:", payload);
+
       const result = await tournamentService.createTournament(payload);
       const newTournamentId = result.id;
 
@@ -241,7 +105,10 @@ const StepWizard = ({
         message.error("Server error occurred. Please try again.");
       else if (status === 400)
         message.error("Invalid data provided. Please check your inputs.");
-      else message.error("Failed to create tournament. Please try again.");
+      else
+        message.error(
+          error.message || "Failed to create tournament. Please try again."
+        );
     } finally {
       setIsLoading(false);
     }
@@ -251,8 +118,36 @@ const StepWizard = ({
   const handleUpdate = async (updatedFormData) => {
     setIsLoading(true);
     try {
-      const payload = buildUpdatePayload(updatedFormData);
+      // Validate form data before updating
+      const validationErrors = validateTournamentData(updatedFormData);
+      if (validationErrors.length > 0) {
+        const errorMessage = validationErrors
+          .map((e) => `• ${e.message}`)
+          .join("\n");
+        message.error({
+          content: (
+            <div>
+              <div style={{ fontWeight: "bold", marginBottom: 8 }}>
+                Please fix the following errors:
+              </div>
+              <div style={{ whiteSpace: "pre-line" }}>{errorMessage}</div>
+            </div>
+          ),
+          duration: 5,
+        });
+        setIsLoading(false);
+        return;
+      }
+
+      // Build payload using centralized utility (isUpdate = true)
+      const payload = buildTournamentPayload(updatedFormData, true);
+      console.log("Updating tournament with payload:", payload);
+
       await tournamentService.updateTournament(tournamentId, payload);
+
+      // Invalidate React Query cache to refetch latest data
+      await queryClient.invalidateQueries(["tournament", tournamentId]);
+
       message.success("Tournament updated successfully!");
 
       if (currentStep < totalSteps) {
@@ -367,7 +262,14 @@ const StepWizard = ({
         <Card className="step-wizard__card">
           <Row gutter={0} className="step-wizard__row">
             {/* Left Side - Step Indicator */}
-            <Col span={6} className="step-wizard__sidebar">
+            <Col
+              xs={24}
+              sm={24}
+              md={5}
+              lg={5}
+              xl={5}
+              className="step-wizard__sidebar"
+            >
               <StepIndicator
                 steps={steps.map((step) => ({
                   title: step.title,
@@ -376,38 +278,16 @@ const StepWizard = ({
                 currentStep={currentStep}
                 onStepClick={handleStepClick}
               />
-
-              {/* Edit mode indicator */}
-              {isUpdateMode && tournamentId && (
-                <div
-                  style={{
-                    padding: "12px",
-                    background: "#f6ffed",
-                    border: "1px solid #b7eb8f",
-                    borderRadius: "6px",
-                    marginTop: "16px",
-                    fontSize: "12px",
-                  }}
-                >
-                  <div style={{ color: "#52c41a", fontWeight: "bold" }}>
-                    ✅ EDIT MODE
-                  </div>
-                  <div style={{ color: "#666" }}>
-                    Tournament ID: {tournamentId}
-                  </div>
-                </div>
-              )}
             </Col>
 
             {/* Right Side - Step Content */}
             <Col
-              span={18}
+              xs={24}
+              sm={24}
+              md={19}
+              lg={19}
+              xl={19}
               className="step-wizard__content"
-              style={{
-                height: "calc(100vh - 100px)",
-                overflowY: "auto",
-                padding: "24px",
-              }}
             >
               {currentStepConfig?.component ? (
                 <currentStepConfig.component

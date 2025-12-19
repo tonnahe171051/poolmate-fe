@@ -209,3 +209,89 @@ export const validateTemplatePayout = (
   }
   return true;
 };
+
+/**
+ * Custom error class for tournament validation
+ */
+export class TournamentValidationError extends Error {
+  constructor(field, message) {
+    super(message);
+    this.field = field;
+    this.name = "TournamentValidationError";
+  }
+}
+
+/**
+ * Validate tournament form data before submission
+ * @param {Object} formData - Form data to validate
+ * @returns {Array<TournamentValidationError>} Array of validation errors
+ */
+export const validateTournamentData = (formData) => {
+  const errors = [];
+
+  // Required: Tournament name
+  if (!formData.name?.trim()) {
+    errors.push(
+      new TournamentValidationError("name", "Tournament name is required")
+    );
+  }
+
+  if (formData.name?.length > 200) {
+    errors.push(
+      new TournamentValidationError(
+        "name",
+        "Tournament name must be less than 200 characters"
+      )
+    );
+  }
+
+  // Required: Bracket size with range validation
+  const bracketSize = parseInt(formData.estimatedBracketSize);
+  if (isNaN(bracketSize) || bracketSize < 2 || bracketSize > 256) {
+    errors.push(
+      new TournamentValidationError(
+        "estimatedBracketSize",
+        "Bracket size must be between 2 and 256"
+      )
+    );
+  }
+
+  // Date validation
+  if (formData.startDate && formData.endDate) {
+    const start = new Date(formData.startDate);
+    const end = new Date(formData.endDate);
+    if (end < start) {
+      errors.push(
+        new TournamentValidationError(
+          "endDate",
+          "End date must be after start date"
+        )
+      );
+    }
+  }
+
+  // Multi-stage validation
+  const isMultiStage = formData.isMultiStage || formData.stageType === "multi";
+  if (isMultiStage) {
+    if (!formData.advanceToStage2Count) {
+      errors.push(
+        new TournamentValidationError(
+          "advanceToStage2Count",
+          "Must specify how many players advance to stage 2"
+        )
+      );
+    }
+
+    const advanceCount = parseInt(formData.advanceToStage2Count);
+    if (advanceCount >= bracketSize) {
+      errors.push(
+        new TournamentValidationError(
+          "advanceToStage2Count",
+          "Advance count must be less than bracket size"
+        )
+      );
+    }
+  }
+
+  return errors;
+};

@@ -3,6 +3,8 @@ export {
   validateDateRange,
   validateCustomPayout,
   validateTemplatePayout,
+  TournamentValidationError,
+  validateTournamentData,
 } from "./tournamentValidation";
 export * from "./regex";
 export * from "./rules";

@@ -1,7 +1,11 @@
 import React, { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button, message, Modal } from "antd";
-import { PlayCircleOutlined, ExclamationCircleOutlined, CheckCircleOutlined } from "@ant-design/icons";
+import {
+  PlayCircleOutlined,
+  ExclamationCircleOutlined,
+  CheckCircleOutlined,
+} from "@ant-design/icons";
 import tournamentService from "../../../services/tournamentService";
 import "./tournamentStatus.css";
 
@@ -17,46 +21,68 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
     if (tournament?.isStarted && tournament?.id) {
       const fetchBracket = async () => {
         try {
-          console.log('📡 TournamentStatus fetching bracket data...');
+          console.log("📡 TournamentStatus fetching bracket data...");
           const bracket = await tournamentService.getBracket(tournament.id);
           setBracketData(bracket);
-          console.log('✅ Bracket data refreshed in TournamentStatus');
+          console.log("✅ Bracket data refreshed in TournamentStatus");
         } catch (error) {
-          console.warn('Failed to fetch bracket data:', error);
+          console.warn("Failed to fetch bracket data:", error);
         }
       };
       fetchBracket();
     }
-  }, [tournament?.id, tournament?.isStarted, tournament?.matches?.completed, tournament?.status]);
+  }, [
+    tournament?.id,
+    tournament?.isStarted,
+    tournament?.matches?.completed,
+    tournament?.status,
+  ]);
 
   // Calculate progress - Per Stage
   const calculateProgress = () => {
-    if (!tournament) return { percentage: 0, completed: 0, total: 0, stageInfo: '', stageProgress: '', isTournamentCompleted: false };
-    
+    if (!tournament)
+      return {
+        percentage: 0,
+        completed: 0,
+        total: 0,
+        stageInfo: "",
+        stageProgress: "",
+        isTournamentCompleted: false,
+      };
+
     // ✅ FIX: Check tournament status, not champion existence
     // In Double Elimination, champion can exist before all matches are done (when player reaches Grand Finals)
-    const isTournamentCompleted = tournament.status === 'Completed' || tournament.status === 2;
-    
+    const isTournamentCompleted =
+      tournament.status === "Completed" || tournament.status === 2;
+
     // Use matches object from status-summary API
     const totalMatches = tournament.matches?.total || 0;
     const completedMatches = tournament.matches?.completed || 0;
-    
+
     // Calculate percentage based on actual match completion
-    const percentage = totalMatches > 0 ? Math.round((completedMatches / totalMatches) * 100) : 0;
-    
+    const percentage =
+      totalMatches > 0
+        ? Math.round((completedMatches / totalMatches) * 100)
+        : 0;
+
     // Calculate stage info
     const stageProgress = `${completedMatches}/${totalMatches} matches`;
-    
+
     if (tournament?.totalStages > 1 || isTournamentCompleted) {
-      console.log('📊 Tournament Progress:', { stageProgress, percentage, isTournamentCompleted, status: tournament.status });
+      console.log("📊 Tournament Progress:", {
+        stageProgress,
+        percentage,
+        isTournamentCompleted,
+        status: tournament.status,
+      });
     }
-    
-    return { 
-      percentage, 
-      completed: completedMatches, 
+
+    return {
+      percentage,
+      completed: completedMatches,
       total: totalMatches,
       stageProgress,
-      isTournamentCompleted
+      isTournamentCompleted,
     };
   };
 
@@ -66,7 +92,10 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
       icon: <ExclamationCircleOutlined />,
       content: (
         <div>
-          <p>This will mark tournament as "In Progress" and create the bracket automatically.</p>
+          <p>
+            This will mark tournament as "In Progress" and create the bracket
+            automatically.
+          </p>
           <p style={{ marginTop: 12, fontWeight: 600, color: "#d97706" }}>
             ⚠️ Make sure you have added players and tables!
           </p>
@@ -86,38 +115,45 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
       setIsStarting(true);
 
       // Start tournament (bracket already created in wizard)
-      message.loading({ content: "Starting tournament...", key: "start", duration: 0 });
+      message.loading({
+        content: "Starting tournament...",
+        key: "start",
+        duration: 0,
+      });
       await tournamentService.startTournament(tournament.id);
-      message.success({ content: "Tournament started!", key: "start", duration: 2 });
-      
+      message.success({
+        content: "Tournament started!",
+        key: "start",
+        duration: 2,
+      });
+
       // Notify parent to refresh data
       if (onTournamentStarted) {
         onTournamentStarted();
       }
 
       message.success("Tournament is now live! 🎉");
-      
     } catch (error) {
       console.error("Error starting tournament:", error);
-      
+
+      // ✅ Dismiss loading message first
+      message.destroy("start");
+
       const errorMsg = error.response?.data?.message || error.message;
-      
+
       if (error.response?.status === 400) {
-        if (errorMsg.includes("players")) {
-          message.error("Cannot start: Need at least 2 players");
-        } else if (errorMsg.includes("table")) {
-          message.error("Cannot start: Need at least 1 table");
-        } else if (errorMsg.includes("already started")) {
+        if (errorMsg.includes("already started")) {
           message.warning("Tournament already started");
           // Still refresh to update UI
           if (onTournamentStarted) {
             onTournamentStarted();
           }
         } else {
+          // ✅ Display actual backend error message instead of hardcoded text
           message.error(errorMsg || "Failed to start tournament");
         }
       } else {
-        message.error("Failed to start tournament");
+        message.error(errorMsg || "Failed to start tournament");
       }
     } finally {
       setIsStarting(false);
@@ -128,30 +164,31 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
     // Determine button text based on bracket data
     let stageInfo = "current stage";
     let isLastStage = false;
-    
+
     if (bracketData?.stages && bracketData.stages.length > 0) {
-      const completableStage = bracketData.stages.find(stage => 
-        stage.canComplete && stage.status !== 'Completed'
+      const completableStage = bracketData.stages.find(
+        (stage) => stage.canComplete && stage.status !== "Completed"
       );
       if (completableStage) {
-        const maxStageNo = Math.max(...bracketData.stages.map(s => s.stageNo));
+        const maxStageNo = Math.max(
+          ...bracketData.stages.map((s) => s.stageNo)
+        );
         isLastStage = completableStage.stageNo === maxStageNo;
-        stageInfo = isLastStage 
-          ? `Stage ${completableStage.stageNo} (Final Stage)` 
+        stageInfo = isLastStage
+          ? `Stage ${completableStage.stageNo} (Final Stage)`
           : `Stage ${completableStage.stageNo}`;
       }
     }
-    
+
     Modal.confirm({
       title: isLastStage ? "Complete Tournament?" : "Complete Stage?",
       icon: <ExclamationCircleOutlined />,
       content: (
         <div>
           <p>
-            {isLastStage 
+            {isLastStage
               ? `This will complete ${stageInfo} and finish the tournament.`
-              : `This will complete ${stageInfo} and create the next stage if applicable.`
-            }
+              : `This will complete ${stageInfo} and create the next stage if applicable.`}
           </p>
           <p style={{ marginTop: 12, fontWeight: 600, color: "#d97706" }}>
             ⚠️ Make sure all matches for this stage are completed!
@@ -171,12 +208,18 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
     try {
       setIsCompleting(true);
 
-      message.loading({ content: "Completing stage...", key: "complete", duration: 0 });
-      
-      const statusSummary = await tournamentService.getStatusSummary(tournament.id);
-      
+      message.loading({
+        content: "Completing stage...",
+        key: "complete",
+        duration: 0,
+      });
+
+      const statusSummary = await tournamentService.getStatusSummary(
+        tournament.id
+      );
+
       // Check if tournament is already completed
-      if (statusSummary.status === 'Completed') {
+      if (statusSummary.status === "Completed") {
         message.destroy("complete");
         message.warning("Tournament is already completed!");
         if (onTournamentStarted) {
@@ -185,47 +228,51 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
         setIsCompleting(false);
         return;
       }
-      
+
       // ✅ FIX: Determine correct stageNo from bracket data
       let stageToComplete = 1;
       let isLastStage = true;
-      
+
       if (bracketData?.stages && bracketData.stages.length > 0) {
         // Find the stage that can be completed
-        const completableStage = bracketData.stages.find(stage => 
-          stage.canComplete && stage.status !== 'Completed'
+        const completableStage = bracketData.stages.find(
+          (stage) => stage.canComplete && stage.status !== "Completed"
         );
-        
+
         if (completableStage) {
           stageToComplete = completableStage.stageNo;
           // Check if this is the last stage
-          const maxStageNo = Math.max(...bracketData.stages.map(s => s.stageNo));
+          const maxStageNo = Math.max(
+            ...bracketData.stages.map((s) => s.stageNo)
+          );
           isLastStage = stageToComplete === maxStageNo;
-          
-          console.log('✅ Detected stage to complete:', {
+
+          console.log("✅ Detected stage to complete:", {
             stageNo: stageToComplete,
             isLastStage,
             totalStages: bracketData.stages.length,
-            status: completableStage.status
+            status: completableStage.status,
           });
         } else {
           // Fallback: Try to find first non-completed stage
-          const firstIncomplete = bracketData.stages.find(s => s.status !== 'Completed');
+          const firstIncomplete = bracketData.stages.find(
+            (s) => s.status !== "Completed"
+          );
           if (firstIncomplete) {
             stageToComplete = firstIncomplete.stageNo;
           }
         }
       }
-      
+
       // Send null payload for automatic stage 2 creation (if multi-stage)
       const response = await tournamentService.completeStage(
-        tournament.id, 
+        tournament.id,
         stageToComplete,
-        null  // Automatic mode as per backend documentation
+        null // Automatic mode as per backend documentation
       );
-      
+
       message.destroy("complete");
-      
+
       // Check response to see if tournament completed or stage 2 created
       if (response.tournamentCompleted) {
         message.success("🎉 Tournament completed successfully!", 2);
@@ -234,7 +281,10 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
           navigate(`/builder/${tournament.id}/dashboard`);
         }, 2000);
       } else if (response.createdStage2) {
-        message.success(`✅ Stage ${stageToComplete} completed! Stage 2 has been created.`, 2);
+        message.success(
+          `✅ Stage ${stageToComplete} completed! Stage 2 has been created.`,
+          2
+        );
         // Refresh to show stage 2
         if (onTournamentStarted) {
           onTournamentStarted();
@@ -245,13 +295,13 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
           onTournamentStarted();
         }
       }
-      
     } catch (error) {
       message.destroy("complete");
-      
-      const errorMsg = error.response?.data?.message || "Failed to complete stage";
-      console.error('Complete stage error:', errorMsg);
-      
+
+      const errorMsg =
+        error.response?.data?.message || "Failed to complete stage";
+      console.error("Complete stage error:", errorMsg);
+
       message.error(errorMsg);
     } finally {
       setIsCompleting(false);
@@ -260,7 +310,7 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
 
   const progress = calculateProgress();
   const isNotStarted = !tournament?.isStarted;
-  
+
   // Use data from status-summary API
   const matches = tournament?.matches || {};
   const tables = tournament?.tables || {};
@@ -295,54 +345,73 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
               <div className="progress-header-new">
                 <span className="progress-label-new">Tournament Progress</span>
               </div>
-              
+
               <div className="progress-bar-new">
-                <div 
-                  className="progress-fill-new" 
+                <div
+                  className="progress-fill-new"
                   style={{ width: `${progress.percentage}%` }}
                 >
-                  <span className="progress-percentage-text">{progress.percentage}%</span>
+                  <span className="progress-percentage-text">
+                    {progress.percentage}%
+                  </span>
                 </div>
               </div>
-              
+
               <div className="progress-info-row">
-                <span className="progress-matches">{progress.stageProgress}</span>
+                <span className="progress-matches">
+                  {progress.stageProgress}
+                </span>
               </div>
             </div>
 
             {/* Complete Tournament Button - Smart display logic */}
             {(() => {
               if (!bracketData?.stages) return false;
-              
+
               // Find stage that can be completed
-              const completableStage = bracketData.stages.find(s => s.canComplete && s.status !== 'Completed');
+              const completableStage = bracketData.stages.find(
+                (s) => s.canComplete && s.status !== "Completed"
+              );
               if (!completableStage) return false;
-              
+
               // DEBUG: Log to understand the data structure
-              console.log('🔍 Button Logic Debug:', {
+              console.log("🔍 Button Logic Debug:", {
                 isMultiStage: bracketData.isMultiStage,
                 completableStageNo: completableStage.stageNo,
-                allStages: bracketData.stages.map(s => ({ stageNo: s.stageNo, status: s.status, canComplete: s.canComplete })),
-                hasAdvanceCount: completableStage.advanceCount !== null && completableStage.advanceCount !== undefined
+                allStages: bracketData.stages.map((s) => ({
+                  stageNo: s.stageNo,
+                  status: s.status,
+                  canComplete: s.canComplete,
+                })),
+                hasAdvanceCount:
+                  completableStage.advanceCount !== null &&
+                  completableStage.advanceCount !== undefined,
               });
-              
+
               // Multi-stage: Only show for LAST stage (Stage 2)
               // Problem: If Stage 2 doesn't exist yet, maxStageNo = 1
               // Solution: Check if completableStage has advanceCount (means it creates next stage, not final)
               if (bracketData.isMultiStage) {
                 // If stage has advanceCount, it's NOT the final stage
                 if (completableStage.advanceCount) {
-                  console.log('❌ Stage has advanceCount → will create Stage 2 → hide Complete button');
+                  console.log(
+                    "❌ Stage has advanceCount → will create Stage 2 → hide Complete button"
+                  );
                   return false;
                 }
-                console.log('✅ Stage has NO advanceCount → final stage → show Complete button');
+                console.log(
+                  "✅ Stage has NO advanceCount → final stage → show Complete button"
+                );
                 return true;
               }
-              
+
               // Single-stage: Show when stage 1 can complete
               return true;
             })() && (
-              <div className="start-button-container" style={{ marginTop: 12, marginBottom: 0 }}>
+              <div
+                className="start-button-container"
+                style={{ marginTop: 12, marginBottom: 0 }}
+              >
                 <Button
                   type="primary"
                   size="middle"
@@ -350,11 +419,11 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
                   onClick={handleCompleteTournament}
                   loading={isCompleting}
                   className="start-tournament-btn"
-                  style={{ 
-                    background: '#10B981',
-                    borderColor: '#10B981',
-                    height: '36px',
-                    fontSize: '14px'
+                  style={{
+                    background: "#10B981",
+                    borderColor: "#10B981",
+                    height: "36px",
+                    fontSize: "14px",
                   }}
                 >
                   {isCompleting ? "Completing..." : "Complete Tournament"}
@@ -364,7 +433,9 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
 
             <div className="stats-list">
               <div className="stat-row">
-                <span className="stat-label">MATCHES ({matches.total || 0})</span>
+                <span className="stat-label">
+                  MATCHES ({matches.total || 0})
+                </span>
               </div>
               <div className="stat-row sub">
                 <span className="stat-label">Winners Side</span>
@@ -377,7 +448,9 @@ const TournamentStatus = ({ tournament, onTournamentStarted }) => {
               {matches.knockoutSide !== undefined && (
                 <div className="stat-row sub">
                   <span className="stat-label">Knockout Side</span>
-                  <span className="stat-value">{matches.knockoutSide || 0}</span>
+                  <span className="stat-value">
+                    {matches.knockoutSide || 0}
+                  </span>
                 </div>
               )}
               {matches.finalsSide !== undefined && (

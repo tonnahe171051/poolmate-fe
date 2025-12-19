@@ -5,6 +5,7 @@ export const useVenueManagement = () => {
   const [venueOptions, setVenueOptions] = useState([]);
   const [isSearchingVenues, setIsSearchingVenues] = useState(false);
   const [selectedVenueId, setSelectedVenueId] = useState(null);
+  const [selectedVenueName, setSelectedVenueName] = useState(null);
   const [showAddVenue, setShowAddVenue] = useState(false);
 
   const handleVenueSearch = useCallback(async (searchText) => {
@@ -47,6 +48,7 @@ export const useVenueManagement = () => {
       const selectedVenue = venueOptions.find((venue) => venue.name === value);
       if (selectedVenue) {
         setSelectedVenueId(selectedVenue.id);
+        setSelectedVenueName(selectedVenue.name);
         return {
           venue: value,
           venueId: selectedVenue.id,
@@ -56,6 +58,31 @@ export const useVenueManagement = () => {
     },
     [venueOptions]
   );
+
+  /**
+   * Clear venue selection
+   * @returns {Object} Empty venue data
+   */
+  const handleVenueClear = useCallback(() => {
+    setSelectedVenueId(null);
+    setSelectedVenueName(null);
+    return {
+      venueId: null,
+      venue: null,
+    };
+  }, []);
+
+  /**
+   * Initialize venue from existing data (for edit mode)
+   * @param {number} venueId - Venue ID
+   * @param {string} venueName - Venue name
+   */
+  const initializeVenue = useCallback((venueId, venueName) => {
+    if (venueId && venueName) {
+      setSelectedVenueId(venueId);
+      setSelectedVenueName(venueName);
+    }
+  }, []);
 
   const handleAddVenue = useCallback(() => {
     setShowAddVenue(true);
@@ -79,6 +106,7 @@ export const useVenueManagement = () => {
 
       setVenueOptions((prev) => [newVenue, ...prev]);
       setSelectedVenueId(result.id);
+      setSelectedVenueName(venueData.venueName);
       setShowAddVenue(false);
 
       return {
@@ -95,9 +123,12 @@ export const useVenueManagement = () => {
     venueOptions,
     isSearchingVenues,
     selectedVenueId,
+    selectedVenueName,
     showAddVenue,
     handleVenueSearch,
     handleVenueSelect,
+    handleVenueClear,
+    initializeVenue,
     handleAddVenue,
     handleVenueCancel,
     handleVenueOk,

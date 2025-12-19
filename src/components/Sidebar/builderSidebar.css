@@ -115,15 +115,113 @@
   opacity: 1;
 }
 
+/* Hamburger Menu Button (Mobile Only) */
+.sidebar-hamburger {
+  display: none;
+  position: fixed;
+  top: 90px;
+  left: 16px;
+  z-index: 999;
+  width: 48px;
+  height: 48px;
+  background: #E5B300;
+  border: none;
+  border-radius: 12px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  transition: all 0.3s ease;
+}
+
+.sidebar-hamburger:hover {
+  background: #FBBF24;
+  transform: scale(1.05);
+}
+
+.sidebar-hamburger span {
+  display: block;
+  width: 24px;
+  height: 2px;
+  background: #1a1a1a;
+  margin: 5px auto;
+  transition: all 0.3s ease;
+  border-radius: 2px;
+}
+
+/* Sidebar Overlay (Mobile) */
+.sidebar-overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.5);
+  z-index: 998;
+}
+
+.sidebar-overlay.active {
+  display: block;
+}
+
 /* Responsive Design */
-@media (max-width: 768px) {
+@media (max-width: 1200px) {
   .builder-sidebar {
-    width: 60px;
+    top: 0;
+    height: 100vh;
+  }
+}
+
+@media (max-width: 768px) {
+  /* Hide sidebar by default, show hamburger */
+  .builder-sidebar {
+    transform: translateX(-100%);
+    width: 70px;
+    top: 0;
+    height: 100vh;
+    transition: transform 0.3s ease;
+    z-index: 999;
+  }
+
+  .builder-sidebar.open {
+    transform: translateX(0);
+  }
+
+  .sidebar-hamburger {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
   }
 
   .sidebar-item {
-    width: 48px;
-    height: 48px;
+    width: 54px;
+    height: 54px;
+  }
+
+  .sidebar-item__icon {
+    font-size: 22px;
+  }
+
+  .sidebar-item::after {
+    left: 70px;
+    font-size: 12px;
+    padding: 6px 10px;
+  }
+
+  .sidebar-item.active::before {
+    width: 3px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .builder-sidebar {
+    width: 65px;
+  }
+
+  .sidebar-item {
+    width: 50px;
+    height: 50px;
   }
 
   .sidebar-item__icon {
@@ -131,7 +229,7 @@
   }
 
   .sidebar-item::after {
-    left: 60px;
+    display: none;
   }
 }
 

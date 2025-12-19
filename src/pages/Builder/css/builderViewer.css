@@ -93,6 +93,7 @@
 .btn-public-page {
   background: #E5B300;
   color: #1a1a1a;
+  font-weight: 600;
 }
 
 .btn-public-page:hover {
@@ -174,19 +175,49 @@
   }
 }
 
+@media (max-width: 1400px) {
+  .viewer-main {
+    grid-template-columns: 240px 1fr 320px;
+    gap: 12px;
+  }
+
+  .viewer-header__title h1 {
+    font-size: 20px;
+  }
+}
+
 @media (max-width: 1200px) {
   .builder-viewer__content {
+    margin-left: 80px;
+  }
+
+  .builder-viewer__loading {
+    margin-left: 80px;
+  }
+}
+
+@media (max-width: 768px) {
+  .builder-viewer__content {
+    margin-left: 0;
+  }
+
+  .builder-viewer__loading {
     margin-left: 0;
   }
 
   .viewer-main {
     grid-template-columns: 1fr;
     grid-template-rows: auto 1fr auto;
+    gap: 12px;
   }
 
   .viewer-main__left,
   .viewer-main__right {
-    max-height: 300px;
+    max-height: 400px;
+  }
+
+  .viewer-main__center {
+    min-height: 500px;
   }
 }
 
@@ -195,6 +226,11 @@
     flex-direction: column;
     gap: 12px;
     align-items: flex-start;
+    padding: 12px 16px;
+  }
+
+  .viewer-header__title h1 {
+    font-size: 18px;
   }
 
   .viewer-header__actions {
@@ -205,5 +241,29 @@
   .viewer-header__actions button {
     flex: 1;
     justify-content: center;
+    padding: 6px 12px;
+    font-size: 13px;
+  }
+
+  .viewer-main {
+    padding: 12px;
+  }
+
+  .viewer-main__left,
+  .viewer-main__right {
+    max-height: 300px;
+  }
+
+  .viewer-main__center {
+    min-height: 400px;
+    overflow-x: auto; /* Allow horizontal scroll for bracket */
+    overflow-y: visible;
+  }
+
+  /* Scale bracket content for better mobile visibility */
+  .viewer-main__center .bracket-wrapper,
+  .viewer-main__center [class*="bracket"] {
+    transform-origin: top left;
+    min-width: max-content; /* Prevent bracket from shrinking too much */
   }
 }

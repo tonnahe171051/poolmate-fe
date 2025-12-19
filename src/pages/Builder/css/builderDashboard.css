@@ -544,6 +544,10 @@
 }
 
 @media (max-width: 1200px) {
+  .builder-dashboard__container {
+    margin-left: 80px;
+  }
+
   .builder-dashboard__content {
     grid-template-columns: 1fr;
   }
@@ -563,6 +567,27 @@
     gap: 16px;
   }
 
+  .todo-list,
+  .overview-card,
+  .venue-card,
+  .flyer-card {
+    padding: 16px;
+  }
+
+  .todo-list__title,
+  .overview-card__title {
+    font-size: 14px;
+  }
+
+  .todo-list__actions {
+    flex-direction: column;
+  }
+
+  .btn-primary,
+  .btn-secondary {
+    width: 100%;
+  }
+
   .statistics-grid {
     grid-template-columns: 1fr;
   }
@@ -574,5 +599,42 @@
 
   .detail-value {
     font-size: 13px;
+  }
+
+  .progress-percentage-large {
+    font-size: 36px;
+  }
+}
+
+@media (max-width: 480px) {
+  .builder-dashboard__container {
+    margin-left: 0;
+    padding: 12px;
+  }
+
+  .todo-item {
+    padding: 12px;
+  }
+
+  .progress-percentage-large {
+    font-size: 32px;
+  }
+
+  .dashboard-stat-card__title {
+    font-size: 12px;
+  }
+
+  .dashboard-stat-value {
+    font-size: 20px;
+  }
+
+  .detail-row {
+    flex-direction: column;
+    gap: 4px;
+    align-items: flex-start;
+  }
+
+  .detail-label {
+    width: 100%;
   }
 }
