@@ -70,7 +70,7 @@ const AddPlayer = ({
       const players = await tournamentPlayerService.searchPlayers(value, 10);
       setPlayerOptions(
         players.map((player) => ({
-          value: player.id,
+          value: player.fullName,
           label: `${player.fullName} (ID: ${player.id})`,
           player: player,
         }))
@@ -106,6 +106,8 @@ const AddPlayer = ({
         city: player.city || "",
         skillLevel: player.skillLevel || undefined,
       });
+      // Clear search options after selection
+      setPlayerOptions([]);
     }
   };
 

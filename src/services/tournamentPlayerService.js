@@ -50,7 +50,7 @@ const tournamentPlayerService = {
   // Search players in global database
   searchPlayers: async (query, limit = 10) => {
     try {
-      const response = await axiosInstance.get(`/Tournaments/players/search`, {
+      const response = await axiosInstance.get(`/Tournaments/search/players`, {
         params: { q: query, limit },
       });
       return response.data;
