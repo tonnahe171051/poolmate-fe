@@ -6,6 +6,7 @@ import PoolmateHeader from "./components/Header";
 import ProtectedRoute from "./components/ProtectedRoute";
 import { OrganizerDashboard, Profile } from "./pages";
 import PlayerProfile from "./pages/Profile/PlayerProfile";
+import OrganizerProfile from "./pages/Profile/OrganizerProfile";
 import HomePage from "./pages/Home";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -88,6 +89,7 @@ const AppContent = () => {
   const isProfilePage =
     location.pathname === "/profile" ||
     location.pathname === "/player-profile" ||
+    location.pathname === "/organizer-profile" ||
     location.pathname === "/profile/edit";
   const isPostPage = location.pathname === "/post";
   const isPlayersPage = location.pathname.startsWith("/players");
@@ -139,6 +141,14 @@ const AppContent = () => {
           element={
             <ProtectedRoute>
               <PlayerProfile />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/organizer-profile"
+          element={
+            <ProtectedRoute>
+              <OrganizerProfile />
             </ProtectedRoute>
           }
         />

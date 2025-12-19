@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { Button, Spin, Card, message, Tag, Empty, Space, Typography } from "antd";
-import { ArrowLeftOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
+import { ArrowLeftOutlined } from "@ant-design/icons";
 import BuilderSidebar from "../../../components/Sidebar/BuilderSidebar";
 import CountryFlag from "../../../components/common/CountryFlag";
 import { tableService, tournamentService } from "../../../services";
@@ -161,10 +161,6 @@ const BuilderTableDetail = () => {
           <Card className="table-summary-card">
             <div className="card-header">
               <h2>TABLE SUMMARY</h2>
-              <div className="header-actions">
-                <Button type="text" icon={<EditOutlined />} />
-                <Button type="text" icon={<DeleteOutlined />} danger />
-              </div>
             </div>
 
             <div className="table-icon">
@@ -219,19 +215,7 @@ const BuilderTableDetail = () => {
                 onClick={handleOpenScoring}
                 disabled={!activeMatch}
               >
-                Mobile Scoring
-              </Button>
-              <Button
-                block
-                size="large"
-                className="scoring-btn primary"
-                onClick={handleOpenScoring}
-                disabled={!activeMatch}
-              >
-                Tablet Scoring
-              </Button>
-              <Button block size="large" className="scoring-btn" disabled>
-                Shot Clock Admin
+                Scoring
               </Button>
             </div>
           </Card>

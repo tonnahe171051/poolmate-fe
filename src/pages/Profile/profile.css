@@ -287,6 +287,68 @@
   font-style: italic;
 }
 
+/* Organizer Profile Section */
+.profile-organizer-section {
+  padding: 16px;
+}
+
+.profile-organizer-section h4 {
+  color: #35374B;
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 16px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.profile-organizer-loading {
+  color: rgba(73, 69, 79, 0.50);
+  font-size: 14px;
+  font-family: 'Outfit', sans-serif;
+  font-style: italic;
+}
+
+.profile-organizer-info {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.organizer-info-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.organizer-label {
+  color: #666;
+  font-size: 12px;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.organizer-value {
+  color: #35374B;
+  font-size: 14px;
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.organizer-link {
+  color: #E5B300;
+  text-decoration: none;
+}
+
+.organizer-link:hover {
+  text-decoration: underline;
+}
+
+.organizer-status-active {
+  color: #52c41a;
+  font-weight: 600;
+}
+
 /* Responsive Design */
 @media (max-width: 1400px) {
   .profile-content-wrapper {

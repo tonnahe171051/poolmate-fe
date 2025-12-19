@@ -11,9 +11,7 @@ import {
 import { useAuth } from "../../contexts/AuthContext";
 import { useProfile } from "../../contexts/ProfileContext";
 import {
-  fargoService,
   mediaService,
-  playerService,
   profileService,
 } from "../../services";
 import "./profile.css";
@@ -25,9 +23,6 @@ const Profile = () => {
   const [loading, setLoading] = useState(false);
   const [uploadingAvatar, setUploadingAvatar] = useState(false);
   const [validationErrors, setValidationErrors] = useState({});
-  const [playerProfile, setPlayerProfile] = useState(null);
-  const [fargoData, setFargoData] = useState(null);
-  const [loadingFargo, setLoadingFargo] = useState(false);
   const [userProfile, setUserProfile] = useState({
     firstName: "",
     lastName: "",
@@ -40,37 +35,6 @@ const Profile = () => {
   });
   const { user } = useAuth();
   const { updateProfile: updateProfileContext } = useProfile();
-
-  // Load player profile and fargo data
-  const loadPlayerProfile = async () => {
-    try {
-      const profiles = await playerService.getMyProfiles();
-      if (profiles && profiles.length > 0) {
-        const profile = profiles[0];
-        setPlayerProfile(profile);
-
-        // Load Fargo data if fargoId exists
-        if (profile.fargoId) {
-          loadFargoData(profile.fargoId);
-        }
-      }
-    } catch (error) {
-      console.error("Failed to load player profile:", error);
-      // It's okay if player profile doesn't exist yet
-    }
-  };
-
-  const loadFargoData = async (fargoId) => {
-    try {
-      setLoadingFargo(true);
-      const data = await fargoService.getPlayerByFargoId(fargoId);
-      setFargoData(data);
-    } catch (error) {
-      console.error("Failed to load Fargo data:", error);
-    } finally {
-      setLoadingFargo(false);
-    }
-  };
 
   // Load profile data when component mounts
   useEffect(() => {
@@ -94,9 +58,6 @@ const Profile = () => {
             phoneNumber: profileData.phoneNumber || "",
             email: profileData.email || "",
           });
-
-          // Load player profile
-          await loadPlayerProfile();
         } catch (error) {
           console.error("Failed to load profile:", error);
           message.error("Không thể tải thông tin profile");
@@ -107,7 +68,6 @@ const Profile = () => {
     };
 
     loadProfile();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user]);
 
   // Validation function
@@ -554,44 +514,6 @@ const Profile = () => {
                     </div>
                   )}
                 </div>
-              </div>
-            </Card>
-
-            {/* Removed About Card */}
-          </div>
-
-          {/* Right Side - Expertise Info */}
-          <div className="profile-expertise-wrapper">
-            <Card className="profile-expertise-card">
-              <div className="profile-fargorate-section">
-                <h4>FargoRate</h4>
-                {loadingFargo ? (
-                  <div className="profile-fargorate-loading">Loading...</div>
-                ) : fargoData ? (
-                  <div className="profile-fargorate-value">
-                    {fargoData.rating || "N/A"}
-                  </div>
-                ) : (
-                  <div className="profile-fargorate-value">N/A</div>
-                )}
-                {playerProfile?.fargoId && (
-                  <div className="profile-fargorate-id">
-                    ID: {playerProfile.fargoId}
-                  </div>
-                )}
-              </div>
-
-              <div className="profile-ratings-section">
-                <h4>Robustness</h4>
-                {loadingFargo ? (
-                  <div className="profile-robustness-loading">Loading...</div>
-                ) : fargoData ? (
-                  <div className="profile-robustness-value">
-                    {fargoData.robustness || "0"}
-                  </div>
-                ) : (
-                  <div className="profile-robustness-value">0</div>
-                )}
               </div>
             </Card>
           </div>

@@ -1,6 +1,7 @@
 import React, { useMemo, useState, useEffect } from "react";
-import { Empty, Modal, Button, Form, Input, message, Alert, Spin } from "antd";
-import { useNavigate, Link } from "react-router-dom";
+import { Empty, Modal, Button, Form, Input, message, Alert, Spin, Select } from "antd";
+import { useNavigate } from "react-router-dom";
+import { COUNTRIES } from "../../../constants/countries";
 import {
   TournamentStatus,
   getStatusLabel,
@@ -597,33 +598,7 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
             <div className="detail-row">
               <span className="detail-label">Organizer</span>
               <span className="detail-value">
-                {(() => {
-                  const creatorId =
-                    tournament.creatorId ||
-                    tournament.userId ||
-                    tournament.organizerId ||
-                    tournament.ownerId ||
-                    tournament.ownerUserId ||
-                    tournament.createdBy ||
-                    tournament?.creator?.id;
-                  return creatorId ? (
-                    <Link
-                      to={`/user/${creatorId}/posts`}
-                      style={{
-                        color: "#E5B300",
-                        textDecoration: "underline",
-                        cursor: "pointer",
-                        position: "relative",
-                        zIndex: 10,
-                      }}
-                      onClick={(e) => e.stopPropagation()}
-                    >
-                      {tournament.creatorName}
-                    </Link>
-                  ) : (
-                    tournament.creatorName
-                  );
-                })()}
+                {tournament.creatorName}
               </span>
             </div>
 
@@ -1054,19 +1029,26 @@ const TournamentOverview = ({ tournament, onSwitchToPlayers }) => {
                   name="country"
                   label="Country"
                   style={{ flex: 1 }}
-                  rules={[
-                    {
-                      max: 2,
-                      message:
-                        "Country code must be 2 characters (e.g., VN, US)",
-                    },
-                  ]}
                 >
-                  <Input
-                    placeholder="VN"
-                    maxLength={2}
-                    style={{ textTransform: "uppercase" }}
-                  />
+                  <Select
+                    placeholder="Select country"
+                    showSearch
+                    optionFilterProp="children"
+                    filterOption={(input, option) =>
+                      option?.children?.props?.children?.[1]
+                        ?.toLowerCase()
+                        ?.includes(input.toLowerCase())
+                    }
+                  >
+                    {COUNTRIES.map((country) => (
+                      <Select.Option key={country.code} value={country.code}>
+                        <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+                          <CountryFlag countryCode={country.code} size="small" showTooltip={false} />
+                          {country.name}
+                        </span>
+                      </Select.Option>
+                    ))}
+                  </Select>
                 </Form.Item>
 
                 <Form.Item name="city" label="City" style={{ flex: 2 }}>

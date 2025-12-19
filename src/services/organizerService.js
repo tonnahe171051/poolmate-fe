@@ -15,12 +15,12 @@ const organizerService = {
   getOrganizerProfile: async () => {
     try {
       const response = await axiosInstance.get('/organizer/me');
-      return response.data;
+      // API might return { data: {...} } or just {...}
+      return response.data?.data || response.data;
     } catch (error) {
       if (error.response?.status === 404) {
         return null; // Not an organizer yet
       }
-      console.error('[organizerService] Error fetching organizer profile:', error);
       throw error;
     }
   },

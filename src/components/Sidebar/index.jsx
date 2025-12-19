@@ -4,6 +4,7 @@ import {
   UserOutlined,
   MessageOutlined,
   TrophyOutlined,
+  TeamOutlined,
 } from "@ant-design/icons";
 import styles from "./sidebar.module.css";
 
@@ -19,6 +20,12 @@ const sidebarItems = [
     icon: <TrophyOutlined />,
     label: "Player Profile",
     path: "/player-profile",
+  },
+  {
+    key: "organizer-profile",
+    icon: <TeamOutlined />,
+    label: "Organizer Profile",
+    path: "/organizer-profile",
   },
   {
     key: "social-feed",
