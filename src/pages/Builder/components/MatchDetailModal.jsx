@@ -115,22 +115,13 @@ const MatchDetailModal = ({
           setScheduledDate(dayjs(matchData.scheduledUtc));
         }
 
-        // Show notification if in edit mode
-        if (editMode) {
-          message.warning(
-            "This match was updated by another user. Your changes may conflict."
-          );
-        } else {
-          message.info("Match updated");
-        }
-
         // Notify parent to refresh
         if (onUpdate) {
           onUpdate(matchData);
         }
       }
     },
-    [match?.id, editMode, onUpdate]
+    [match?.id, onUpdate]
   );
 
   // Connect to SignalR for real-time updates

@@ -270,7 +270,7 @@ export const createTournamentFields = ({
           required: true,
           options: generatePowerOf2Options(
             parseInt(currentFormData.estimatedBracketSize)
-          ).filter((option) => option.value > 1), // Loại bỏ option 1 player
+          ).filter((option) => option.value > 2),
           span: 12,
           rules: [
             { required: true, message: "Advancing players count is required" },

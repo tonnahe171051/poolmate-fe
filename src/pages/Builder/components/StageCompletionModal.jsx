@@ -199,7 +199,7 @@ const StageCompletionModal = ({
       key: "racks",
       width: 100,
       align: "center",
-      render: (_, record) => `${record.racksWon}-${record.racksLost}`,
+      render: (_, record) => `${record.racksWon} W - ${record.racksLost} L`,
     },
     {
       title: "Status",
