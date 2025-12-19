@@ -20,6 +20,18 @@ export const useTournamentHub = (tournamentId, token, options = {}) => {
   const [error, setError] = useState(null);
   const isInitialized = useRef(false);
   const unsubscribers = useRef([]);
+  
+  // Store callbacks in refs to avoid re-subscribing on every render
+  const onMatchUpdatedRef = useRef(onMatchUpdated);
+  const onTableUpdatedRef = useRef(onTableUpdated);
+  const onBracketUpdatedRef = useRef(onBracketUpdated);
+
+  // Keep refs updated with latest callbacks
+  useEffect(() => {
+    onMatchUpdatedRef.current = onMatchUpdated;
+    onTableUpdatedRef.current = onTableUpdated;
+    onBracketUpdatedRef.current = onBracketUpdated;
+  }, [onMatchUpdated, onTableUpdated, onBracketUpdated]);
 
   // Start connection
   const connect = useCallback(async () => {
@@ -86,25 +98,37 @@ export const useTournamentHub = (tournamentId, token, options = {}) => {
     [tournamentId]
   );
 
-  // Setup event listeners
+  // Setup event listeners - ONLY ONCE on mount
   useEffect(() => {
     // Clean up previous listeners
     unsubscribers.current.forEach((unsub) => unsub());
     unsubscribers.current = [];
 
-    // Subscribe to events
-    if (onMatchUpdated) {
-      const unsub = tournamentHubService.onMatchUpdated(onMatchUpdated);
+    // Subscribe to events with stable callbacks that use refs
+    if (onMatchUpdatedRef.current) {
+      const unsub = tournamentHubService.onMatchUpdated((data) => {
+        if (onMatchUpdatedRef.current) {
+          onMatchUpdatedRef.current(data);
+        }
+      });
       unsubscribers.current.push(unsub);
     }
 
-    if (onTableUpdated) {
-      const unsub = tournamentHubService.onTableUpdated(onTableUpdated);
+    if (onTableUpdatedRef.current) {
+      const unsub = tournamentHubService.onTableUpdated((data) => {
+        if (onTableUpdatedRef.current) {
+          onTableUpdatedRef.current(data);
+        }
+      });
       unsubscribers.current.push(unsub);
     }
 
-    if (onBracketUpdated) {
-      const unsub = tournamentHubService.onBracketUpdated(onBracketUpdated);
+    if (onBracketUpdatedRef.current) {
+      const unsub = tournamentHubService.onBracketUpdated((data) => {
+        if (onBracketUpdatedRef.current) {
+          onBracketUpdatedRef.current(data);
+        }
+      });
       unsubscribers.current.push(unsub);
     }
 
@@ -121,7 +145,7 @@ export const useTournamentHub = (tournamentId, token, options = {}) => {
       unsubscribers.current.forEach((unsub) => unsub());
       unsubscribers.current = [];
     };
-  }, [onMatchUpdated, onTableUpdated, onBracketUpdated]);
+  }, []); // Empty deps - only run once on mount
 
   // Auto-connect on mount
   useEffect(() => {

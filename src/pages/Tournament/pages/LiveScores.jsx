@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { Spin, Empty } from "antd";
 import { useTournamentHub } from "../../../hooks/useTournamentHub";
 import tournamentService from "../../../services/tournamentService";
@@ -6,9 +6,12 @@ import tableService from "../../../services/tableService";
 import CountryFlag from "../../../components/common/CountryFlag";
 import "../css/liveScores.css";
 
-const LiveScores = ({ tournament }) => {
+const LiveScores = ({ tournament, matchUpdateData, bracketUpdateData, disableSignalR = false }) => {
   const [matches, setMatches] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  // Debounce ref for bracket updates
+  const bracketUpdateTimeoutRef = useRef(null);
 
   // Helper functions
   const getMatchStatusDisplay = (status) => {
@@ -113,15 +116,19 @@ const LiveScores = ({ tournament }) => {
   // ✅ SignalR connection using hook (connection shared with ViewTournament parent)
   const handleMatchUpdated = useCallback(
     (matchData) => {
-      console.log("[LiveScores] Match updated:", matchData.id);
-      // Update local state or refetch
+      console.log("[LiveScores] Match updated:", matchData);
+      
+      // Update local state WITHOUT refetch (keeps UI stable)
       setMatches((prevMatches) => {
         const index = prevMatches.findIndex(
           (m) => m.id === matchData.id || m.id === matchData.matchId
         );
+        
         if (index !== -1) {
+          // Found the match - update it
           const updated = [...prevMatches];
           const updatedMatch = { ...updated[index] };
+          
           if (matchData.scoreP1 !== undefined) {
             updatedMatch.player1 = {
               ...updatedMatch.player1,
@@ -137,32 +144,89 @@ const LiveScores = ({ tournament }) => {
           if (matchData.status) {
             updatedMatch.status = getMatchStatusDisplay(matchData.status);
           }
+          
           updated[index] = updatedMatch;
           return updated;
         }
-        // If match not found, refetch all
-        fetchTablesAndMatches();
+        
+        // Match not found in current view - ignore (don't refetch)
+        // User might be viewing a different set of matches
+        console.log("[LiveScores] Match not in current view - ignoring");
         return prevMatches;
       });
     },
-    [fetchTablesAndMatches]
+    [] // Removed fetchTablesAndMatches dependency
   );
 
-  const handleBracketUpdated = useCallback(() => {
-    console.log("[LiveScores] Bracket updated - refetching");
-    fetchTablesAndMatches();
+  const handleBracketUpdated = useCallback((bracketUpdateData) => {
+    console.log("[LiveScores] Bracket updated event:", bracketUpdateData);
+
+    // ✅ Skip refetch for simple score updates (already handled by handleMatchUpdated)
+    const isSimpleScoreUpdate =
+      bracketUpdateData?.matchId &&
+      !bracketUpdateData?.stageCompleted &&
+      !bracketUpdateData?.bracketReset &&
+      !bracketUpdateData?.isStructureChange &&
+      !bracketUpdateData?.matchCompleted;
+
+    if (isSimpleScoreUpdate) {
+      console.log(
+        "[LiveScores] ⏭ Skipping refetch - simple score update already handled"
+      );
+      return;
+    }
+
+    // For structural changes (match completion, stage completion, etc.), use debounced refetch
+    console.log("[LiveScores] 🔄 Structural change detected, fetching tables...");
+
+    // Debounce: If multiple updates come quickly, only process the last one
+    if (bracketUpdateTimeoutRef.current) {
+      clearTimeout(bracketUpdateTimeoutRef.current);
+    }
+
+    bracketUpdateTimeoutRef.current = setTimeout(() => {
+      console.log("[LiveScores] Refetching tables after structural change");
+      fetchTablesAndMatches();
+    }, 300); // 300ms debounce
   }, [fetchTablesAndMatches]);
 
   const token = localStorage.getItem("token");
   useTournamentHub(tournament?.id, token, {
-    autoConnect: !!tournament?.id,
+    autoConnect: !disableSignalR && !!tournament?.id && !!token,
     onMatchUpdated: handleMatchUpdated,
     onBracketUpdated: handleBracketUpdated,
   });
 
+  // Connection status tracking (commented for production)
+  // useEffect(() => {
+  //   if (!disableSignalR) {
+  //     console.log("[LiveScores] SignalR:", { isConnected });
+  //   }
+  // }, [isConnected, disableSignalR]);
+
+  // ✅ Listen to parent's SignalR data when disableSignalR is true
+  useEffect(() => {
+    if (disableSignalR && matchUpdateData) {
+      handleMatchUpdated(matchUpdateData);
+    }
+  }, [matchUpdateData, disableSignalR, handleMatchUpdated]);
+
+  useEffect(() => {
+    if (disableSignalR && bracketUpdateData) {
+      handleBracketUpdated(bracketUpdateData);
+    }
+  }, [bracketUpdateData, disableSignalR, handleBracketUpdated]);
+
   // Initial fetch on mount
   useEffect(() => {
     fetchTablesAndMatches();
+
+    // Cleanup: Clear any pending bracket update timeout
+    return () => {
+      if (bracketUpdateTimeoutRef.current) {
+        clearTimeout(bracketUpdateTimeoutRef.current);
+      }
+    };
   }, [fetchTablesAndMatches]);
 
   if (loading) {

@@ -18,26 +18,22 @@ const ViewTournament = () => {
   const [activeTab, setActiveTab] = useState("overview");
 
   // Use custom hook to fetch tournament detail
-  const { tournament, loading, error, refetch } = useTournamentDetail(
+  const { tournament, loading, error } = useTournamentDetail(
     parseInt(id)
   );
 
-  // ✅ SignalR connection for real-time updates using hook
-  const handleMatchUpdated = useCallback(
-    (matchData) => {
-      console.log("[ViewTournament] Match updated:", matchData.id);
-      refetch();
-    },
-    [refetch]
-  );
+  // ✅ SINGLE SignalR connection at parent level
+  // Shared across all child tabs to prevent disconnect/reconnect on tab switch
+  const [matchUpdateData, setMatchUpdateData] = useState(null);
+  const [bracketUpdateData, setBracketUpdateData] = useState(null);
 
-  const handleBracketUpdated = useCallback(
-    (bracketData) => {
-      console.log("[ViewTournament] Bracket updated");
-      refetch();
-    },
-    [refetch]
-  );
+  const handleMatchUpdated = useCallback((matchData) => {
+    setMatchUpdateData({ ...matchData, timestamp: Date.now() });
+  }, []);
+
+  const handleBracketUpdated = useCallback((bracketData) => {
+    setBracketUpdateData({ ...bracketData, timestamp: Date.now() });
+  }, []);
 
   const token = localStorage.getItem("token");
   const tournamentId = parseInt(id);
@@ -47,6 +43,11 @@ const ViewTournament = () => {
     onMatchUpdated: handleMatchUpdated,
     onBracketUpdated: handleBracketUpdated,
   });
+
+  // Connection status tracking (silent in production)
+  // useEffect(() => {
+  //   console.log("[ViewTournament] SignalR Status:", { isConnected, tournamentId });
+  // }, [isConnected, tournamentId]);
 
   // Scroll to top when component mounts or id changes
   useEffect(() => {
@@ -138,6 +139,9 @@ const ViewTournament = () => {
               <TournamentBracket
                 tournamentData={tournament}
                 tournamentId={parseInt(id)}
+                matchUpdateData={matchUpdateData}
+                bracketUpdateData={bracketUpdateData}
+                disableSignalR={true}
               />
             ) : activeTab === "overview" ? (
               <TournamentOverview
@@ -145,7 +149,12 @@ const ViewTournament = () => {
                 onSwitchToPlayers={() => setActiveTab("players")}
               />
             ) : activeTab === "livescores" ? (
-              <LiveScores tournament={tournament} />
+              <LiveScores 
+                tournament={tournament}
+                matchUpdateData={matchUpdateData}
+                bracketUpdateData={bracketUpdateData}
+                disableSignalR={true}
+              />
             ) : activeTab === "players" ? (
               <Players tournament={tournament} />
             ) : null}

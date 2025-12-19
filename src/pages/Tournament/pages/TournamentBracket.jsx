@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useCallback, useEffect } from "react";
+import React, { useState, useMemo, useCallback, useEffect, useRef } from "react";
 import ReactCountryFlag from "react-country-flag";
 import {
   LeftOutlined,
@@ -18,6 +18,9 @@ const { Option } = Select;
 const TournamentBracket = ({
   tournamentData,
   tournamentId: propTournamentId,
+  matchUpdateData,
+  bracketUpdateData,
+  disableSignalR = false,
 }) => {
   const { token } = useAuth();
   const [showBracket, setShowBracket] = useState(false);
@@ -27,8 +30,30 @@ const TournamentBracket = ({
   const [selectedStage, setSelectedStage] = useState(0);
   const [filterMode, setFilterMode] = useState("all");
 
+  // Debounce ref for bracket updates
+  const bracketUpdateTimeoutRef = useRef(null);
+
   // Get tournamentId from props (passed from ViewTournament)
   const tournamentId = propTournamentId || tournamentData?.id;
+
+  // Helper to clean and validate bracket data
+  const cleanBrackets = useCallback((brackets) => {
+    if (!brackets || !Array.isArray(brackets)) return [];
+
+    return brackets
+      .filter((bracket) => bracket && bracket.rounds)
+      .map((bracket) => ({
+        ...bracket,
+        rounds: bracket.rounds
+          .filter((round) => round && round.matches)
+          .map((round) => ({
+            ...round,
+            matches: round.matches.filter((match) => match && match.id),
+          }))
+          .filter((round) => round.matches.length > 0),
+      }))
+      .filter((bracket) => bracket.rounds.length > 0);
+  }, []);
 
   // Fetch bracket data
   const fetchBracket = useCallback(async () => {
@@ -41,36 +66,226 @@ const TournamentBracket = ({
       setLoading(true);
       setError(null);
       const data = await tournamentService.getBracket(tournamentId);
-      setBracketData(data);
+      
+      // Clean and validate bracket data
+      const cleanedData = {
+        ...data,
+        stages:
+          data.stages?.map((stage) => ({
+            ...stage,
+            brackets: cleanBrackets(stage.brackets || []),
+          })) || [],
+      };
+      
+      setBracketData(cleanedData);
     } catch (err) {
       console.error("Error loading bracket:", err);
       setError(err.response?.data?.message || "Failed to load bracket");
     } finally {
       setLoading(false);
     }
-  }, [tournamentId]);
+  }, [tournamentId, cleanBrackets]);
 
-  // ✅ SignalR connection using hook
-  const handleMatchUpdated = useCallback(() => {
-    console.log("[TournamentBracket] Match updated - refetching bracket");
-    fetchBracket();
-  }, [fetchBracket]);
+  // ✅ SignalR connection using hook - SMART UPDATE like ViewerBracket
+  const handleMatchUpdated = useCallback(async (matchData) => {
+    console.log("[TournamentBracket] Match updated:", matchData.id);
 
-  const handleBracketUpdated = useCallback(() => {
-    console.log("[TournamentBracket] Bracket updated - refetching bracket");
-    fetchBracket();
-  }, [fetchBracket]);
+    // ✅ CRITICAL: Detect match completion (score reached raceTo)
+    // When a match completes, players are assigned to next matches
+    // We need to refetch the full bracket to see these assignments
+    const isMatchCompleted =
+      matchData.scoreP1 === matchData.raceTo ||
+      matchData.scoreP2 === matchData.raceTo ||
+      matchData.status === "Completed";
+
+    if (isMatchCompleted) {
+      console.log(
+        "🏆 Match completed! Refetching bracket to update player assignments..."
+      );
+
+      // Trigger full bracket refetch to get winner/loser assignments
+      if (tournamentId) {
+        try {
+          const data = await tournamentService.getBracket(tournamentId);
+
+          const cleanedData = {
+            ...data,
+            stages:
+              data.stages?.map((stage) => ({
+                ...stage,
+                brackets: cleanBrackets(stage.brackets || []),
+              })) || [],
+          };
+
+          setBracketData(cleanedData);
+          console.log(
+            "✅ Bracket refetched - winner/loser assignments updated"
+          );
+          return; // Don't do partial update, use full refetched data
+        } catch (err) {
+          console.error(
+            "Failed to refetch bracket after match completion:",
+            err
+          );
+          // Fall through to partial update as fallback
+        }
+      }
+    }
+
+    // For incomplete matches, do optimistic partial update
+    setBracketData((prev) => {
+      if (!prev) return prev;
+
+      // Deep clone to avoid mutation
+      const updated = JSON.parse(JSON.stringify(prev));
+
+      // Find and update the match in stages
+      updated.stages?.forEach((stage) => {
+        stage.brackets?.forEach((bracket) => {
+          bracket.rounds?.forEach((round) => {
+            const matchIndex = round.matches?.findIndex(
+              (m) => m.id === matchData.id
+            );
+            if (matchIndex !== -1) {
+              round.matches[matchIndex] = {
+                ...round.matches[matchIndex],
+                ...matchData,
+              };
+            }
+          });
+        });
+      });
+
+      return updated;
+    });
+  }, [tournamentId, cleanBrackets]);
+
+  const handleBracketUpdated = useCallback(async (bracketUpdateData) => {
+    console.log("[TournamentBracket] Bracket updated event:", bracketUpdateData);
+
+    // ✅ Skip refetch for simple score updates (already handled by handleMatchUpdated)
+    const isSimpleScoreUpdate =
+      bracketUpdateData?.matchId &&
+      !bracketUpdateData?.stageCompleted &&
+      !bracketUpdateData?.bracketReset &&
+      !bracketUpdateData?.isStructureChange &&
+      !bracketUpdateData?.matchCompleted;
+
+    if (isSimpleScoreUpdate) {
+      console.log(
+        "⏭ Skipping bracket fetch - simple score update already handled"
+      );
+      return;
+    }
+
+    // For structural changes, use debounced refetch
+    console.log("🔄 Structural change detected, fetching bracket...");
+
+    // Debounce: If multiple updates come quickly, only process the last one
+    if (bracketUpdateTimeoutRef.current) {
+      clearTimeout(bracketUpdateTimeoutRef.current);
+    }
+
+    bracketUpdateTimeoutRef.current = setTimeout(async () => {
+      if (!tournamentId) return;
+
+      try {
+        // Fetch latest bracket data
+        const data = await tournamentService.getBracket(tournamentId);
+
+        const cleanedData = {
+          ...data,
+          stages:
+            data.stages?.map((stage) => ({
+              ...stage,
+              brackets: cleanBrackets(stage.brackets || []),
+            })) || [],
+        };
+
+        // ✅ CRITICAL: Smart update to preserve selectedStage
+        setBracketData((prev) => {
+          if (!prev) return cleanedData;
+
+          // If stage count changed, it's a major update
+          if (prev.stages?.length !== cleanedData.stages?.length) {
+            console.log("🔄 Major bracket change: stage count changed");
+            return cleanedData;
+          }
+
+          // Check if selected stage's match count changed
+          const prevMatchCount = prev.stages?.[selectedStage]?.brackets?.reduce(
+            (count, bracket) =>
+              count +
+                (bracket.rounds?.reduce(
+                  (rCount, round) => rCount + (round.matches?.length || 0),
+                  0
+                ) || 0),
+            0
+          );
+          const newMatchCount = cleanedData.stages?.[selectedStage]?.brackets?.reduce(
+            (count, bracket) =>
+              count +
+                (bracket.rounds?.reduce(
+                  (rCount, round) => rCount + (round.matches?.length || 0),
+                  0
+                ) || 0),
+            0
+          );
+
+          if (prevMatchCount !== newMatchCount) {
+            console.log("✨ Bracket structure changed: updating");
+            return cleanedData;
+          }
+
+          // No significant changes, keep current state to preserve UI
+          console.log(
+            "⏭️ No significant bracket changes, keeping current state"
+          );
+          return prev;
+        });
+      } catch (err) {
+        console.error("Failed to reload bracket:", err);
+      }
+    }, 300); // 300ms debounce
+  }, [tournamentId, cleanBrackets, selectedStage]);
 
   useTournamentHub(tournamentId, token, {
-    autoConnect: !!tournamentId && !!token,
+    autoConnect: !disableSignalR && !!tournamentId && !!token,
     onMatchUpdated: handleMatchUpdated,
     onTableUpdated: handleMatchUpdated, // Table updates also affect bracket
     onBracketUpdated: handleBracketUpdated,
   });
 
+  // Connection status tracking (commented for production)
+  // useEffect(() => {
+  //   if (!disableSignalR) {
+  //     console.log("[TournamentBracket] SignalR:", { isConnected, tournamentId });
+  //   }
+  // }, [isConnected, tournamentId, disableSignalR]);
+
+  // ✅ Listen to parent's SignalR data when disableSignalR is true
+  useEffect(() => {
+    if (disableSignalR && matchUpdateData) {
+      handleMatchUpdated(matchUpdateData);
+    }
+  }, [matchUpdateData, disableSignalR, handleMatchUpdated]);
+
+  useEffect(() => {
+    if (disableSignalR && bracketUpdateData) {
+      handleBracketUpdated(bracketUpdateData);
+    }
+  }, [bracketUpdateData, disableSignalR, handleBracketUpdated]);
+
   // Initial fetch
   useEffect(() => {
     fetchBracket();
+
+    // Cleanup: Clear any pending bracket update timeout
+    return () => {
+      if (bracketUpdateTimeoutRef.current) {
+        clearTimeout(bracketUpdateTimeoutRef.current);
+      }
+    };
   }, [tournamentId, fetchBracket]);
 
   // Get current stage
