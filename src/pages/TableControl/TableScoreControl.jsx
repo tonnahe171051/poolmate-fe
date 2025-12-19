@@ -311,11 +311,11 @@ const TableScoreControl = ({
         ? Math.max(0, match.player1.score + delta)
         : Math.max(0, match.player2.score + delta);
 
-    // Prevent score from exceeding raceTo
-    if (newScore > match.raceTo) return;
-
     // Prevent decrementing below 0
     if (newScore < 0) return;
+
+    // Prevent score from exceeding raceTo
+    if (newScore > match.raceTo) return;
 
     // Update local state optimistically
     const updatedMatch = {
@@ -332,6 +332,11 @@ const TableScoreControl = ({
     const totalRacks = updatedMatch.player1.score + updatedMatch.player2.score;
     setCurrentRack(totalRacks + 1);
 
+    // Check if either player reached raceTo (winning condition)
+    const isWinningScore =
+      updatedMatch.player1.score === match.raceTo ||
+      updatedMatch.player2.score === match.raceTo;
+
     // Call API to update match score with rowVersion
     try {
       setUpdating(true);
@@ -341,18 +346,21 @@ const TableScoreControl = ({
         throw new Error("No table access token available");
       }
 
-      const response = await liveScoreService.updateLiveScore(
-        match.id,
-        {
-          scoreP1: updatedMatch.player1.score,
-          scoreP2: updatedMatch.player2.score,
-          rowVersion: match.rowVersion,
-        },
-        tableToken
-      );
+      let response;
 
-      // Check if match completed
-      if (response.isCompleted) {
+      // If winning score, call complete match API
+      if (isWinningScore) {
+        response = await liveScoreService.completeMatch(
+          match.id,
+          {
+            scoreP1: updatedMatch.player1.score,
+            scoreP2: updatedMatch.player2.score,
+            raceTo: match.raceTo,
+            rowVersion: match.rowVersion,
+          },
+          tableToken
+        );
+
         // Show winner celebration
         const winner = response.match.winner?.name || "Unknown";
         message.success({
@@ -366,20 +374,51 @@ const TableScoreControl = ({
           status: "Completed",
           winner: response.match.winner,
           rowVersion: response.match.rowVersion,
+          player1: { ...prev.player1, score: response.match.scoreP1 || 0 },
+          player2: { ...prev.player2, score: response.match.scoreP2 || 0 },
         }));
       } else {
-        // Update with response data including new rowVersion
-        if (response.match) {
-          setMatch({
-            ...updatedMatch,
-            rowVersion: response.match.rowVersion,
-            status: response.match.status,
-            winner: response.match.winner,
-          });
-        }
+        // Normal score update
+        response = await liveScoreService.updateLiveScore(
+          match.id,
+          {
+            scoreP1: updatedMatch.player1.score,
+            scoreP2: updatedMatch.player2.score,
+            rowVersion: match.rowVersion,
+          },
+          tableToken
+        );
 
-        if (!compact) {
-          message.success("Score updated");
+        // Check if match completed (backend might auto-complete in some cases)
+        if (response.isCompleted) {
+          // Show winner celebration
+          const winner = response.match.winner?.name || "Unknown";
+          message.success({
+            content: `🏆 ${winner} wins!`,
+            duration: 5,
+          });
+
+          // Update match status
+          setMatch((prev) => ({
+            ...prev,
+            status: "Completed",
+            winner: response.match.winner,
+            rowVersion: response.match.rowVersion,
+          }));
+        } else {
+          // Update with response data including new rowVersion
+          if (response.match) {
+            setMatch({
+              ...updatedMatch,
+              rowVersion: response.match.rowVersion,
+              status: response.match.status,
+              winner: response.match.winner,
+            });
+          }
+
+          if (!compact) {
+            message.success("Score updated");
+          }
         }
       }
     } catch (error) {
@@ -577,11 +616,7 @@ const TableScoreControl = ({
             <button
               className="score-btn score-btn--add"
               onClick={() => handleScoreChange(1, 1)}
-              disabled={
-                updating ||
-                match.status === "Completed" ||
-                match.player1.score >= match.raceTo
-              }
+              disabled={updating || match.status === "Completed"}
             >
               <PlusOutlined />
             </button>
@@ -628,11 +663,7 @@ const TableScoreControl = ({
             <button
               className="score-btn score-btn--add"
               onClick={() => handleScoreChange(2, 1)}
-              disabled={
-                updating ||
-                match.status === "Completed" ||
-                match.player2.score >= match.raceTo
-              }
+              disabled={updating || match.status === "Completed"}
             >
               <PlusOutlined />
             </button>

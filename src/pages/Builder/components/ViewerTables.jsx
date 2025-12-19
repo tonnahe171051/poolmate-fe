@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import {
   message,
   Spin,
@@ -19,7 +19,7 @@ import {
 import tableService from "../../../services/tableService";
 import tournamentService from "../../../services/tournamentService";
 import CountryFlag from "../../../components/common/CountryFlag";
-import { useTournamentHub } from "../../../hooks/useTournamentHub";
+import tournamentHubService from "../../../services/tournamentHubService";
 import "./viewerTables.css";
 
 const { Text } = Typography;
@@ -27,28 +27,7 @@ const { Text } = Typography;
 const ViewerTables = ({ tournament }) => {
   const [tables, setTables] = useState([]);
   const [loading, setLoading] = useState(false);
-  const token = localStorage.getItem("token");
-
-  // Handle match updates from SignalR
-  const handleMatchUpdated = (updatedMatch) => {
-    console.log("Match updated in ViewerTables:", updatedMatch);
-    // Refresh tables to get updated match data
-    fetchTables();
-  };
-
-  // Handle bracket updates from SignalR
-  const handleBracketUpdated = () => {
-    console.log("Bracket updated in ViewerTables");
-    // Refresh tables to get updated bracket data
-    fetchTables();
-  };
-
-  // Connect to SignalR
-  useTournamentHub(tournament?.id, token, {
-    autoConnect: !!tournament?.id,
-    onMatchUpdated: handleMatchUpdated,
-    onBracketUpdated: handleBracketUpdated,
-  });
+  const unsubscribers = useRef([]);
 
   // Copy table control link to clipboard
   const handleCopyLink = (tableId) => {
@@ -142,6 +121,37 @@ const ViewerTables = ({ tournament }) => {
   // Initial fetch on mount
   useEffect(() => {
     fetchTables();
+  }, [tournament?.id, fetchTables]);
+
+  // Subscribe to SignalR events WITHOUT managing connection lifecycle
+  // Connection is managed by parent component (BuilderViewer)
+  useEffect(() => {
+    if (!tournament?.id) return;
+
+    // Handle match updates from SignalR
+    const handleMatchUpdated = (updatedMatch) => {
+      console.log("Match updated in ViewerTables:", updatedMatch);
+      fetchTables();
+    };
+
+    // Handle bracket updates from SignalR
+    const handleBracketUpdated = () => {
+      console.log("Bracket updated in ViewerTables");
+      fetchTables();
+    };
+
+    // Subscribe to events only (don't start/stop connection)
+    const unsubMatch = tournamentHubService.onMatchUpdated(handleMatchUpdated);
+    const unsubBracket =
+      tournamentHubService.onBracketUpdated(handleBracketUpdated);
+
+    unsubscribers.current = [unsubMatch, unsubBracket];
+
+    // Cleanup: Only unsubscribe from events, DON'T disconnect
+    return () => {
+      unsubscribers.current.forEach((unsub) => unsub?.());
+      unsubscribers.current = [];
+    };
   }, [tournament?.id, fetchTables]);
 
   if (loading) {

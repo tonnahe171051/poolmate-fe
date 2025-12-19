@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import {
   message,
@@ -31,7 +31,7 @@ import BuilderSidebar from "../../../components/Sidebar/BuilderSidebar";
 import tableService from "../../../services/tableService";
 import tournamentService from "../../../services/tournamentService";
 import CountryFlag from "../../../components/common/CountryFlag";
-import { useTournamentHub } from "../../../hooks/useTournamentHub";
+import tournamentHubService from "../../../services/tournamentHubService";
 import "../css/builderTables.css";
 
 const { Text } = Typography;
@@ -45,7 +45,7 @@ const BuilderTables = () => {
   const [addModalVisible, setAddModalVisible] = useState(false);
   const [addTableMode, setAddTableMode] = useState("single");
   const [submitting, setSubmitting] = useState(false);
-  const token = localStorage.getItem("token");
+  const unsubscribers = useRef([]);
 
   // Form states matching Step3
   const [validationErrors, setValidationErrors] = useState({});
@@ -92,17 +92,81 @@ const BuilderTables = () => {
     { value: "IN_USE", label: "In Use" },
   ];
 
-  // Handle match updates from SignalR
-  const handleMatchUpdated = () => {
-    fetchTables();
-  };
+  // Fetch tables
+  const fetchTables = useCallback(async () => {
+    if (!tournamentId) return;
 
-  // Connect to SignalR
-  useTournamentHub(tournamentId, token, {
-    autoConnect: !!tournamentId,
-    onMatchUpdated: handleMatchUpdated,
-    onBracketUpdated: () => fetchTables(),
-  });
+    try {
+      setLoading(true);
+      const tablesData = await tableService.getTables(tournamentId);
+
+      let bracketData = null;
+      try {
+        bracketData = await tournamentService.getBracket(tournamentId);
+      } catch (err) {
+        // No bracket yet
+      }
+
+      const tablesWithMatches = tablesData.map((table) => {
+        let activeMatch = null;
+        if (bracketData?.stages) {
+          outerLoop: for (const stage of bracketData.stages) {
+            for (const bracket of stage.brackets || []) {
+              for (const round of bracket.rounds || []) {
+                for (const match of round.matches || []) {
+                  if (
+                    match.tableId === table.id &&
+                    match.status === "InProgress"
+                  ) {
+                    activeMatch = match;
+                    break outerLoop;
+                  }
+                }
+              }
+            }
+          }
+        }
+        return { ...table, activeMatch };
+      });
+
+      setTables(tablesWithMatches || []);
+    } catch (error) {
+      console.error("Error fetching tables:", error);
+      message.error("Failed to load tables");
+    } finally {
+      setLoading(false);
+    }
+  }, [tournamentId]);
+
+  useEffect(() => {
+    fetchTables();
+  }, [tournamentId, fetchTables]);
+
+  // Subscribe to SignalR events (connection managed externally)
+  useEffect(() => {
+    if (!tournamentId) return;
+
+    const handleMatchUpdated = () => {
+      fetchTables();
+    };
+
+    const handleBracketUpdated = () => {
+      fetchTables();
+    };
+
+    // Subscribe to events only (don't manage connection lifecycle)
+    const unsubMatch = tournamentHubService.onMatchUpdated(handleMatchUpdated);
+    const unsubBracket =
+      tournamentHubService.onBracketUpdated(handleBracketUpdated);
+
+    unsubscribers.current = [unsubMatch, unsubBracket];
+
+    // Cleanup: Only unsubscribe from events
+    return () => {
+      unsubscribers.current.forEach((unsub) => unsub?.());
+      unsubscribers.current = [];
+    };
+  }, [tournamentId, fetchTables]);
 
   // Copy table control link
   const handleCopyLink = (tableId) => {
@@ -135,53 +199,6 @@ const BuilderTables = () => {
     );
   };
 
-  // Fetch tables
-  const fetchTables = useCallback(async () => {
-    if (!tournamentId) return;
-
-    try {
-      setLoading(true);
-      const tablesData = await tableService.getTables(tournamentId);
-
-      let bracketData = null;
-      try {
-        bracketData = await tournamentService.getBracket(tournamentId);
-      } catch (err) {
-        // No bracket yet
-      }
-
-      const tablesWithMatches = tablesData.map((table) => {
-        let activeMatch = null;
-        if (bracketData?.stages) {
-          outerLoop: for (const stage of bracketData.stages) {
-            for (const bracket of stage.brackets || []) {
-              for (const round of bracket.rounds || []) {
-                for (const match of round.matches || []) {
-                  if (match.tableId === table.id && match.status === "InProgress") {
-                    activeMatch = match;
-                    break outerLoop;
-                  }
-                }
-              }
-            }
-          }
-        }
-        return { ...table, activeMatch };
-      });
-
-      setTables(tablesWithMatches || []);
-    } catch (error) {
-      console.error("Error fetching tables:", error);
-      message.error("Failed to load tables");
-    } finally {
-      setLoading(false);
-    }
-  }, [tournamentId]);
-
-  useEffect(() => {
-    fetchTables();
-  }, [tournamentId, fetchTables]);
-
   // Navigate to table detail
   const handleTableClick = (tableId) => {
     navigate(`/builder/${tournamentId}/tables/${tableId}`);
@@ -211,15 +228,18 @@ const BuilderTables = () => {
   const handleAddTable = async () => {
     const errors = {};
     if (!newTable.label.trim()) errors.label = "Please enter table label";
-    else if (newTable.label.trim().length > 100) errors.label = "Table label cannot exceed 100 characters";
+    else if (newTable.label.trim().length > 100)
+      errors.label = "Table label cannot exceed 100 characters";
     if (!newTable.size) errors.size = "Please select table size";
     if (!newTable.make) errors.make = "Please select manufacture";
-    
+
     // Validate streaming URL if provided
     if (newTable.streamingTable && newTable.streamingUrl) {
-      const urlPattern = /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
+      const urlPattern =
+        /^(https?:\/\/)?(www\.)?[-a-zA-Z0-9@:%._+~#=]{1,256}\.[a-zA-Z0-9()]{1,6}\b([-a-zA-Z0-9()@:%_+.~#?&//=]*)$/;
       if (!urlPattern.test(newTable.streamingUrl.trim())) {
-        errors.streamingUrl = "Please enter a valid URL (e.g., https://youtube.com/...)";
+        errors.streamingUrl =
+          "Please enter a valid URL (e.g., https://youtube.com/...)";
       }
     }
 
@@ -233,7 +253,8 @@ const BuilderTables = () => {
         manufacturer: newTable.make,
         sizeFoot: parseFloat(newTable.size),
         liveStreamUrl: newTable.streamingUrl || null,
-        status: newTable.status === "OPEN" ? 0 : newTable.status === "IN_USE" ? 1 : 2,
+        status:
+          newTable.status === "OPEN" ? 0 : newTable.status === "IN_USE" ? 1 : 2,
       });
 
       message.success("Table added successfully");
@@ -241,33 +262,33 @@ const BuilderTables = () => {
       setAddModalVisible(false);
       fetchTables();
     } catch (error) {
-      console.error('Error adding table:', error);
-      
+      console.error("Error adding table:", error);
+
       // Parse error from backend
-      let errorMessage = 'Failed to add table';
-      
+      let errorMessage = "Failed to add table";
+
       if (error.response?.data) {
         const errorData = error.response.data;
-        
+
         if (errorData.message) {
           errorMessage = errorData.message;
-        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+        } else if (typeof errorData === "object" && !Array.isArray(errorData)) {
           const errors = [];
-          Object.keys(errorData).forEach(key => {
+          Object.keys(errorData).forEach((key) => {
             const fieldErrors = errorData[key];
             if (Array.isArray(fieldErrors)) {
               errors.push(...fieldErrors);
-            } else if (typeof fieldErrors === 'string') {
+            } else if (typeof fieldErrors === "string") {
               errors.push(fieldErrors);
             }
           });
-          
+
           if (errors.length > 0) {
-            errorMessage = errors.join('. ');
+            errorMessage = errors.join(". ");
           }
         }
       }
-      
+
       message.error(errorMessage);
     } finally {
       setSubmitting(false);
@@ -284,7 +305,8 @@ const BuilderTables = () => {
     } else if (startNumber < 1 || endNumber < 1) {
       errors.numbers = "Numbers must be greater than 0";
     } else if (endNumber < startNumber) {
-      errors.numbers = "End Number must be greater than or equal to Start Number";
+      errors.numbers =
+        "End Number must be greater than or equal to Start Number";
     } else if (endNumber - startNumber + 1 > 50) {
       errors.numbers = "Cannot add more than 50 tables at once";
     }
@@ -307,38 +329,40 @@ const BuilderTables = () => {
         status: 0,
       });
 
-      message.success(`Tables created successfully (Table ${startNumber} - Table ${endNumber})`);
+      message.success(
+        `Tables created successfully (Table ${startNumber} - Table ${endNumber})`
+      );
       resetForm();
       setAddModalVisible(false);
       fetchTables();
     } catch (error) {
-      console.error('Error creating tables:', error);
-      
+      console.error("Error creating tables:", error);
+
       // Parse error from backend
-      let errorMessage = 'Failed to create tables';
-      
+      let errorMessage = "Failed to create tables";
+
       if (error.response?.data) {
         const errorData = error.response.data;
-        
+
         if (errorData.message) {
           errorMessage = errorData.message;
-        } else if (typeof errorData === 'object' && !Array.isArray(errorData)) {
+        } else if (typeof errorData === "object" && !Array.isArray(errorData)) {
           const errors = [];
-          Object.keys(errorData).forEach(key => {
+          Object.keys(errorData).forEach((key) => {
             const fieldErrors = errorData[key];
             if (Array.isArray(fieldErrors)) {
               errors.push(...fieldErrors);
-            } else if (typeof fieldErrors === 'string') {
+            } else if (typeof fieldErrors === "string") {
               errors.push(fieldErrors);
             }
           });
-          
+
           if (errors.length > 0) {
-            errorMessage = errors.join('. ');
+            errorMessage = errors.join(". ");
           }
         }
       }
-      
+
       message.error(errorMessage);
     } finally {
       setSubmitting(false);
@@ -483,7 +507,11 @@ const BuilderTables = () => {
       <Modal
         title="Add Table"
         open={addModalVisible}
-        onOk={addTableMode === "single" ? handleAddTable : handleCreateMultipleTables}
+        onOk={
+          addTableMode === "single"
+            ? handleAddTable
+            : handleCreateMultipleTables
+        }
         onCancel={() => {
           setAddModalVisible(false);
           resetForm();
@@ -508,7 +536,10 @@ const BuilderTables = () => {
                       placeholder="Enter table label"
                       value={newTable.label}
                       onChange={(e) =>
-                        setNewTable((prev) => ({ ...prev, label: e.target.value }))
+                        setNewTable((prev) => ({
+                          ...prev,
+                          label: e.target.value,
+                        }))
                       }
                       maxLength={100}
                       status={validationErrors.label ? "error" : ""}
@@ -617,7 +648,9 @@ const BuilderTables = () => {
                         status={validationErrors.streamingUrl ? "error" : ""}
                       />
                       {validationErrors.streamingUrl && (
-                        <div className="error-text">{validationErrors.streamingUrl}</div>
+                        <div className="error-text">
+                          {validationErrors.streamingUrl}
+                        </div>
                       )}
                     </Col>
                   )}
@@ -670,7 +703,10 @@ const BuilderTables = () => {
                       placeholder="Select size"
                       value={multipleTableData.size || undefined}
                       onChange={(value) =>
-                        setMultipleTableData((prev) => ({ ...prev, size: value }))
+                        setMultipleTableData((prev) => ({
+                          ...prev,
+                          size: value,
+                        }))
                       }
                       style={{ width: "100%" }}
                       status={multipleValidationErrors.size ? "error" : ""}
@@ -693,7 +729,10 @@ const BuilderTables = () => {
                       placeholder="Select manufacture"
                       value={multipleTableData.make || undefined}
                       onChange={(value) =>
-                        setMultipleTableData((prev) => ({ ...prev, make: value }))
+                        setMultipleTableData((prev) => ({
+                          ...prev,
+                          make: value,
+                        }))
                       }
                       style={{ width: "100%" }}
                       status={multipleValidationErrors.make ? "error" : ""}
