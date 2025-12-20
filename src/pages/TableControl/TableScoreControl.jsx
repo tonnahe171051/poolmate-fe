@@ -470,10 +470,6 @@ const TableScoreControl = ({
       setUpdating(false);
     }
   };
-  const handleRefCall = () => {
-    message.info("Referee called!");
-    // TODO: Implement referee notification system
-  };
 
   if (tokenError) {
     return (
@@ -685,9 +681,6 @@ const TableScoreControl = ({
       {/* Footer */}
       {!compact && (
         <div className="table-control__footer">
-          <button className="ref-button" onClick={handleRefCall}>
-            REF
-          </button>
           <div className="match-time">
             Match Time : {formatTime(elapsedTime.hours, elapsedTime.minutes)}
           </div>
