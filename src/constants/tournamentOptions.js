@@ -37,7 +37,6 @@ export const TOURNAMENT_OPTIONS = {
   rules: [
     { value: "wpa", label: "WPA Rules" },
     { value: "wnt", label: "WNT Rules" },
-    { value: "custom", label: "Custom Rules" },
   ],
 
   breakFormats: [
@@ -72,7 +71,6 @@ export const ENUM_MAPPINGS = {
   ruleType: {
     wpa: "WPA",
     wnt: "WNT",
-    custom: "Custom",
   },
 
   bracketOrdering: {
