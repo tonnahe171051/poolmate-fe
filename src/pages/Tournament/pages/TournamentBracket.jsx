@@ -301,6 +301,31 @@ const TournamentBracket = ({
       : "single";
   }, [currentStage]);
 
+  // Helper to produce a display-friendly player object (re-usable)
+  const resolveDisplayPlayer = useCallback((match, side) => {
+    const p = side === 1 ? match.player1 : match.player2;
+    const projected = side === 1 ? match.projectedPlayer1 : match.projectedPlayer2;
+    const sourceType = side === 1 ? match.player1SourceType : match.player2SourceType;
+    const sourceMatchId = side === 1 ? match.player1SourceMatchId : match.player2SourceMatchId;
+
+    if (p && p.name && p.name !== "TBD") return { ...p };
+    if (projected) return { name: projected, tpId: null, country: null, isProjected: true };
+
+    if (sourceType && sourceMatchId != null) {
+      const typeLabel = sourceType.toLowerCase().includes("winner")
+        ? "Winner"
+        : sourceType.toLowerCase().includes("loser")
+        ? "Loser"
+        : null;
+
+      if (typeLabel) {
+        return { name: `${typeLabel} of match ${sourceMatchId}`, tpId: null, country: null, isProjected: true };
+      }
+    }
+
+    return { name: "TBD", tpId: null, country: null };
+  }, []);
+
   // Filter brackets based on filter mode
   const filteredBrackets = useMemo(() => {
     if (!currentStage?.brackets) return null;
@@ -315,6 +340,24 @@ const TournamentBracket = ({
         return currentStage.brackets;
     }
   }, [currentStage, filterMode]);
+
+  // Adjust brackets for display in fullscreen bracket view so matches
+  // include projected/winner/loser placeholder names
+  const adjustedBrackets = useMemo(() => {
+    if (!filteredBrackets) return [];
+
+    return filteredBrackets.map((b) => ({
+      ...b,
+      rounds: b.rounds?.map((r) => ({
+        ...r,
+        matches: r.matches?.map((m) => ({
+          ...m,
+          player1: { ...(m.player1 || {}), ...resolveDisplayPlayer(m, 1) },
+          player2: { ...(m.player2 || {}), ...resolveDisplayPlayer(m, 2) },
+        })),
+      })),
+    }));
+  }, [filteredBrackets, resolveDisplayPlayer]);
 
   // Transform players for ViewBracket
   const transformedPlayers = useMemo(() => {
@@ -351,6 +394,8 @@ const TournamentBracket = ({
   const matchesByRound = useMemo(() => {
     if (!currentStage?.brackets) return [];
 
+
+
     const roundsMap = new Map();
     let tableSequence = 1;
 
@@ -371,17 +416,25 @@ const TournamentBracket = ({
         }
 
         round.matches?.forEach((match) => {
-          // Skip TBD matches (no players)
-          const hasPlayers =
-            (match.player1?.name && match.player1.name !== "TBD") ||
-            (match.player2?.name && match.player2.name !== "TBD");
+          // Build display-friendly player objects so we can show
+          // projected "Winner of match X" / "Loser of match Y" placeholders
+          const dispP1 = resolveDisplayPlayer(match, 1);
+          const dispP2 = resolveDisplayPlayer(match, 2);
 
-          if (!match.isBye && hasPlayers) {
+          // Include match even when players are TBD if there is a projection/source
+          const hasAnyProjected =
+            (dispP1 && dispP1.name && dispP1.name !== "TBD") ||
+            (dispP2 && dispP2.name && dispP2.name !== "TBD");
+
+          if (!match.isBye && hasAnyProjected) {
             roundsMap.get(key).matches.push({
               ...match,
               bracketSide: bracket.bracketSide,
               raceTo: match.raceTo || raceTo,
               tableSequence: tableSequence++,
+              // override player objects for UI display only
+              player1: { ...match.player1, ...dispP1 },
+              player2: { ...match.player2, ...dispP2 },
             });
           }
         });
@@ -389,7 +442,7 @@ const TournamentBracket = ({
     });
 
     return Array.from(roundsMap.values()).filter((r) => r.matches.length > 0);
-  }, [currentStage, tournamentData]);
+  }, [currentStage, tournamentData, resolveDisplayPlayer]);
 
   // Filter matches by filter mode
   const filteredRounds = useMemo(() => {
@@ -516,7 +569,7 @@ const TournamentBracket = ({
           </div>
 
           <div className="bracket bracket-fullscreen-content">
-            {filteredBrackets && filteredBrackets.length > 0 ? (
+            {adjustedBrackets && adjustedBrackets.length > 0 ? (
               <ViewBracket
                 mode={bracketMode}
                 players={transformedPlayers}
@@ -529,7 +582,7 @@ const TournamentBracket = ({
                 filterMode={filterMode}
                 apiData={{
                   stage: currentStage,
-                  brackets: filteredBrackets,
+                  brackets: adjustedBrackets,
                 }}
               />
             ) : (
