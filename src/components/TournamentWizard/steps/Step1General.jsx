@@ -80,6 +80,9 @@ const Step1General = (props) => {
       isMultiStage,
       stageType: isMultiStage ? "multi" : "single",
 
+      // Stage 1 type: for multi-stage default to double elimination (use option key)
+      stage1Type: isMultiStage ? "doubleelimination" : formData.stage1Type || "singleelimination",
+
       // Stage 1 ordering
       stage1Ordering: formData.stage1Ordering || "random",
 

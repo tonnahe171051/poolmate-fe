@@ -308,21 +308,32 @@ const TournamentBracket = ({
     const sourceType = side === 1 ? match.player1SourceType : match.player2SourceType;
     const sourceMatchId = side === 1 ? match.player1SourceMatchId : match.player2SourceMatchId;
 
-    if (p && p.name && p.name !== "TBD") return { ...p };
-    if (projected) return { name: projected, tpId: null, country: null, isProjected: true };
-
-    if (sourceType && sourceMatchId != null) {
-      const typeLabel = sourceType.toLowerCase().includes("winner")
-        ? "Winner"
-        : sourceType.toLowerCase().includes("loser")
-        ? "Loser"
-        : null;
-
-      if (typeLabel) {
-        return { name: `${typeLabel} of match ${sourceMatchId}`, tpId: null, country: null, isProjected: true };
-      }
+    // 1) If backend provided actual player -> show name (and seed if present)
+    if (p && p.name && p.name !== "TBD") {
+      return { ...p };
     }
 
+    // 2) If source type is explicit Seed -> show Seed placeholder
+    if (sourceType && sourceType.toLowerCase() === "seed") {
+      // If seed number known via projected or p.seed, include it; otherwise show generic
+      const seedNum = p?.seed || null;
+      return { name: seedNum ? `Seed #${seedNum}` : "Seed TBD", tpId: null, country: null, isProjected: true };
+    }
+
+    // 3) WinnerOf / LoserOf
+    if (sourceType && sourceType.toLowerCase().includes("winner")) {
+      const idText = sourceMatchId != null ? sourceMatchId : "TBD";
+      return { name: `Winner of match ${idText}`, tpId: null, country: null, isProjected: true };
+    }
+    if (sourceType && sourceType.toLowerCase().includes("loser")) {
+      const idText = sourceMatchId != null ? sourceMatchId : "TBD";
+      return { name: `Loser of match ${idText}`, tpId: null, country: null, isProjected: true };
+    }
+
+    // 4) Fallback to projected string if provided (short label)
+    if (projected) return { name: projected, tpId: null, country: null, isProjected: true };
+
+    // 5) Default
     return { name: "TBD", tpId: null, country: null };
   }, []);
 
@@ -416,17 +427,12 @@ const TournamentBracket = ({
         }
 
         round.matches?.forEach((match) => {
-          // Build display-friendly player objects so we can show
-          // projected "Winner of match X" / "Loser of match Y" placeholders
+          // Build display-friendly player objects according to spec
           const dispP1 = resolveDisplayPlayer(match, 1);
           const dispP2 = resolveDisplayPlayer(match, 2);
 
-          // Include match even when players are TBD if there is a projection/source
-          const hasAnyProjected =
-            (dispP1 && dispP1.name && dispP1.name !== "TBD") ||
-            (dispP2 && dispP2.name && dispP2.name !== "TBD");
-
-          if (!match.isBye && hasAnyProjected) {
+          // Include all non-bye matches so list view matches fullscreen bracket
+          if (!match.isBye) {
             roundsMap.get(key).matches.push({
               ...match,
               bracketSide: bracket.bracketSide,
@@ -710,9 +716,17 @@ const TournamentBracket = ({
                           </div>
                         </div>
 
-                        {/* Time */}
+                        {/* Time + Next targets */}
                         <div className="bracket match-time">
                           <div className="time-text">{formatTime(match)}</div>
+                          <div className="match-targets">
+                            {match.nextWinnerMatchId != null && (
+                              <span className="next-w">W → {match.nextWinnerMatchId}</span>
+                            )}
+                            {match.nextLoserMatchId != null && (
+                              <span className="next-l">L → {match.nextLoserMatchId}</span>
+                            )}
+                          </div>
                         </div>
                       </div>
                     ))}
