@@ -293,6 +293,27 @@ const TournamentBracket = ({
     return bracketData?.stages?.[selectedStage];
   }, [bracketData, selectedStage]);
 
+  // Map DB match ids to sequential display numbers for the current stage
+  // e.g., matches with ids [1650,1651,1652] => display numbers {1650:1,1651:2,1652:3}
+  const matchDisplayNumbers = useMemo(() => {
+    if (!currentStage) return {};
+    const matches = [];
+    currentStage.brackets?.forEach((b) =>
+      b.rounds?.forEach((r) => r.matches?.forEach((m) => matches.push(m)))
+    );
+
+    // Only include non-bye matches
+    const filtered = matches.filter((m) => m && !m.isBye);
+    // Sort by DB id ascending for stable ordering
+    filtered.sort((a, b) => (a.id || 0) - (b.id || 0));
+
+    const map = {};
+    filtered.forEach((m, idx) => {
+      if (m && m.id != null) map[m.id] = idx + 1;
+    });
+    return map;
+  }, [currentStage]);
+
   // Bracket mode (single/double)
   const bracketMode = useMemo(() => {
     if (!currentStage) return "single";
@@ -365,6 +386,7 @@ const TournamentBracket = ({
           ...m,
           player1: { ...(m.player1 || {}), ...resolveDisplayPlayer(m, 1) },
           player2: { ...(m.player2 || {}), ...resolveDisplayPlayer(m, 2) },
+          displayMatchNumber: matchDisplayNumbers[m.id] || null,
         })),
       })),
     }));
@@ -441,6 +463,8 @@ const TournamentBracket = ({
               // override player objects for UI display only
               player1: { ...match.player1, ...dispP1 },
               player2: { ...match.player2, ...dispP2 },
+              // mapped sequential display number for easier UX
+              displayMatchNumber: matchDisplayNumbers[match.id] || null,
             });
           }
         });
@@ -661,6 +685,11 @@ const TournamentBracket = ({
                           match.status
                         )}`}
                       >
+                        {/* Match display number (mapped) */}
+                        <div className="bracket match-num">
+                          {match.displayMatchNumber ?? "-"}
+                        </div>
+
                         {/* Table Label */}
                         <div className="bracket match-table">
                           T{match.tableSequence}
