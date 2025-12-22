@@ -390,7 +390,7 @@ const TournamentBracket = ({
         })),
       })),
     }));
-  }, [filteredBrackets, resolveDisplayPlayer]);
+  }, [filteredBrackets, resolveDisplayPlayer, matchDisplayNumbers]);
 
   // Transform players for ViewBracket
   const transformedPlayers = useMemo(() => {
@@ -472,7 +472,7 @@ const TournamentBracket = ({
     });
 
     return Array.from(roundsMap.values()).filter((r) => r.matches.length > 0);
-  }, [currentStage, tournamentData, resolveDisplayPlayer]);
+  }, [currentStage, tournamentData, resolveDisplayPlayer, matchDisplayNumbers]);
 
   // Filter matches by filter mode
   const filteredRounds = useMemo(() => {
