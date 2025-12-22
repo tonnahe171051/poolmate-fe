@@ -362,7 +362,10 @@ const TournamentBracket = ({
           ...m,
           player1: { ...(m.player1 || {}), ...resolveDisplayPlayer(m, 1) },
           player2: { ...(m.player2 || {}), ...resolveDisplayPlayer(m, 2) },
+          // Keep numeric display number, but hide projected target IDs in fullscreen view
           displayMatchNumber: matchDisplayNumbers[m.id] || null,
+          nextWinnerMatchId: null,
+          nextLoserMatchId: null,
         })),
       })),
     }));
@@ -726,10 +729,10 @@ const TournamentBracket = ({
                           <div className="time-text">{formatTime(match)}</div>
                           <div className="match-targets">
                             {match.nextWinnerMatchId != null && (
-                              <span className="next-w">W → {match.nextWinnerMatchId}</span>
+                              <span className="next-w">W → TBD</span>
                             )}
                             {match.nextLoserMatchId != null && (
-                              <span className="next-l">L → {match.nextLoserMatchId}</span>
+                              <span className="next-l">L → TBD</span>
                             )}
                           </div>
                         </div>
