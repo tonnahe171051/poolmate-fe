@@ -324,37 +324,13 @@ const TournamentBracket = ({
 
   // Helper to produce a display-friendly player object (re-usable)
   const resolveDisplayPlayer = useCallback((match, side) => {
+    // Simplified: show actual player if present; otherwise always show generic TBD.
+    // This reverts the projected-slot labels (Winner/Loser/Seed) back to the original TBD behavior.
     const p = side === 1 ? match.player1 : match.player2;
-    const projected = side === 1 ? match.projectedPlayer1 : match.projectedPlayer2;
-    const sourceType = side === 1 ? match.player1SourceType : match.player2SourceType;
-    const sourceMatchId = side === 1 ? match.player1SourceMatchId : match.player2SourceMatchId;
-
-    // 1) If backend provided actual player -> show name (and seed if present)
     if (p && p.name && p.name !== "TBD") {
       return { ...p };
     }
 
-    // 2) If source type is explicit Seed -> show Seed placeholder
-    if (sourceType && sourceType.toLowerCase() === "seed") {
-      // If seed number known via projected or p.seed, include it; otherwise show generic
-      const seedNum = p?.seed || null;
-      return { name: seedNum ? `Seed #${seedNum}` : "Seed TBD", tpId: null, country: null, isProjected: true };
-    }
-
-    // 3) WinnerOf / LoserOf
-    if (sourceType && sourceType.toLowerCase().includes("winner")) {
-      const idText = sourceMatchId != null ? sourceMatchId : "TBD";
-      return { name: `Winner of match ${idText}`, tpId: null, country: null, isProjected: true };
-    }
-    if (sourceType && sourceType.toLowerCase().includes("loser")) {
-      const idText = sourceMatchId != null ? sourceMatchId : "TBD";
-      return { name: `Loser of match ${idText}`, tpId: null, country: null, isProjected: true };
-    }
-
-    // 4) Fallback to projected string if provided (short label)
-    if (projected) return { name: projected, tpId: null, country: null, isProjected: true };
-
-    // 5) Default
     return { name: "TBD", tpId: null, country: null };
   }, []);
 
@@ -390,7 +366,7 @@ const TournamentBracket = ({
         })),
       })),
     }));
-  }, [filteredBrackets, resolveDisplayPlayer]);
+  }, [filteredBrackets, resolveDisplayPlayer, matchDisplayNumbers]);
 
   // Transform players for ViewBracket
   const transformedPlayers = useMemo(() => {
@@ -472,7 +448,7 @@ const TournamentBracket = ({
     });
 
     return Array.from(roundsMap.values()).filter((r) => r.matches.length > 0);
-  }, [currentStage, tournamentData, resolveDisplayPlayer]);
+  }, [currentStage, tournamentData, resolveDisplayPlayer, matchDisplayNumbers]);
 
   // Filter matches by filter mode
   const filteredRounds = useMemo(() => {

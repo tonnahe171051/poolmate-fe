@@ -23,6 +23,8 @@ const CustomStyledMatch = ({ match, onMatchClick }) => {
   const statusColor = status ? getStatusTagColor(status) : "default";
 
   const matchNumber =
+    // Prefer explicitly provided sequential display number
+    match.displayMatchNumber ||
     match.positionInRound ||
     (match.id && typeof match.id === "string" && match.id.includes("-m")
       ? typeof match.id === "string" && match.id.includes("-m")

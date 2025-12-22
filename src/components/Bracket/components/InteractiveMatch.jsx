@@ -242,15 +242,16 @@ const InteractiveMatch = ({
             textAlign: "center",
           }}
         >
-          {enhancedMatch.positionInRound ||
-            (enhancedMatch.id
-              ? typeof enhancedMatch.id === "string" &&
-                enhancedMatch.id.includes("-m")
-                ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
-                : typeof enhancedMatch.id === "number"
-                ? Math.abs(enhancedMatch.id)
-                : ""
-              : "")}
+          {enhancedMatch.displayMatchNumber ||
+              enhancedMatch.positionInRound ||
+              (enhancedMatch.id
+                ? typeof enhancedMatch.id === "string" &&
+                  enhancedMatch.id.includes("-m")
+                  ? parseInt(enhancedMatch.id.split("-m")[1]) + 1
+                  : typeof enhancedMatch.id === "number"
+                  ? Math.abs(enhancedMatch.id)
+                  : ""
+                : "")}
         </div>
 
         {/* Match Box */}
