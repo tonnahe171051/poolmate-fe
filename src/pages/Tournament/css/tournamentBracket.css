@@ -243,6 +243,25 @@
   white-space: nowrap;
 }
 
+/* Next target badges (W -> X / L -> Y) */
+.bracket.match-time .match-targets {
+  margin-top: 6px;
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.bracket.match-time .match-targets .next-w,
+.bracket.match-time .match-targets .next-l {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #fff;
+}
+.bracket.match-time .match-targets .next-w { background: #2db7f5; }
+.bracket.match-time .match-targets .next-l { background: #7266d0; }
+
 /* View Bracket Button */
 .bracket.view-bracket-btn {
   position: fixed;

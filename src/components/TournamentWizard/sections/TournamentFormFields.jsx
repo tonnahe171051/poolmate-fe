@@ -174,14 +174,24 @@ export const createTournamentFields = ({
     ),
   },
 
+  // Stage 1 Bracket Type: if multi-stage, limit options to Double Elimination only
   {
     name: "stage1Type",
     label: "Stage 1 Bracket Type",
     type: "select",
     placeholder: "Select bracket type",
     required: true,
-    options: TOURNAMENT_OPTIONS.tournamentTypes,
+    options:
+      currentFormData?.stageType === "multi"
+        ? TOURNAMENT_OPTIONS.tournamentTypes.filter(
+            (t) => t.value === "doubleelimination"
+          )
+        : TOURNAMENT_OPTIONS.tournamentTypes,
     span: 12,
+    defaultValue:
+      currentFormData?.stageType === "multi"
+        ? "doubleelimination"
+        : currentFormData?.stage1Type || undefined,
     rules: [{ required: true, message: "Bracket type is required" }],
   },
   {
