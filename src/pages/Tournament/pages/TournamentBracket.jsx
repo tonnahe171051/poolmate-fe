@@ -362,10 +362,8 @@ const TournamentBracket = ({
           ...m,
           player1: { ...(m.player1 || {}), ...resolveDisplayPlayer(m, 1) },
           player2: { ...(m.player2 || {}), ...resolveDisplayPlayer(m, 2) },
-          // Keep numeric display number, but hide projected target IDs in fullscreen view
+          // Keep numeric display number and preserve target IDs for connector logic
           displayMatchNumber: matchDisplayNumbers[m.id] || null,
-          nextWinnerMatchId: null,
-          nextLoserMatchId: null,
         })),
       })),
     }));
